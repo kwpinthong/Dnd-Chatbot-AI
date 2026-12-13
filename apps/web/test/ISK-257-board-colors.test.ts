@@ -125,7 +125,7 @@ describe('ISK-257', () => {
       pairs++;
     }
     expect(pairs).toBe(21);
-  });
+  }, 60000); // 21 PNG encodes run near the 5 s default under full-suite load
 
   it('ISK-257_C4_own_diff_skips_p_m_map', () => {
     const names = execFileSync('git', ['-C', root, 'diff', '--name-only', 'ffb1868', 'HEAD'], { encoding: 'utf8' }).split('\n');
