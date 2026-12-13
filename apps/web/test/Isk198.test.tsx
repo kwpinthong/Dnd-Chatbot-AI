@@ -34,7 +34,9 @@ describe('ISK-198', () => {
     const w = within(bar);
     expect(w.getByText('ตา 2/2')).toBeTruthy();
     expect(w.getByText('ส่งแล้ว 3/4')).toBeTruthy();
-    for (const name of ['ไค', 'มิน', 'ต้น', 'เมย์']) expect(w.getByText(name)).toBeTruthy();
+    // ISK-250: only the turn and the count: no face, no name of who sent or waits (Q-195)
+    for (const name of ['ไค', 'มิน', 'ต้น', 'เมย์']) expect(w.queryByText(name)).toBeNull();
+    expect(bar.querySelector('img')).toBeNull();
     expect(document.querySelector('[data-design=feed]')?.contains(bar)).toBe(true);
   });
 
@@ -43,8 +45,9 @@ describe('ISK-198', () => {
     const feed = await feedOf();
     const day = await feed.findByText('วันที่ 3 · ยามดึก');
     const labels = feed.getAllByText('ผู้เล่าเรื่อง');
-    // 3 since ISK-248: Serena's reaction line also carries the narrator label (Q-798, Nok 2026-12-13)
-    expect(labels).toHaveLength(3);
+    // ISK-250: Serena's reaction is an italic line under her box (no narrator label), so the two narrations carry it
+    expect(labels).toHaveLength(2);
+    expect(feed.getByText('เซเรน่ายกตะเกียงขึ้นขวางทาง').closest('.chat-row')).toBeTruthy();
     // the day line comes before the first narrator label
     expect(day.compareDocumentPosition(labels[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(feed.queryByText('ผู้บรรยาย')).toBeNull();
@@ -58,12 +61,14 @@ describe('ISK-198', () => {
   it('ISK-198_C3_npc_left_and_own_right_with_avatars', async () => {
     playRoom('design-play');
     const feed = await feedOf();
-    const npc = bubbleOf(await feed.findByText('เลดี้เซเรน่า · NPC'));
+    // ISK-250: no face beside the boxes any more (the NPC stands on the stage); the word "NPC" is read out only
+    const npc = bubbleOf(await feed.findByText('เลดี้เซเรน่า'));
     expect(npc.getAttribute('data-side')).toBe('left');
-    expect(npc.querySelector('img')).toBeTruthy();
+    expect(npc.querySelector('img')).toBeNull();
+    expect(npc.textContent).toContain('NPC');
     const own = bubbleOf(await feed.findByText('ไค (เจ้า)'));
     expect(own.getAttribute('data-side')).toBe('right');
-    expect(own.querySelector('img')).toBeTruthy();
+    expect(own.querySelector('img')).toBeNull();
     expect(within(own).getByText('ข้าจะใช้ Luminous Strike ส่องทาง แล้วค่อยๆ เดินลงไป')).toBeTruthy();
   });
 

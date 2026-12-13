@@ -65,7 +65,7 @@ function EditableScenario({ state }: { state: string }) {
 
 /** ISK-002: in the app the lobby shows the close; here the frame does, kept inside it (`gallery-inline`). */
 function PlayFrame({ baseUrl, token, scenario }: FrameContext) {
-  const { talkingTo, draft } = scenarioById(scenario);
+  const { talkingTo, draft, scene } = scenarioById(scenario);
   const [closed, setClosed] = useState<GameClosure | null>(null);
   if (closed) {
     return (
@@ -74,7 +74,7 @@ function PlayFrame({ baseUrl, token, scenario }: FrameContext) {
       </div>
     );
   }
-  return <PlayRoom apiBaseUrl={baseUrl} token={token} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} onClosed={setClosed} mock={{ talkingTo, draft }} />;
+  return <PlayRoom apiBaseUrl={baseUrl} token={token} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} onClosed={setClosed} mock={{ talkingTo, draft, scene }} />;
 }
 const playRoom = (ctx: FrameContext) => <PlayFrame {...ctx} />;
 const PLAY: ScreenView = { page: 'PlayRoom', socket: true, render: playRoom };

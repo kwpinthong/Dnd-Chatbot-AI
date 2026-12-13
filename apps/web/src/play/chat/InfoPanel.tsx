@@ -5,7 +5,7 @@ import { HereList, PlaceTitle } from '../PlaceColumn.tsx';
 import { Whispers, type WhisperText } from '../PrivateColumn.tsx';
 import { Companions, Entry, Part, SelfStatus } from '../SelfColumn.tsx';
 import type { PlayData } from '../play-api.ts';
-import { changeBadges } from './chat-model.ts';
+import { changeBadges, placeNotes } from './chat-model.ts';
 import { PlaceArt } from './PlaceArt.tsx';
 import { RovingTabs, panelId, tabId, type TabDef } from './RovingTabs.tsx';
 
@@ -71,12 +71,24 @@ export function Traits({ character }: { character: Pick<CharacterView, 'strength
 }
 
 /** สถานที่: the place (art, name, zone, [เดินทาง]) and who is here. */
-export function PlacePanel({ room, data, onTravel, onMap, onSave, onChat }: Pick<InfoData, 'room' | 'data' | 'onTravel' | 'onMap' | 'onSave' | 'onChat'>) {
+export function PlacePanel({ room, data, entries = [], onTravel, onMap, onSave, onChat }: Pick<InfoData, 'room' | 'data' | 'onTravel' | 'onMap' | 'onSave' | 'onChat'> & { entries?: InfoData['entries'] }) {
   const place = room.you.astral ? null : room.you.place;
+  // ISK-250: the stage's [ข่าวสาร] / [เบาะแส] open this tab; today's news and the clues we found are here
+  const notes = placeNotes(entries, room.day);
   return (
     <div className="info-body">
       {place && <PlaceArt place={place} phase={room.phase} weather={room.weather} />}
       <PlaceTitle room={room} onTravel={onTravel} onMap={onMap ?? null} />
+      {notes.news.length > 0 && (
+        <Fold title={playText.chat.stage.newsTitle} open>
+          <ul>{notes.news.map((line, i) => <li key={i}>{line}</li>)}</ul>
+        </Fold>
+      )}
+      {notes.clues.length > 0 && (
+        <Fold title={playText.chat.stage.cluesTitle} open>
+          <ul>{notes.clues.map((line, i) => <li key={i}>{line}</li>)}</ul>
+        </Fold>
+      )}
       <HereList room={room} data={data} onSave={onSave} onChat={onChat ?? null} />
     </div>
   );

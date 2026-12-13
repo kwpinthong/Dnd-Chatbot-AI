@@ -1,5 +1,5 @@
 import type { NpcLineView, RollView } from '@isekai/protocol';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { GameIcon } from '../../ui/GameIcon.tsx';
 import { skillArt, statusArt, statusKind } from '../../ui/gen-art.ts';
 import { playText } from '../../ui/strings.ts';
@@ -65,7 +65,7 @@ export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId, 
  * Our own action: a gold-brown box on the right with "<name> (เจ้า)" in it and our avatar beside it (mockup P1); "ลับ" is
  * a word badge, not only a colour. Without a character yet the name is "คุณ".
  */
-export function OwnBubble({ text, secret = false, self }: { text: string; secret?: boolean; /** ISK-007: our avatar beside the box (left out = none). */ self?: { name: string; avatarId: string | null } | undefined }) {
+export function OwnBubble({ text, secret = false, self, bare = false }: { text: string; secret?: boolean; /** ISK-007: our avatar beside the box (left out = none). */ self?: { name: string; avatarId: string | null } | undefined; /** ISK-250: no avatar (the stage). */ bare?: boolean }) {
   return (
     <div className="chat-row chat-row--own" data-side="right">
       <div className="chat-col chat-col--own">
@@ -77,7 +77,7 @@ export function OwnBubble({ text, secret = false, self }: { text: string; secret
           <p className="chat-box chat-box--own">{text}</p>
         </div>
       </div>
-      {self && <Avatar name={self.name} avatarId={self.avatarId} own />}
+      {self && !bare && <Avatar name={self.name} avatarId={self.avatarId} own />}
     </div>
   );
 }
@@ -94,8 +94,14 @@ export function NpcBubble({
   lines = splitBubbles(text),
   privateLine = false,
   art,
+  bare = false,
+  reactions = [],
   children,
 }: {
+  /** ISK-250: no face beside the box (the desktop stage has the NPC itself). */
+  bare?: boolean;
+  /** ISK-250: the same NPC's reaction lines, italic under the box (each with its own vote buttons). */
+  reactions?: readonly { text: string; under: Under | null }[];
   name: string;
   art?: string | undefined;
   grade?: Grade | undefined;
@@ -109,11 +115,12 @@ export function NpcBubble({
     <Bubble side="left" className="chat-row chat-row--left">
       {(active) => (
         <>
-      <Avatar name={name} grade={grade} slot={slot} art={art} />
+      {!bare && <Avatar name={name} grade={grade} slot={slot} art={art} />}
       <div className="chat-col">
         <div className="chat-bubble chat-bubble--npc">
           <span className={`chat-who chat-who--npc${slot ? ` chat-npc-${slot}` : ''}`}>
-            {`${name} · ${playText.chat.npcTag}`}
+            {bare ? name : `${name} · ${playText.chat.npcTag}`}
+            {bare && <span className="sr-only">{` · ${playText.chat.npcTag}`}</span>}
             {privateLine && <span className="chat-badge chat-badge--private">{playText.chat.privateLine}</span>}
           </span>
           {lines.map((line, i) => (
@@ -122,6 +129,12 @@ export function NpcBubble({
             </p>
           ))}
         </div>
+        {reactions.map((r, i) => (
+          <Fragment key={i}>
+            <p className="chat-action">{r.text}</p>
+            {typeof r.under === 'function' ? r.under(active) : r.under}
+          </Fragment>
+        ))}
         {typeof children === 'function' ? children(active) : children}
       </div>
         </>
@@ -131,11 +144,11 @@ export function NpcBubble({
 }
 
 /** "กำลังพิมพ์…": at the NPC's avatar once its line is here, or a plain one while the dialogue stage may still write. */
-export function TypingBubble({ name, grade, slot, art }: { name?: string | undefined; art?: string | undefined; grade?: Grade | undefined; slot?: number | undefined }) {
+export function TypingBubble({ name, grade, slot, art, bare = false }: { name?: string | undefined; art?: string | undefined; grade?: Grade | undefined; slot?: number | undefined; bare?: boolean }) {
   const label = name ? `${name} ${playText.chat.typing}` : playText.chat.typing;
   return (
     <div className="chat-row chat-row--left" data-side="left" role="status" aria-label={label}>
-      <Avatar name={name ?? '…'} grade={grade} slot={slot} art={art} />
+      {!bare && <Avatar name={name ?? '…'} grade={grade} slot={slot} art={art} />}
       <div className="chat-col">
         <div className="chat-bubble chat-bubble--npc">
           {name && <span className={`chat-who chat-who--npc${slot ? ` chat-npc-${slot}` : ''}`}>{name}</span>}
@@ -154,10 +167,10 @@ export function TypingBubble({ name, grade, slot, art }: { name?: string | undef
 }
 
 /** What another player did: avatar + their alias (never the name, GEN-117) + box, on the left. */
-export function PlayerBubble({ alias, text, avatarId }: { alias: string; text: string; avatarId?: string | null | undefined }) {
+export function PlayerBubble({ alias, text, avatarId, bare = false }: { alias: string; text: string; avatarId?: string | null | undefined; bare?: boolean }) {
   return (
     <div className="chat-row chat-row--left" data-side="left">
-      <Avatar name={alias} avatarId={avatarId} />
+      {!bare && <Avatar name={alias} avatarId={avatarId} />}
       <div className="chat-col">
         <div className="chat-bubble chat-bubble--player">
           <span className="chat-who chat-who--player">{alias}</span>
@@ -205,7 +218,7 @@ export function RollBadge({ roll }: { roll: RollView }) {
         <svg className="chat-roll__die" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 2l9 5v10l-9 5-9-5V7z M12 2v20 M3 7l9 5 9-5" />
         </svg>
-        <span style={{ display: 'contents' }}>
+        <span className="chat-roll__dice">
           <span className="chat-roll__label">{playText.chat.rollD20}</span>
           {' = '}
           <span className="chat-roll__face">{roll.d20}</span>

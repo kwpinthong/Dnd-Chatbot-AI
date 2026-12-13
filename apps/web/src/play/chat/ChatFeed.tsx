@@ -1,5 +1,5 @@
 import { FALLBACK_NARRATION_LABEL, PHASES, type EntryVote, type RoomEntry, type RoomState, type VoteReason } from '@isekai/protocol';
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { hitChangeText } from '../../screen-models.ts';
 import investigateIcon from '../../assets/icons/action-investigate.svg';
 import { MaskIcon, VoteButtons, playText } from '../../ui/index.ts';
@@ -35,6 +35,10 @@ export interface ChatFeedProps {
   voting?: FeedVoting | undefined;
   /** GEN-148: seq → when it arrived (ms) of the entries that came in while online; only those are revealed piece by piece. */
   live?: ReadonlyMap<number, number> | undefined;
+  /** ISK-250: the desktop stage: no avatars, and an NPC's reaction is an italic line under that NPC's box. */
+  core?: boolean;
+  /** ISK-250: rows after the last entry (the answers of a talk with an NPC, in the same list). */
+  tail?: ReactNode;
 }
 
 const NO_LIVE: ReadonlyMap<number, number> = new Map();
@@ -52,7 +56,7 @@ interface Shown {
  * amber box, an NPC's line on the left with avatar and name, GM narration and NPC reactions are italic text with
  * no box, rolls and changed values are capsules in the centre, a divider opens each turn / place.
  */
-export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledged, ownAction, self, voting, live = NO_LIVE }: ChatFeedProps) {
+export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledged, ownAction, self, voting, live = NO_LIVE, core = false, tail }: ChatFeedProps) {
   const [only, setOnly] = useState('');
   const selectId = useId();
   const scroller = useRef<HTMLDivElement>(null);
@@ -105,9 +109,23 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
   // turn divider right after it (same day and period) is left out.
   let headed = '';
   const rows: ReactNode[] = [];
+  // ISK-250: a reaction right after a line of the same NPC goes under that line's box (the line is its anchor).
+  const reactionsOf = new Map<number, RoomEntry[]>();
+  const merged = new Set<number>();
+  if (core) {
+    let prev: RoomEntry | undefined;
+    for (const e of shown) {
+      const look = entryLook(e, acknowledged?.has(e.seq));
+      if (look === 'skip') continue;
+      if (look === 'npc-reaction' && prev && entryLook(prev) === 'npc-dialogue' && prev.npc!.ref === e.npc!.ref) {
+        reactionsOf.set(prev.seq, [...(reactionsOf.get(prev.seq) ?? []), e]);
+        merged.add(e.seq);
+      } else prev = e;
+    }
+  }
   for (const e of shown) {
     const look = entryLook(e, acknowledged?.has(e.seq));
-    if (look === 'skip') continue;
+    if (look === 'skip' || merged.has(e.seq)) continue;
     const reveal = plan.get(e.seq);
     const view: Shown = { phase: revealPhase(reveal, now), share: revealShare(reveal, now), slot: e.npc ? slots.get(e.npc.ref) : undefined };
     if (view.phase === 'queued') continue;
@@ -135,10 +153,11 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
         </li>,
       );
     }
+    const reactions = (reactionsOf.get(e.seq) ?? []).filter((r) => revealPhase(plan.get(r.seq), now) === 'done').map((r) => ({ text: r.text, under: vote(r) }));
     rows.push(
       <Fragment key={e.seq}>
         <li className="chat-item" aria-busy={view.phase !== 'done' || undefined}>
-          {entryView(e, look, view.phase === 'done' ? vote : () => null, placeId, astral, view, self)}
+          {entryView(e, look, view.phase === 'done' ? vote : () => null, placeId, astral, view, self, core, reactions)}
         </li>
         {e.seq === arrivedAfter && placeName && (
           <li className="chat-item chat-item--arrival">
@@ -174,7 +193,7 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
           atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
         }}
       >
-        {rows.length === 0 && !ownAction ? (
+        {rows.length === 0 && !ownAction && !tail ? (
           <p className="muted chat-empty">{t.feed.empty}</p>
         ) : (
           <ol className="chat-list">
@@ -186,9 +205,10 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
             )}
             {ownAction && (
               <li className="chat-item">
-                <OwnBubble text={ownAction.text} secret={ownAction.visibility === 'secret'} self={self} />
+                <OwnBubble text={ownAction.text} secret={ownAction.visibility === 'secret'} self={self} bare={core} />
               </li>
             )}
+            {tail}
           </ol>
         )}
       </div>
@@ -196,7 +216,7 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
   );
 }
 
-function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entry: RoomEntry) => Under | null, placeId: string | null, astral: boolean, view: Shown, self: ChatFeedProps['self']): ReactNode {
+function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entry: RoomEntry) => Under | null, placeId: string | null, astral: boolean, view: Shown, self: ChatFeedProps['self'], core: boolean, reactions: ComponentProps<typeof NpcBubble>['reactions']): ReactNode {
   // Something said or seen at another place (or by the whole town): a word says where, not only the divider.
   const tag = e.kind === 'omen' ? t.chat.omen : !e.place && e.kind === 'feed' ? t.feed.town : e.place && e.place.id !== placeId && astral ? t.feed.at(e.place.name) : undefined;
   const done = view.phase === 'done';
@@ -223,9 +243,11 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
         </div>
       );
     case 'npc-dialogue':
-      if (view.phase === 'typing') return <TypingBubble name={e.npc!.name} grade={e.npc!.grade} slot={view.slot} art={e.npc!.art} />;
+      if (view.phase === 'typing') return <TypingBubble name={e.npc!.name} grade={e.npc!.grade} slot={view.slot} art={e.npc!.art} bare={core} />;
       return (
         <NpcBubble
+          bare={core}
+          reactions={reactions ?? []}
           name={e.npc!.name}
           grade={e.npc!.grade}
           text={e.text}
@@ -239,8 +261,8 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
       );
     case 'player-action':
       // our own action as an entry (the boards show it in feed order): the right-hand box, like our action of this turn
-      if (self && e.actor!.name === self.name) return <OwnBubble text={e.text} self={self} />;
-      return <PlayerBubble alias={e.actor!.name} text={e.text} avatarId={e.actor!.avatarId} />;
+      if (self && e.actor!.name === self.name) return <OwnBubble text={e.text} self={self} bare={core} />;
+      return <PlayerBubble alias={e.actor!.name} text={e.text} avatarId={e.actor!.avatarId} bare={core} />;
     case 'npc-reaction':
       return (
         <NarrationLine text={text}>

@@ -2,6 +2,7 @@ import { defaultScenario, GameView, OriginResponse, isVotableEntry, RoomEntry, R
 import { CONTRACT_FIXTURES as F, CONTRACT_SCREENS, type ScreenId } from '@isekai/protocol/contract';
 import type { CreateDraft } from '../CreateGameForm.tsx';
 import type { KnownSession } from '../session.ts';
+import type { StageNotes } from '../play/chat/Stage.tsx';
 
 /**
  * isekai-mock-layer (GEN-100): the states the web can be put in without a server, all built from the GEN-099
@@ -54,6 +55,8 @@ export interface MockScenario {
   talkingTo?: string;
   /** ISK-248: what the play room's text box starts with; only the gallery's play frame reads it. */
   draft?: string;
+  /** ISK-250: what the stage shows that the server does not send yet (short names, a line under the name, the news and clue counts). */
+  scene?: StageNotes;
 }
 
 const ok = (body: unknown): MockReply => ({ status: 200, body });
@@ -146,7 +149,7 @@ const DESIGN_SKILLS = [
   { name: 'Clear Horizon', alignment: 'Neutral', category: 'Buff', triggerType: 'Passive', dailyLimit: 0, description: 'รักษาสมดุลร่างกาย ฟื้นฟู Stamina +4 เมื่อจบช่วงเวลา' },
   { name: 'Calculated Blow', alignment: 'Neutral', category: 'Offensive', triggerType: 'Active', dailyLimit: 3, description: 'โจมตีจุดอ่อนทางกายภาพอย่างแม่นยำ สร้างความเสียหายคงที่' },
 ] as const;
-const DESIGN_INVENTORY = {
+export const DESIGN_INVENTORY = {
   inventory: {
     skills: DESIGN_SKILLS.map((k, i) => ({
       id: `own-s${i + 1}`,
@@ -217,8 +220,12 @@ const DESIGN_HTTP = (npcs: Parameters<typeof designSurroundings>[0]): Record<str
   'GET /api/game/surroundings': designSurroundings(npcs),
   'GET /api/game/character': ok({ character: DESIGN_CHARACTER }),
   'GET /api/game/inventory': ok(DESIGN_INVENTORY),
+  // Serena keeps her guard up (a low bond, so her guarded face and the board's "ระวังตัว" under her name)
+  'GET /api/game/companions': ok({ companions: [{ ref: 'n-serena', name: 'เลดี้เซเรน่า', nameRevealed: true, role: 'secondary', bond: { word: 'ไม่ไว้ใจ', step: 2 }, art: 'npc-09' }] }),
 });
 const SERENA_PRESENT =[{ ref: 'n-serena', name: 'เลดี้เซเรน่า', nameRevealed: true, art: 'npc-09' }];
+/** ISK-250: board UI-P1's short name + line for Serena and the two counts; the protocol has no field for them yet (web only). */
+const DESIGN_SCENE: StageNotes = { news: 1, clues: 2, npcs: { 'n-serena': { short: 'เซเรน่า', note: 'ผู้ดูแลหอคอยนักปราชญ์' } } };
 
 // --- GEN-090: the pages before the game starts ---
 /** A newcomer for the lobby's member list (`lobby-join`). */
@@ -777,6 +784,7 @@ export const SCENARIOS: readonly MockScenario[] = [
     room: room(DESIGN_ROOM, [], DESIGN_ENTRIES),
     talkingTo: 'n-serena',
     draft: 'ข้าจะยืนบังมินไว้ แล้วฟัน Luminous Strike',
+    scene: DESIGN_SCENE,
   },
   {
     id: 'design-play-no-npc',
@@ -786,6 +794,7 @@ export const SCENARIOS: readonly MockScenario[] = [
     screens: ['play-action'],
     http: DESIGN_HTTP([]),
     room: room(DESIGN_ROOM, [], DESIGN_ENTRIES.filter((e) => e.kind !== 'npc')),
+    scene: DESIGN_SCENE,
   },
   {
     id: 'design-play-npc-swap',
@@ -795,6 +804,7 @@ export const SCENARIOS: readonly MockScenario[] = [
     screens: ['play-action'],
     http: DESIGN_HTTP([...SERENA_PRESENT, { ref: 'n-npc01', name: 'โนอา', nameRevealed: true, art: 'npc-01' }]),
     room: room(DESIGN_ROOM, [], [...DESIGN_ENTRIES, { seq: 8, kind: 'npc', ...DESIGN_AT, place: null, text: 'ข้าก็ได้ยินเหมือนกัน ระวังตัวด้วย', npc: { ref: 'n-npc01', name: 'โนอา', art: 'npc-01', kind: 'dialogue' } }]),
+    scene: DESIGN_SCENE,
   },
   {
     id: 'no-skills',

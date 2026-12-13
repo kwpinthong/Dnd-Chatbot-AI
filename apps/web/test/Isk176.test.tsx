@@ -47,16 +47,17 @@ describe('ISK-176', () => {
     playRoom('normal');
     const feed = await feedOf();
     const lucia = await waitFor(() => {
-      const hit = feed.getAllByText('ลูเซีย · NPC').filter((el) => el.closest('[data-side]'));
+      // ISK-250: the box has no face and the "NPC" word is read out only
+      const hit = feed.getAllByText('ลูเซีย').filter((el) => el.closest('[data-side]'));
       expect(hit.length).toBeGreaterThan(0);
       return hit[0]!;
     });
     const npc = bubbleOf(lucia);
     expect(npc.getAttribute('data-side')).toBe('left');
-    expect(npc.querySelector('.chat-avatar')).toBeTruthy();
+    expect(npc.querySelector('.chat-avatar')).toBeNull();
     const visitor = bubbleOf(await feed.findByText('ผู้มาเยือนเสื้อคลุมแดง'));
     expect(visitor.getAttribute('data-side')).toBe('left');
-    expect(visitor.querySelector('.chat-avatar')).toBeTruthy();
+    expect(visitor.querySelector('.chat-avatar')).toBeNull();
     expect(visitor.innerHTML).not.toMatch(/own|gold|ทอง/);
     const labels = feed.getAllByText('ผู้เล่าเรื่อง');
     expect(labels.length).toBeGreaterThan(0);

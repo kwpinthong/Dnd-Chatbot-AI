@@ -217,7 +217,9 @@ describe('C9 the old players see the newcomer arrive', () => {
     const feed = within(await screen.findByRole('region', { name: 'เหตุการณ์ที่นี่' }));
     expect(await feed.findByText(/มีผู้มาใหม่ปรากฏตัวในเมือง: คนแปลกหน้า หญิงผมสั้นสีเงิน/)).toBeTruthy();
     // the info panel's people tab (แผงข้อมูล → คนรอบตัว): their title (no name: nobody knows them yet) and look
-    const panel = within(await screen.findByRole('complementary', { name: 'แผงข้อมูล' }));
+    // (ISK-250: the panel is the sheet of the masthead's buttons now)
+    fireEvent.click(await screen.findByRole('button', { name: 'ความสัมพันธ์' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'แผงข้อมูล' }));
     fireEvent.click(panel.getByRole('tab', { name: 'คนรอบตัว' }));
     const people = await panel.findByRole('list', { name: 'คนที่อยู่ที่นี่' });
     await waitFor(() => expect(people.textContent).toContain('หญิงผมสั้นสีเงิน เสื้อคลุมเดินทางสีเขียว'));

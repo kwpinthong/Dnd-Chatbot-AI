@@ -2,6 +2,7 @@ import { ApiError, NPC_CHAT_MAX_LENGTH, NpcChatResponse, NpcChatStatus } from '@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { apiUrl, fetchWithTimeout } from '../../session.ts';
 import { Button, Skeleton, playText } from '../../ui/index.ts';
+import { NpcBubble, OwnBubble } from './Bubbles.tsx';
 
 const t = playText.npcChat;
 
@@ -57,7 +58,7 @@ interface Line {
  * GEN-149: the chat box with one NPC at your place, over the feed (like the travel sheet). The reply comes at once and
  * the turn does not move; the quota of the period shows, and the send button says why when it is used up (C2).
  */
-export function NpcChatBox({ npc, api, onClose }: { npc: { ref: string; name: string }; api: NpcChatApi; onClose: () => void }) {
+export function NpcChatBox({ npc, api, onClose, inline }: { npc: { ref: string; name: string }; api: NpcChatApi; onClose: () => void; /** ISK-250: rows for the feed's list instead of a box (our own name goes on our lines). */ inline?: { self?: { name: string; avatarId: string | null } | undefined } }) {
   const [status, setStatus] = useState<NpcChatStatus | null>();
   const [lines, setLines] = useState<Line[]>([]);
   const [text, setText] = useState('');
@@ -93,6 +94,50 @@ export function NpcChatBox({ npc, api, onClose }: { npc: { ref: string; name: st
   }
 
   const usedUp = status?.left === 0;
+  const form = (
+      <form className="npc-chat__form" onSubmit={submit} aria-label={inline ? t.title(npc.name) : undefined}>
+        <label htmlFor={textId}>{t.text(npc.name)}</label>
+        <textarea id={textId} value={text} rows={2} maxLength={NPC_CHAT_MAX_LENGTH} disabled={usedUp} onChange={(e) => setText(e.target.value)} />
+        <label className="npc-chat__whisper" htmlFor={whisperId}>
+          <input id={whisperId} type="checkbox" checked={whisper} disabled={usedUp} onChange={(e) => setWhisper(e.target.checked)} />
+          {t.whisper}
+        </label>
+        <div className="play-action__controls">
+          {status === undefined && <Skeleton label={t.loading} />}
+          {status === null && <small>{t.loadFailed}</small>}
+          {status && status.left > 0 && <small>{t.left(status.left, status.perPeriod)}</small>}
+          <Button variant="primary" type="submit" loading={busy} loadingText={t.sending} disabled={usedUp} disabledReason={t.used(status?.perPeriod ?? 0)}>
+            {t.send}
+          </Button>
+        </div>
+      </form>
+  );
+  const trouble = problem && (
+    <div className="npc-chat__problem">
+      <p role="alert">{problem.message}</p>
+      {problem.retry && (
+        <Button onClick={() => void send(problem.retry!.text, problem.retry!.whisper)} disabled={busy}>
+          {t.retry}
+        </Button>
+      )}
+    </div>
+  );
+  // ISK-250 (the desktop stage): no box of its own; the lines are rows of the feed's list and the form is its last row.
+  if (inline)
+    return (
+      <>
+        {lines.map((line, i) => (
+          <li key={i} className="chat-item">
+            {line.from === 'me' ? <OwnBubble text={line.text} self={inline.self} bare /> : <NpcBubble name={npc.name} text={line.text} bare />}
+            {line.hint && <small className="npc-chat__hint">{t.hint(line.hint)}</small>}
+          </li>
+        ))}
+        <li className="chat-item npc-chat npc-chat--inline">
+          {form}
+          {trouble}
+        </li>
+      </>
+    );
   return (
     <section className="play-travel npc-chat" role="dialog" aria-label={t.title(npc.name)}>
       <header className="play-travel__head">
@@ -109,32 +154,8 @@ export function NpcChatBox({ npc, api, onClose }: { npc: { ref: string; name: st
           </li>
         ))}
       </ol>
-      <form className="npc-chat__form" onSubmit={submit}>
-        <label htmlFor={textId}>{t.text(npc.name)}</label>
-        <textarea id={textId} value={text} rows={2} maxLength={NPC_CHAT_MAX_LENGTH} disabled={usedUp} onChange={(e) => setText(e.target.value)} />
-        <label className="npc-chat__whisper" htmlFor={whisperId}>
-          <input id={whisperId} type="checkbox" checked={whisper} disabled={usedUp} onChange={(e) => setWhisper(e.target.checked)} />
-          {t.whisper}
-        </label>
-        <div className="play-action__controls">
-          {status === undefined && <Skeleton label={t.loading} />}
-          {status === null && <small>{t.loadFailed}</small>}
-          {status && status.left > 0 && <small>{t.left(status.left, status.perPeriod)}</small>}
-          <Button variant="primary" type="submit" loading={busy} loadingText={t.sending} disabled={usedUp} disabledReason={t.used(status?.perPeriod ?? 0)}>
-            {t.send}
-          </Button>
-        </div>
-      </form>
-      {problem && (
-        <div className="npc-chat__problem">
-          <p role="alert">{problem.message}</p>
-          {problem.retry && (
-            <Button onClick={() => void send(problem.retry!.text, problem.retry!.whisper)} disabled={busy}>
-              {t.retry}
-            </Button>
-          )}
-        </div>
-      )}
+      {form}
+      {trouble}
     </section>
   );
 }

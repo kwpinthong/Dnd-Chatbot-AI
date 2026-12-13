@@ -37,7 +37,14 @@ function slowScripts() {
 }
 const topBar = () => screen.getByRole('banner'); // ISK-249: the masthead
 const region = (name: string | RegExp) => screen.findByRole('region', { name });
-const tab = async (name: string) => fireEvent.click(await screen.findByRole('tab', { name }));
+// ISK-250: the info panel's tabs are the sheet's now; the masthead's bag button opens it, then the tab is picked
+const openSheet = async () => {
+  if (!screen.queryByRole('dialog', { name: 'แผงข้อมูล' })) fireEvent.click(await screen.findByRole('button', { name: 'กระเป๋า' }));
+};
+const tab = async (name: string) => {
+  await openSheet();
+  fireEvent.click(await screen.findByRole('tab', { name }));
+};
 const feedRegion = async () => within(await region('เหตุการณ์ที่นี่'));
 const here = dirname(fileURLToPath(import.meta.url));
 // CRLF checkouts (core.autocrlf) must not break the exact-selector matches below
@@ -52,11 +59,12 @@ describe('C1 every kind of message, each on its side', () => {
     // NPC dialogue: left, avatar (grade F ring) + name + box
     const npc = feed.getByText('ถ้าเจ้าอยากรู้เรื่องนาฬิกา ก็นั่งลงก่อนสิ').closest('.chat-row')!;
     expect(npc.className).toContain('chat-row--left');
-    expect(npc.querySelector('.chat-avatar--g-f')).toBeTruthy();
-    expect(within(npc as HTMLElement).getByText('ลูเซีย · NPC')).toBeTruthy();
-    // a private line from an NPC whose grade is not sent: neutral ring, and the words say it is for you alone
+    // ISK-250: no face beside the box on the desktop stage (the NPC stands on the stage); the name says it is an NPC
+    expect(npc.querySelector('.chat-avatar')).toBeNull();
+    expect(within(npc as HTMLElement).getByText('ลูเซีย').closest('.chat-who')!.textContent).toBe('ลูเซีย · NPC');
+    // a private line from an NPC whose grade is not sent: the words say it is for you alone
     const priv = feed.getByText('ข้าเห็นว่าเจ้าไม่ได้มาที่นี่เพื่อน้ำพุเท่านั้น').closest('.chat-row')!;
-    expect(priv.querySelector('.chat-avatar--plain')).toBeTruthy();
+    expect(priv.querySelector('.chat-avatar')).toBeNull();
     expect(within(priv as HTMLElement).getByText('พูดกับคุณคนเดียว')).toBeTruthy();
     // narration + reaction: italic text, no box, no avatar
     for (const text of ['ชายผมแดงตะโกนขายยาสมุนไพรเสียงดัง', 'เด็กขอทานเงยหน้ามองแล้วรีบถอยไปชิดกำแพง']) {
@@ -155,15 +163,14 @@ describe('C2 the dial follows the period', () => {
 
   it('the character card names the character with HP, Stamina and coins, and the others\' view opens in the details (ISK-200)', async () => {
     playRoom('normal');
-    const card = within(await screen.findByRole('region', { name: 'สถานะของคุณ' }));
-    await card.findByText('ลิน');
-    expect(card.getByRole('meter', { name: 'HP' }).getAttribute('aria-valuenow')).toBe('22');
-    expect(card.getByText('22/30')).toBeTruthy();
-    expect(card.getByText('Stamina')).toBeTruthy();
-    expect(card.getByText('เหรียญ')).toBeTruthy();
-    expect(card.queryByText(/คนอื่นเห็นคุณเป็น/)).toBeNull();
-    fireEvent.click(card.getByRole('button', { name: 'รายละเอียดตัวละคร' }));
-    expect((await screen.findByText(/^คนอื่นเห็นคุณเป็น/)).textContent).toContain('คนอื่นเห็นคุณเป็น: หญิงผ้าคลุมเทา');
+    // ISK-250: no card on the desktop page: the name, gauges and coins are in the info sheet's "ตัวฉัน" tab; the
+    // "คนอื่นเห็นคุณเป็น" line stays in the phone's header (ISK-253)
+    await tab('ตัวฉัน');
+    const sheet = within(await screen.findByRole('dialog', { name: 'แผงข้อมูล' }));
+    await sheet.findByText('ลิน');
+    expect(sheet.getByText('แรง')).toBeTruthy();
+    expect(sheet.getByText('เหรียญ')).toBeTruthy();
+    expect(sheet.queryByText(/คนอื่นเห็นคุณเป็น/)).toBeNull();
   });
 });
 
@@ -206,28 +213,32 @@ describe('C3 / C4 the action bar', () => {
 describe('C5 the info panel tabs', () => {
   it('opens and folds the panels (ISK-175), and the arrow keys move the focus between the heads (role=tab)', async () => {
     playRoom('normal');
+    // ISK-250: the tabs are the info sheet's (the right column is gone); the masthead's bag button opens it
+    expect(screen.queryByRole('tab', { name: 'สถานที่' })).toBeNull();
+    await openSheet();
     await screen.findByRole('tab', { name: 'สถานที่' });
     const names = () => screen.getAllByRole('tab').map((t) => t.textContent);
-    expect(names()).toEqual(['สถานที่', 'กระเป๋า', 'คนรอบตัว']);
+    expect(names()).toEqual(['สถานที่', 'ตัวฉัน', 'กระเป๋า', 'คนรอบตัว']);
+    await tab('สถานที่');
     expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('aria-selected')).toBe('true');
-    expect(await screen.findByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeTruthy();
+    expect(await within(screen.getByRole('tabpanel')).findByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeTruthy();
 
-    // what the "ตัวฉัน" tab held is in the card: the details fold has the log of changed values
+    // the "ตัวฉัน" tab has the log of changed values in a fold
     expect(screen.queryByText('บันทึกค่าที่เปลี่ยน')).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: 'รายละเอียดตัวละคร' }));
-    expect(screen.getByText('บันทึกค่าที่เปลี่ยน').closest('details')).toBeTruthy();
+    await tab('ตัวฉัน');
+    expect(await screen.findByText('บันทึกค่าที่เปลี่ยน')).toBeTruthy();
     await tab('กระเป๋า');
     expect(await screen.findByText(/^เหรียญ: /)).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeNull();
+    expect(within(screen.getByRole('tabpanel')).queryByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeNull();
     await tab('คนรอบตัว');
     expect(await screen.findByRole('region', { name: 'คู่หู' })).toBeTruthy();
 
     const first = screen.getByRole('tab', { name: 'สถานที่' });
-    const bag = screen.getByRole('tab', { name: 'กระเป๋า' });
+    const self = screen.getByRole('tab', { name: 'ตัวฉัน' });
     first.focus();
     fireEvent.keyDown(first, { key: 'ArrowRight' });
-    expect(document.activeElement).toBe(bag);
-    fireEvent.keyDown(bag, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(self);
+    fireEvent.keyDown(self, { key: 'ArrowLeft' });
     expect(document.activeElement).toBe(first);
     fireEvent.keyDown(first, { key: 'ArrowLeft' });
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'คนรอบตัว' }));
@@ -406,20 +417,16 @@ describe('C9 ถูกใจ / ไม่ถูกใจ', () => {
 describe('C3 words, never the hidden numbers', () => {
   it('own status shows karma and reputation as words; bonds and difficulty as words', async () => {
     playRoom('normal');
-    // ISK-175: the values are in the character card; title, conduct and the rest open with "รายละเอียดตัวละคร"
-    const status = await region('สถานะของคุณ');
-    fireEvent.click(await within(status).findByRole('button', { name: 'รายละเอียดตัวละคร' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'รายละเอียดตัวละคร' }));
+    // ISK-250: the card is gone; the values are in the info sheet's "ตัวฉัน" tab (opened from the masthead)
+    await tab('ตัวฉัน');
+    const dialog = within(await screen.findByRole('dialog', { name: 'แผงข้อมูล' }));
     const row = (label: string) => dialog.getByText(label).closest('div')!.textContent ?? '';
-    await within(status).findByText('ลิน');
+    await dialog.findByText('ลิน');
     expect(row('กรรม')).toBe('กรรมเป็นกลาง');
     expect(row('ฉายา')).toBe('ฉายาคนคุ้นหน้า');
-    // HP / Stamina / coins are in the card itself (P1), as numbers with a bar
-    expect(within(status).getByText('22/30')).toBeTruthy();
-    expect(within(status).getByText('18/30')).toBeTruthy();
-    expect(within(status).getByText('เหรียญ').closest('div')!.textContent).toBe('เหรียญ 18');
+    expect(dialog.getByText('เหรียญ').closest('div')!.textContent).toContain('18');
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'รายละเอียดตัวละคร' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'แผงข้อมูล' })).toBeNull());
 
     await tab('คนรอบตัว');
     const companions = await region('คู่หู');
@@ -503,6 +510,8 @@ describe('the hit card, the socket, travel and skills', () => {
   it('Astral Spirit (Q-192, Q-193): every place read-only, and one omen to one player', async () => {
     const baseUrl = playRoom('astral');
     const receive = vi.spyOn(mockRoom(baseUrl), 'receive');
+    // ISK-250: the place tab is in the info sheet now
+    await tab('สถานที่');
     expect(await screen.findByText('ลินเป็น Astral Spirit ตั้งแต่วันที่ 6 HESPERION')).toBeTruthy();
     expect(screen.queryByRole('form', { name: 'ส่ง action' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'เดินทาง' })).toBeNull();
@@ -535,8 +544,9 @@ describe('the hit card, the socket, travel and skills', () => {
   it('the place tab shows the place, its zone, who is here, and the travel sheet sends a move', async () => {
     const baseUrl = playRoom('normal');
     const receive = vi.spyOn(mockRoom(baseUrl), 'receive');
-    expect(await screen.findByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeTruthy();
-    expect(screen.getByText('โซนใจกลางเมือง')).toBeTruthy();
+    await tab('สถานที่'); // ISK-250: the place tab is in the info sheet now
+    expect(await within(await screen.findByRole('tabpanel')).findByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeTruthy();
+    expect(within(screen.getByRole('tabpanel')).getByText('โซนใจกลางเมือง')).toBeTruthy();
     const people = await screen.findByRole('list', { name: 'คนที่อยู่ที่นี่' });
     await waitFor(() => expect(within(people).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['ชายผมแดง ผ้าพันแผล · บาดเจ็บ · คนคุ้นหน้า', 'เด็กชายตัวผอมคุย']));
     // GEN-149: the NPC chip carries [คุย].
@@ -550,11 +560,12 @@ describe('the hit card, the socket, travel and skills', () => {
 
   it('[ใช้] on a skill puts it into the action box', async () => {
     playRoom('normal');
-    // ISK-175: the skill is a button of the grid; its title keeps the rank and the uses left
-    const skill = await within(await screen.findByRole('group', { name: 'สกิล' })).findByRole('button', { name: 'Glare of Truth' });
-    expect(skill.getAttribute('title')).toContain('Rank B');
-    expect(skill.getAttribute('title')).toContain('วันนี้เหลือ 1');
-    fireEvent.click(skill);
+    // ISK-250: the skill is a row of the masthead's skill dialog; its details keep the rank and the uses left
+    fireEvent.click(await screen.findByRole('button', { name: 'สกิล' }));
+    const dialog = within(await screen.findByRole('dialog', { name: /สกิล/ }));
+    fireEvent.click(await dialog.findByRole('button', { name: 'Glare of Truth' }));
+    expect(dialog.getByText(/Rank B/).textContent).toContain('วันนี้เหลือ 1');
+    fireEvent.click(dialog.getByRole('button', { name: 'ใช้ Glare of Truth' }));
     expect((screen.getByLabelText(/^พิมพ์สิ่งที่จะทำ/) as HTMLInputElement).value).toBe('ใช้ Glare of Truth: ');
   });
 });

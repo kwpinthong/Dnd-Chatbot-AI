@@ -108,7 +108,11 @@ const PLAY_DATA: Record<string, () => Response> = {
 const topBar = () => screen.getByRole('banner'); // ISK-249: the masthead
 const actionText = () => screen.getByLabelText(/^พิมพ์สิ่งที่จะทำ/) as HTMLInputElement;
 const FEED = 'เหตุการณ์ที่นี่';
-const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
+// ISK-250: the info panel's tabs are the sheet's now; the masthead's bag button opens it, then the tab is picked
+const tab = (name: string) => {
+  if (!screen.queryByRole('dialog', { name: 'แผงข้อมูล' })) fireEvent.click(screen.getByRole('button', { name: 'กระเป๋า' }));
+  fireEvent.click(screen.getByRole('tab', { name }));
+};
 
 function loggedIn(game: GameView, more: Record<string, (init?: RequestInit) => Response> = {}) {
   localStorage.setItem(TOKEN_KEY, 'tok-abc');
@@ -377,7 +381,7 @@ describe('GEN-056 play room (web)', () => {
     expect(within(list).getByText('จาก ดาริน: ได้ เจอกัน')).toBeTruthy();
     // Not mixed into the feed or the narration.
     expect(within(screen.getByRole('region', { name: FEED })).queryByText(/เจอกัน/)).toBeNull();
-    expect(list.closest('.info-panel')).toBeTruthy();
+    expect(list.closest('.v3d-sheet')).toBeTruthy(); // ISK-250: the panel is the sheet
 
     socket.receive({ type: 'whisper_rejected', code: 'not_allowed', message: 'ส่ง Whisper ถึงคนนี้ไม่ได้ ต้องเป็นพันธมิตรที่สนิทกันพอก่อน' });
     expect(within(form).getByRole('alert').textContent).toMatch(/พันธมิตร/);
@@ -458,9 +462,13 @@ describe('GEN-055 skills and items (web)', () => {
     socket.open();
     socket.receive(roomState());
 
-    // skills in the skill grid (ISK-175), items + clues under กระเป๋า; both load by themselves
-    const skills = await screen.findByRole('group', { name: 'สกิล' });
-    expect((await within(skills).findByRole('button', { name: 'Ward of Light' })).getAttribute('title')).toContain('Rank B · Passive');
+    // skills in the masthead's skill dialog (ISK-250; the grid is gone), items + clues under กระเป๋า; both load by themselves
+    fireEvent.click(await screen.findByRole('button', { name: 'สกิล' }));
+    const skills = await screen.findByRole('dialog', { name: /สกิล/ });
+    const row = await within(skills).findByRole('button', { name: 'Ward of Light' });
+    expect(row.textContent).toContain('Ward of Light');
+    expect(row.querySelector('.skill-dlg__rank')?.textContent).toBe('B');
+    fireEvent.click(within(skills).getByRole('button', { name: 'ปิด' }));
     tab('กระเป๋า');
     const panel = await screen.findByRole('region', { name: 'ความสามารถและของ' });
     expect((await within(panel).findByText('Silver Rosary of Hearth')).closest('li')!.textContent).toContain('Rank B');

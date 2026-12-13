@@ -26,6 +26,8 @@
   --off: #F0AA68; /* ISK-201 ป้ายชนิดสกิล "โจมตี" */
   --own: #2B2718; /* ISK-198 พื้นกล่องข้อความของเรา (ชนะ --bubble-own) */
   --plate-hi: #EBCF98;  --plate: #CFA76B;  --plate-text: #2A2013; /* ป้ายชื่อทองของ NPC บนฉาก */
+  --stage-scrim: #101713;  --stage-place-sub: #D2B88B;  --stage-narr: #F2EBD9;  --stage-who: #F1CF99;  --stage-npc: #202F27;  --stage-npc-line: #698070;  --stage-own: #4B3828;  --stage-own-line: #9E8053; /* ISK-250 ฉากหน้าเล่น (UI-P1 main.stage): พื้นมืดใต้ตัวหนังสือบนภาพ / กล่อง NPC / กล่องของเรา (คู่สีตรวจใน ISK-250.test.tsx) */
+  --stage-plate-shadow: #5F3C1C;  --stage-plate-border: #87582E;  --stage-plate-ink: #352315;  --stage-plate-sub: #543720;  /* ป้ายชื่อทองบนฉาก: ขอบ / หมึก (ตัวหนังสือบนกระดาษทอง ≥ 4.5:1) */
   --font-display: Georgia, "Noto Serif Thai", "Trirong", serif; /* Georgia ไม่มีอักษรไทย อักษรไทยจึงตกไปที่ Noto Serif Thai */
   --font-body: "Anuphan", sans-serif;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;

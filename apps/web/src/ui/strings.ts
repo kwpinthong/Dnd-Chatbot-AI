@@ -578,6 +578,8 @@ export const playText = {
     rollD20: 'ทอย d20',
     npcTag: 'NPC',
     turnBar: { label: 'ตาและสมาชิก', turn: (turn: number, of: number) => `ตา ${turn}/${of}`, members: 'สมาชิกที่ต้องส่ง' },
+    /** ISK-250: the stage of the desktop play page (mockup UI-P1 main.stage). */
+    stage: { label: 'ฉาก', tools: 'ข่าวสาร เบาะแส และ NPC ในฉาก', news: 'ข่าวสาร', clues: 'เบาะแส', here: 'NPC ในฉาก', talking: 'NPC ที่กำลังคุยด้วย', end: 'จบการสนทนา', newsTitle: 'ข่าวสาร', cluesTitle: 'เบาะแส' },
     secret: 'ลับ',
     privateLine: 'พูดกับคุณคนเดียว',
     typing: 'กำลังพิมพ์…',

@@ -38,7 +38,7 @@ describe('ISK-174', () => {
     // ISK-249: the masthead holds our HP and Stamina, but not the coins
     expect(await bar.findByText('Stamina')).toBeTruthy();
     expect(bar.queryByText(/เหรียญ/)).toBeNull();
-    expect(await within(await screen.findByRole('region', { name: 'ตัวละคร' })).findByText('HP')).toBeTruthy();
+    expect(await bar.findByText('HP')).toBeTruthy(); // ISK-250: no character column any more, the bar has the gauges
   });
 
   it('ISK-174_C2_three_regions_story_holds_feed_and_form', async () => {
@@ -46,14 +46,16 @@ describe('ISK-174', () => {
     // ISK-249: the party is in the masthead (a group), so two regions are left
     const party = await screen.findByRole('group', { name: 'ปาร์ตี้' });
     const story = await screen.findByRole('region', { name: 'เนื้อเรื่อง' });
-    const character = await screen.findByRole('region', { name: 'ตัวละคร' });
-    expect(screen.getAllByRole('region', { name: /^(ปาร์ตี้|เนื้อเรื่อง|ตัวละคร)$/ })).toHaveLength(2);
+    // ISK-250: the stage holds the story; the form is the dock under it; the character column is gone
+    expect(screen.getAllByRole('region', { name: /^(ปาร์ตี้|เนื้อเรื่อง|ตัวละคร)$/ })).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: 'ตัวละคร' })).toBeNull();
     expect(within(story).getByRole('region', { name: 'เหตุการณ์ที่นี่' })).toBeTruthy();
-    expect(within(story).getByRole('form', { name: 'ส่ง action' })).toBeTruthy();
+    const form = screen.getByRole('form', { name: 'ส่ง action' });
+    expect(within(story).queryByRole('form', { name: 'ส่ง action' })).toBeNull();
+    expect(story.closest('main')!.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(party).queryByRole('form', { name: 'ส่ง action' })).toBeNull();
-    expect(within(character).queryByRole('form', { name: 'ส่ง action' })).toBeNull();
     expect(party.querySelectorAll('[data-design=party-card]').length).toBeGreaterThan(0);
-    expect(within(character).getByRole('tablist')).toBeTruthy();
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
 
   it('ISK-174_C3_menu_has_history_and_escape_returns_focus', async () => {

@@ -65,89 +65,77 @@ describe('ISK-175', () => {
     expect(list.queryByText(/ส่งแล้ว/)).toBeNull();
   });
 
+  // ISK-250: the right column (card, skill grid, folding tabs) is gone from the desktop page; what it held is in the masthead
+  // (gauges, status), the skill dialog and the info sheet, so these cases look there.
   it('ISK-175_C3_character_card_meters_and_chips', async () => {
     playRoom('normal');
-    const card = within(await character());
-    const hp = await card.findByRole('meter', { name: /HP/ });
-    expect(hp.getAttribute('aria-valuenow')).toBe('22');
-    expect(hp.getAttribute('aria-valuemax')).toBe('30');
-    const stamina = card.getByRole('meter', { name: /Stamina/ });
-    expect(stamina.getAttribute('aria-valuenow')).toBe('18');
-    expect(stamina.getAttribute('aria-valuemax')).toBe('30');
-    expect(card.getByText('เหรียญ').closest('div')!.textContent).toContain('18');
-    // ISK-200 (P1): the status is a row with its icon, name and words; nothing to tap
-    const list = within(await card.findByRole('list', { name: 'สถานะ' }));
-    expect(list.getByText('หวาดกลัว')).toBeTruthy();
-    expect(list.getByRole('img', { name: 'หวาดกลัว' })).toBeTruthy();
-    expect(list.getByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeTruthy();
-    expect(list.queryByRole('button')).toBeNull();
+    const bar = within(await screen.findByRole('banner'));
+    await waitFor(() => expect(bar.getAllByRole('progressbar').some((p) => p.getAttribute('value') === '22' && p.getAttribute('max') === '30')).toBe(true));
+    expect(bar.getAllByRole('progressbar').some((p) => p.getAttribute('value') === '18' && p.getAttribute('max') === '30')).toBe(true);
+    // the status is a button of the bar that opens its card with the words
+    fireEvent.click(await bar.findByRole('button', { name: 'สถานะ: หวาดกลัว' }));
+    expect(within(await screen.findByRole('dialog', { name: 'หวาดกลัว' })).getByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeTruthy();
   });
+
+  const useSkill = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'สกิล' }));
+    return within(await screen.findByRole('dialog', { name: /สกิล/ }));
+  };
 
   it('ISK-175_C4_skill_button_fills_the_action_box', async () => {
     playRoom('normal');
-    const grid = within(await screen.findByRole('group', { name: 'สกิล' }));
-    const btn = await grid.findByRole('button', { name: 'Glare of Truth' });
+    const dialog = await useSkill();
+    const btn = await dialog.findByRole('button', { name: 'Glare of Truth' });
     expect(btn.querySelector('img, svg, [role="img"]')).toBeTruthy();
-    expect((btn as HTMLButtonElement).disabled).toBe(false);
+    expect(btn.getAttribute('aria-disabled')).toBe('false');
     const box = (await screen.findByRole('textbox', { name: /^พิมพ์สิ่งที่จะทำ/ })) as HTMLInputElement;
     expect(box.value).toBe('');
     fireEvent.click(btn);
+    fireEvent.click(await dialog.findByRole('button', { name: 'ใช้ Glare of Truth' }));
     expect(box.value.startsWith('ใช้ Glare of Truth: ')).toBe(true);
   });
 
   it('ISK-175_C4b_exhausted_disables_the_skill', async () => {
     playRoom('exhausted');
-    const btn = await within(await screen.findByRole('group', { name: 'สกิล' })).findByRole('button', { name: 'Glare of Truth' });
-    expect((btn as HTMLButtonElement).disabled).toBe(true);
-    // the grid did load (the skill is there) and the click on it changes nothing
+    const dialog = await useSkill();
+    const btn = await dialog.findByRole('button', { name: 'Glare of Truth' });
+    // the list did load (the skill is there); while locked the details open but have no [ใช้] and the box stays empty
     fireEvent.click(btn);
+    expect(dialog.queryByRole('button', { name: 'ใช้ Glare of Truth' })).toBeNull();
     expect(screen.queryByDisplayValue(/ใช้ Glare of Truth/)).toBeNull();
   });
 
   it('ISK-175_C5_many_skills_and_no_skills', async () => {
     playRoom('many-skills');
-    const grid = within(await screen.findByRole('group', { name: 'สกิล' }));
-    await waitFor(() => expect(grid.getAllByRole('button')).toHaveLength(6));
+    const dialog = await useSkill();
+    await waitFor(() => expect(dialog.getAllByRole('button').filter((b) => b.classList.contains('skill-dlg__row'))).toHaveLength(6));
     cleanup();
     playRoom('no-skills');
-    const card = await skills();
-    expect(await card.findByText('ยังไม่มีสกิล')).toBeTruthy();
-    expect(card.queryAllByRole('button')).toHaveLength(0);
-    expect(screen.queryByRole('group', { name: 'สกิล' })).toBeNull();
+    const empty = await useSkill();
+    expect(await empty.findByText('ยังไม่มีสกิล')).toBeTruthy();
+    expect(empty.queryAllByRole('button').filter((b) => b.classList.contains('skill-dlg__row'))).toHaveLength(0);
   });
 
   it('ISK-175_C6_folding_tabs', async () => {
     playRoom('normal');
-    const place = await screen.findByRole('tab', { name: 'สถานที่' });
-    expect(place.getAttribute('aria-expanded')).toBe('true');
-    const bag = screen.getByRole('tab', { name: 'กระเป๋า' });
-    expect(bag.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('Prism of Truth')).toBeNull();
-    fireEvent.click(bag);
-    expect(bag.getAttribute('aria-expanded')).toBe('true');
+    // the sheet opens on the tab of the button; no tab is folded away: each shows its own panel
+    fireEvent.click(await screen.findByRole('button', { name: 'กระเป๋า' }));
+    const bag = await screen.findByRole('tab', { name: 'กระเป๋า' });
+    expect(bag.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByText('Prism of Truth')).toBeTruthy();
-    fireEvent.click(bag);
-    expect(bag.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(screen.getByRole('tab', { name: 'สถานที่' }));
+    expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByText('Prism of Truth')).toBeNull();
   });
 
   it('ISK-175_C7_details_fold_and_no_self_tab', async () => {
     playRoom('normal');
-    const card = within(await character());
-    // ISK-200: the face + name is the button; the details open in a dialog
-    const toggle = await card.findByRole('button', { name: 'รายละเอียดตัวละคร' });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('กลัวความมืด')).toBeNull();
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    const dialog = within(await screen.findByRole('dialog', { name: 'รายละเอียดตัวละคร' }));
-    expect(dialog.getByText('วันนี้เหลือ 1')).toBeTruthy();
-    expect(dialog.getByText('ช่างสังเกต')).toBeTruthy();
-    expect(dialog.getByText('กลัวความมืด')).toBeTruthy();
-    // the drowsy status is in the list "สถานะ" of the card
-    expect(card.getByText('ง่วงซึม')).toBeTruthy();
-    expect(screen.queryByRole('tab', { name: 'ตัวฉัน' })).toBeNull();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['สถานที่', 'กระเป๋า', 'คนรอบตัว']);
+    fireEvent.click(await screen.findByRole('button', { name: 'กระเป๋า' }));
+    await screen.findByRole('tab', { name: 'กระเป๋า' });
+    // the sheet's tabs hold the self tab too (the character's words and traits)
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['สถานที่', 'ตัวฉัน', 'กระเป๋า', 'คนรอบตัว']);
+    fireEvent.click(screen.getByRole('tab', { name: 'ตัวฉัน' }));
+    expect(await screen.findByText('กลัวความมืด')).toBeTruthy();
   });
 
   it('ISK-175_C7b_single_mode_has_no_sent_line', async () => {
