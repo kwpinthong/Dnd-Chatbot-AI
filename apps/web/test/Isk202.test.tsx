@@ -30,26 +30,23 @@ const banner = async () => {
   await waitFor(() => expect(within(head).getByText('ไค')).toBeTruthy());
   return within(head);
 };
-const chipRow = async () => within(await screen.findByRole('group', { name: 'สถานะและคำเตือน' }));
 
 describe('ISK-202', () => {
   it('ISK-202_C1_header_and_chip_row', async () => {
     playRoom();
+    // ISK-253 (UI-M1): HP / Stamina are the bars of our card, the clock is the day and the turn, the status is on our card
     const head = await banner();
-    expect(head.getByText('HP 28/40')).toBeTruthy();
-    expect(head.getByText('ST 14/30')).toBeTruthy();
-    expect(head.getByText('วัน 3 · ดึก')).toBeTruthy();
+    expect(await head.findByRole('progressbar', { name: 'HP ไค 28/40' })).toBeTruthy();
+    expect(head.getByRole('progressbar', { name: 'Stamina ไค 14/30' })).toBeTruthy();
+    expect(head.getByText('วันที่ 3 · ตา 2/2')).toBeTruthy();
     // the phone frame is what rendered (☰ in the header), so "no meter" means something
     expect(head.getByRole('button', { name: 'เมนู' })).toBeTruthy();
-    expect(head.getByRole('button', { name: 'รายละเอียดตัวละคร' })).toBeTruthy();
     expect(head.queryByRole('meter')).toBeNull();
-    const row = await chipRow();
-    expect(row.getByRole('button', { name: 'หวาดกลัว' })).toBeTruthy();
-    expect(row.queryByRole('button', { name: 'อวยพร' })).toBeNull();
-    expect(row.getByText('ตา 2/2 · ส่งแล้ว 3/4')).toBeTruthy();
-    // the chips are under the header, not in it
-    expect(head.queryByRole('button', { name: 'หวาดกลัว' })).toBeNull();
-    expect(row.getByText(/^เปิดเผย/)).toBeTruthy();
+    expect(head.getByRole('button', { name: 'ไค: สถานะ: หวาดกลัว' })).toBeTruthy();
+    expect(head.queryByRole('button', { name: /อวยพร/ })).toBeNull();
+    // the turn and who sent are the head of the story (the board's chat-head)
+    expect(screen.getByText('ตา 2/2')).toBeTruthy();
+    expect(screen.getByText('ส่งแล้ว 3/4')).toBeTruthy();
   });
 
   it('ISK-202_C2_box_row_and_secret_send', async () => {
@@ -93,8 +90,7 @@ describe('ISK-202', () => {
 
   it('ISK-202_C4_status_sheet_close_focus', async () => {
     playRoom();
-    const row = await chipRow();
-    const chip = await row.findByRole('button', { name: 'หวาดกลัว' });
+    const chip = await (await banner()).findByRole('button', { name: 'ไค: สถานะ: หวาดกลัว' });
     chip.focus();
     fireEvent.click(chip);
     const sheet = await screen.findByRole('dialog', { name: 'หวาดกลัว' });

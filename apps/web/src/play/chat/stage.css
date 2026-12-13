@@ -40,7 +40,7 @@ main.stage .stage-backdrop {
   height: 100%;
   object-fit: cover;
   object-position: center 52%;
-  animation: place-art-in 0.45s ease both;
+  animation: place-art-in 0.45s ease backwards; /* not `both`: a held end state keeps the picture on its own layer and the text above loses its sub-pixel edges */
 }
 
 @media (prefers-reduced-motion: reduce) {

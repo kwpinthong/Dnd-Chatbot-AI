@@ -511,7 +511,8 @@ describe('GEN-155 the bag reloads when your own turn log says an item moved', ()
     const held = { items: [] as (typeof prism)[] };
     const socket = await open(held);
     fireEvent.click(await screen.findByRole('button', { name: 'เมนู' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'กระเป๋า' }));
+    // ISK-253: the masthead has a [กระเป๋า] too: this one is the menu's
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'เมนู' })).getByRole('button', { name: 'กระเป๋า' }));
     const sheet = await screen.findByRole('dialog', { name: 'แผงข้อมูล' });
     await within(sheet).findByText('ยังไม่มีของติดตัว');
     held.items = [prism];

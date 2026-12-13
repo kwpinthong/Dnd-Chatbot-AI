@@ -1,5 +1,5 @@
 import { fallbackIcon, type StatusView } from '@isekai/protocol';
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { GameIcon, playText } from '../../ui/index.ts';
 import { statusArt, statusKind } from '../../ui/gen-art.ts';
 
@@ -41,41 +41,31 @@ function PhoneSheet({ label, design, onClose, returnTo, children }: { label: str
 /** The kind of a status as gen-v1-index.json says (buff / debuff / curse), else the server's two. */
 const kindOf = (s: StatusView) => statusKind(s.label) ?? s.kind;
 
-/**
- * A status chip of the row under the header (M1) with its picture; a press opens "the why" (M2): the big picture, the name,
- * the chip of its kind, what it does and [ปิด]. The server never says where a status came from, so there is no "มาจาก:" line
- * (an empty line keeps the sheet as high as the board's).
- */
-export function PhoneStatusChip({ status }: { status: StatusView }) {
-  const [open, setOpen] = useState(false);
-  const btn = useRef<HTMLButtonElement>(null);
-  const kind = kindOf(status);
+const pictureOf = (status: StatusView, size: number) => {
   const art = statusArt(status.label);
-  const picture = (size: number) => (art ? <img src={art} alt="" width={size} height={size} /> : <GameIcon icon={status.icon} label="" size={size} fallback={fallbackIcon({ status: status.kind })} />);
+  return art ? <img src={art} alt="" width={size} height={size} /> : <GameIcon icon={status.icon} label="" size={size} fallback={fallbackIcon({ status: status.kind })} />;
+};
+
+/**
+ * "The why" of a status (M2): the big picture, the name, the chip of its kind, what it does and [ปิด]. The server never says
+ * where a status came from, so there is no "มาจาก:" line (an empty line keeps the sheet as high as the board's).
+ */
+export function PhoneStatusSheet({ status, onClose, returnTo }: { status: StatusView; onClose: () => void; returnTo: RefObject<HTMLElement | null> }) {
+  const kind = kindOf(status);
   return (
-    <li>
-      <button ref={btn} type="button" className="phone-chip" aria-label={status.label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        <span className="chat-status" data-kind={kind}>
-          {picture(22)}
-          {status.label}
-        </span>
+    <PhoneSheet label={status.label} design="status-sheet" onClose={onClose} returnTo={returnTo}>
+      <div className="status-sheet__top">
+        <span className="status-sheet__pic">{pictureOf(status, 64)}</span>
+        <div>
+          <h2 className="phone-sheet__title phone-sheet__title--big">{status.label}</h2>
+          <span className="chat-status status-sheet__kind" data-kind={kind}>{sheet.statusKind[kind] ?? kind}</span>
+        </div>
+      </div>
+      {status.description && <p className="status-sheet__text">{status.description}</p>}
+      <p className="status-sheet__from" />
+      <button type="button" className="phone-sheet__close" onClick={onClose}>
+        {playText.chat.bar.close}
       </button>
-      {open && (
-        <PhoneSheet label={status.label} design="status-sheet" onClose={() => setOpen(false)} returnTo={btn}>
-          <div className="status-sheet__top">
-            <span className="status-sheet__pic">{picture(64)}</span>
-            <div>
-              <h2 className="phone-sheet__title phone-sheet__title--big">{status.label}</h2>
-              <span className="chat-status status-sheet__kind" data-kind={kind}>{sheet.statusKind[kind] ?? kind}</span>
-            </div>
-          </div>
-          {status.description && <p className="status-sheet__text">{status.description}</p>}
-          <p className="status-sheet__from" />
-          <button type="button" className="phone-sheet__close" onClick={() => setOpen(false)}>
-            {playText.chat.bar.close}
-          </button>
-        </PhoneSheet>
-      )}
-    </li>
+    </PhoneSheet>
   );
 }

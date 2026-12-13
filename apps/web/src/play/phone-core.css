@@ -1,0 +1,251 @@
+/* ISK-253: the phone's Play room (mockup UI-M1, 390 wide): the same masthead and stage as the desktop (masthead.css, stage.css),
+   shaped under `.v3m` (the phone frame, < 768). Values of UI-M1.html at <= 760 (and <= 480 for the place row); colours are tokens
+   or a mix of them. Nothing here applies to the desktop frame, so the desktop compares (ISK-249 / 250) stay as they are. */
+
+.play .v3m {
+  border: 0;
+}
+
+.play .v3m .v3m-hud {
+  background: none;
+  border: 0;
+}
+
+.play .v3m .v3m-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* UI-M1 has no row of skill icons over the box: the skills open from the masthead and the box's [ใช้สกิล].
+   Out of the flow and not focusable, but still laid out (not display: none): its lazy pictures keep loading.
+   shortcut: ISK-178's row is kept in the code for its tests; delete it with them in ISK-254. */
+.play .v3m .skill-row,
+.play .v3m .skill-row__none {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---------- masthead: row 1 = four buttons, the clock, [เมนู]; row 2 = the party ---------- */
+.play .v3m .mast .mast-in {
+  width: calc(100% - 24px);
+  min-height: 0;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.play .v3m .mast .toolbar {
+  order: 1;
+  padding: 0;
+  border: 0;
+  gap: 6px;
+}
+
+.play .v3m .mast .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+.play .v3m .mast .player-strip {
+  order: 2;
+  flex: 1;
+  width: auto;
+  margin: 0;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.play .v3m .mast .mast-clock {
+  min-height: 44px;
+  padding: 0 4px;
+  border-left: 0;
+}
+
+.play .v3m .mast .mast-clock strong {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.play .v3m .mast .party {
+  order: 3;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.play .v3m .mast .pm {
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: 28px 1fr;
+  gap: 0 6px;
+  padding: 3px 5px;
+  min-height: 44px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.play .v3m .mast button.pm {
+  cursor: pointer;
+}
+
+.play .v3m .mast .pm img {
+  width: 28px;
+  height: 28px;
+}
+
+.play .v3m .mast .pm strong i {
+  display: none;
+}
+
+.play .v3m .mast .pm.me {
+  border-color: var(--mast-dial-line);
+}
+
+.play .v3m .mast .pm.other {
+  padding: 0 6px;
+}
+
+.play .v3m .mast .pm.other strong {
+  font-size: 13px;
+}
+
+/* the card of ours: the stamina bar under HP, the first status's icon at the right of the name */
+.play .v3m .mast .pm .pm-sta {
+  display: block;
+  margin-top: 3px;
+}
+
+.play .v3m .mast progress.st.pm-sta {
+  --fill: var(--accent);
+}
+
+.play .v3m .mast .pm .pm-st {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+}
+
+.play .v3m .mast .pm .pm-st img {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 4px;
+}
+
+/* ---------- stage ---------- */
+.play .v3m main.stage .stage-grid {
+  width: 100%;
+  padding: 18px 15px 0;
+}
+
+.play .v3m main.stage .stage-content {
+  grid-template-columns: minmax(0, 1.17fr) minmax(0, 0.83fr);
+  column-gap: 13px;
+  row-gap: 18px;
+}
+
+.play .v3m main.stage .stage-where {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.play .v3m main.stage .scene-location h2 {
+  font-size: 17px;
+}
+
+.play .v3m main.stage .stage-tool {
+  min-height: 44px;
+  padding: 6px 7px;
+}
+
+.play .v3m main.stage .stage-tool > span:not(.stage-tool__count) {
+  display: none;
+}
+
+.play .v3m main.stage .stage-tool .stage-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.play .v3m main.stage .stage-here {
+  min-height: 38px;
+}
+
+.play .v3m main.stage .stage-npc-btn {
+  min-height: 44px;
+  padding: 3px 6px;
+}
+
+.play .v3m main.stage .stage-head {
+  flex-wrap: nowrap;
+}
+
+.play .v3m main.stage .stage-head__turn {
+  font-size: 13px;
+}
+
+.play .v3m main.stage .chat-list {
+  gap: 11px;
+  padding-inline: 2px;
+}
+
+.play .v3m main.stage .chat-item {
+  max-width: 100%;
+}
+
+.play .v3m main.stage .chat-narration,
+.play .v3m main.stage .chat-narration__text,
+.play .v3m main.stage .chat-bubble,
+.play .v3m main.stage .chat-bubble .chat-box,
+.play .v3m main.stage .chat-roll {
+  font-size: 15px;
+}
+
+.play .v3m main.stage .chat-bubble {
+  padding: 6px 8px;
+}
+
+.play .v3m main.stage .chat-action,
+.play .v3m main.stage .chat-roll__dice,
+.play .v3m main.stage .chat-roll__out,
+.play .v3m main.stage .chat-roll__hard,
+.play .v3m main.stage .chat-status {
+  font-size: 13px;
+}
+
+.play .v3m main.stage .stage-sprite {
+  object-position: center 67%;
+}
+
+.play .v3m main.stage .stage-plate {
+  gap: 4px;
+  width: min(100%, 190px);
+  padding: 5px 6px;
+}
+
+.play .v3m main.stage .stage-plate__text h3 {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.play .v3m main.stage .stage-plate__end {
+  width: 44px;
+  height: 44px;
+}
+
+/* the keyboard is open (data-keyboard from MobileLayout): no picture, no NPC, no plate; the story takes the whole width */
+.play .v3m[data-keyboard] main.stage .stage-backdrop,
+.play .v3m[data-keyboard] main.stage .stage-npc {
+  display: none;
+}
+
+.play .v3m[data-keyboard] main.stage .stage-content {
+  grid-template-columns: minmax(0, 1fr);
+}

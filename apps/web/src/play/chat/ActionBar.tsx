@@ -263,12 +263,10 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
   return (
     <>
       <section className={['action-dock', compact && 'action-dock--compact', visibility === 'secret' && !off && 'action-dock--secret'].filter(Boolean).join(' ')} data-design="action-dock" aria-label={bar.dock}>
-        {/* the warnings of the box (lock, Secret quota, night, Drowsy) float over the stage's foot; the phone has them under its header (ISK-202) */}
-        {!compact && (
-          <div className="dock-chips">
-            <ActionChips room={room} seenBy={seenBy} draft={draft} quiet />
-          </div>
-        )}
+        {/* the warnings of the box (lock, Secret quota, night, Drowsy) float over the stage's foot, on the phone too (ISK-253: its chip row under the header is gone) */}
+        <div className="dock-chips">
+          <ActionChips room={room} seenBy={seenBy} draft={draft} quiet />
+        </div>
         <div className="dock-inner">
           <div className="dock-actions">
             <button ref={skillBtn} type="button" className="dock-btn dock-btn--main" aria-haspopup="dialog" disabled={off} onClick={() => setSkillOpen(true)}>

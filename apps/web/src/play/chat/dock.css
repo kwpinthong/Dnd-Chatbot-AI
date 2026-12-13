@@ -189,11 +189,6 @@
 }
 
 /* ---------- the phone (UI-M1): every button 44, the box and [ส่ง] 48, no counter, no hint ---------- */
-/* the phone frame has a 1px transparent edge (ISK-202); the dock reaches over it like the board's */
-.play section.action-dock--compact {
-  margin-inline: -1px;
-}
-
 .play section.action-dock--compact .dock-inner {
   width: calc(100% - 24px);
   padding: 7px 0 9px;

@@ -30,12 +30,12 @@ describe('ISK-178', () => {
   it('ISK-178_C1_header_character_meters_time_no_dial_no_tabbar', async () => {
     playRoom('normal');
     const head = await header();
-    await waitFor(() => expect(head.getByText('ลิน')).toBeTruthy());
-    // ISK-202 (M1): the numbers are words (no bars), the date is a short chip
-    expect(head.getByText(/^HP 22\//)).toBeTruthy();
-    expect(head.getByText(/^ST 18\//)).toBeTruthy();
+    // ISK-253 (UI-M1): HP and Stamina are the bars of our card (named with the numbers); the clock is the day and the turn
+    await waitFor(() => expect(head.getByRole('progressbar', { name: /^HP / })).toBeTruthy());
+    expect(head.getByRole('progressbar', { name: /^HP .+ 22\// })).toBeTruthy();
+    expect(head.getByRole('progressbar', { name: /^Stamina .+ 18\// })).toBeTruthy();
     expect(head.queryByRole('meter')).toBeNull();
-    expect(head.getByText('วัน 3 · บ่าย')).toBeTruthy();
+    expect(head.getByText(/^วันที่ 3 · ตา \d\/2$/)).toBeTruthy();
     // the phone frame is really what rendered (a header with the ☰ button), so the zeros below mean something
     expect(head.getByRole('button', { name: 'เมนู' })).toBeTruthy();
     expect(document.querySelector('.v3m')).not.toBeNull();
@@ -65,10 +65,8 @@ describe('ISK-178', () => {
 
   it('ISK-178_C3_status_chip_sheet_esc_focus', async () => {
     playRoom('statuses');
-    // ISK-202: the chips are the row under the header, not in it
-    const row = within(await screen.findByRole('group', { name: 'สถานะและคำเตือน' }));
-    const chip = await row.findByRole('button', { name: 'หวาดกลัว' });
-    expect((await header()).queryByRole('button', { name: 'หวาดกลัว' })).toBeNull();
+    // ISK-253 (UI-M1): the status is the icon of our card in the masthead; a tap on the card opens its sheet
+    const chip = await (await header()).findByRole('button', { name: /สถานะ: หวาดกลัว$/ });
     chip.focus();
     fireEvent.click(chip);
     const sheet = await screen.findByRole('dialog', { name: 'หวาดกลัว' });
@@ -81,7 +79,7 @@ describe('ISK-178', () => {
   it('ISK-178_C4_menu_items_people_escape', async () => {
     playRoom('normal');
     const head = await header();
-    await waitFor(() => expect(head.getByText('ลิน')).toBeTruthy());
+    await waitFor(() => expect(head.getByRole('progressbar', { name: /^HP / })).toBeTruthy());
     const opener = head.getByRole('button', { name: 'เมนู' });
     opener.focus();
     fireEvent.click(opener);

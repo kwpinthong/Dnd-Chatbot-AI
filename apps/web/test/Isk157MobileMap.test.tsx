@@ -61,7 +61,8 @@ describe('ISK-157', () => {
   it('ISK-157_C2_pin_opens_sheet_esc_returns_focus', async () => {
     playRoom(F[0]!);
     fireEvent.click(await screen.findByRole('button', { name: 'เมนู' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'แผนที่' }));
+    // ISK-253: the masthead has a [แผนที่] too: this one is the menu's
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'เมนู' })).getByRole('button', { name: 'แผนที่' }));
     const map = await screen.findByRole('dialog', { name: 'แผนที่' });
     const pin = await within(map).findByRole('button', { name: INN });
     fireEvent.click(pin);

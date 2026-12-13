@@ -100,8 +100,8 @@ describe('ISK-143', () => {
 
   it('ISK-143_C3_status_detail_sheet', async () => {
     playRoom('statuses');
-    // ISK-178: the status chips sit in the header
-    const chip = await within(await screen.findByRole('list', { name: 'สถานะ' })).findByRole('button', { name: 'หวาดกลัว' });
+    // ISK-253 (UI-M1): the status is the icon of our card in the masthead
+    const chip = await within(await screen.findByRole('banner')).findByRole('button', { name: /สถานะ: หวาดกลัว$/ });
     fireEvent.click(chip);
     const sheet = await screen.findByRole('dialog', { name: 'หวาดกลัว' });
     expect(within(sheet).getByRole('heading', { name: 'หวาดกลัว' })).toBeTruthy();
