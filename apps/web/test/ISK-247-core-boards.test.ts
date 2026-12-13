@@ -31,9 +31,9 @@ describe('ISK-247', () => {
       const src = html(id);
       expect(src).not.toContain('data:image');
       const refs = [...src.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]).concat([...src.matchAll(/url\(\s*['"]?([^'")]+)/g)].map((m) => m[1]));
-      for (const r of refs) {
+      for (const r of refs as string[]) {
         checked++;
-        expect(existsSync(resolve(HTML, r.split('?')[0])), `${id}: ${r}`).toBe(true);
+        expect(existsSync(resolve(HTML, r.split('?')[0]!)), `${id}: ${r}`).toBe(true);
       }
     }
     expect(checked).toBeGreaterThan(30);
