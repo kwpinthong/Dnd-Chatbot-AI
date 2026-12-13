@@ -4,8 +4,8 @@
 <style>
 
 *{box-sizing:border-box}body{margin:0}
-:root{--bg:#0F1A2B;--bg2:#0B1422;--panel:#16243A;--panel2:#1D2C45;--line:#2B3F5A;--text:#E8EEF5;--muted:#9FB0C3;--accent:#3CCFC0;--onacc:#0B1422;--hl:#F0B44C;--gold:#C9A45C;
---buff:#8FD18B;--debuff:#F4877A;--curse:#C3B1F5;--off:#F3A55B;--def:#3CCFC0;--mind:#C3B1F5;--own:#2E2A1C;--line-strong:#4A6280;--accent-hover:#5BE0D3;--hl-hi:#FFD58A;--placeholder:#8597AC;--text-soft:var(--text-soft);--r:10px;--body:'Anuphan',sans-serif;--disp:'Trirong',serif}
+:root{--bg:#101613;--bg2:#0C110E;--panel:#161E19;--panel2:#202922;--line:#39443A;--text:#F3EAD8;--muted:#A9B0A0;--accent:#DBB780;--onacc:#17150E;--hl:#EBCB95;--gold:#B8935C;
+--buff:#9ACBA9;--debuff:#F0958A;--curse:#CDB9E8;--off:#F0AA68;--def:#8FCBD8;--mind:#CDB9E8;--own:#2B2718;--line-strong:#5C6A5A;--accent-hover:#EBCB95;--hl-hi:#EBCF98;--placeholder:#8F9787;--text-soft:#D6D2BF;--r:10px;--body:'Anuphan',sans-serif;--disp:Georgia,'Noto Serif Thai','Trirong',serif}
 .app{font-family:var(--body);color:var(--text);background:var(--bg);font-size:15px;line-height:1.6;position:relative;overflow:hidden}
 .app ::selection{background:color-mix(in srgb,var(--hl) 40%,transparent);color:var(--text)}
 .app h3{font-size:17px}
@@ -14,10 +14,10 @@
 .app :focus-visible{outline:2px solid var(--hl);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums}
-.stars{background:radial-gradient(1200px 600px at 80% -10%,rgba(240,180,76,.10),transparent 60%),radial-gradient(900px 500px at 0% 100%,rgba(60,207,192,.08),transparent 60%),var(--bg)}
+.stars{background:radial-gradient(1200px 600px at 80% -10%,rgba(219,183,128,.10),transparent 60%),radial-gradient(900px 500px at 0% 100%,rgba(184,147,92,.08),transparent 60%),var(--bg)}
 /* shell */
-.top{display:flex;align-items:center;gap:20px;height:64px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(11,20,34,.85);position:relative;z-index:2}
-.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:600;font-size:19px;color:var(--hl);white-space:nowrap}
+.top{display:flex;align-items:center;gap:20px;height:64px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(12,17,14,.85);position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);letter-spacing:-.015em;font-weight:600;font-size:19px;color:var(--hl);white-space:nowrap}
 .brand svg{color:var(--gold)}
 .nav{display:flex;gap:4px;margin-left:12px}
 .nav a{color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:500}
@@ -85,7 +85,7 @@ th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:10p
 td{padding:10px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);vertical-align:middle}
 tr.sel td{background:color-mix(in srgb,var(--hl) 7%,transparent)}
 code{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
-.scrim{position:absolute;inset:0;background:rgba(6,11,20,.72);backdrop-filter:blur(2px);display:grid;place-items:center;z-index:5}
+.scrim{position:absolute;inset:0;background:rgba(7,10,8,.72);backdrop-filter:blur(2px);display:grid;place-items:center;z-index:5}
 .toast{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--gold);padding:10px 18px;border-radius:99px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:6}
 .skel{background:linear-gradient(90deg,var(--panel2),#24365280,var(--panel2));border-radius:6px}
 .empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:var(--muted);padding:28px}
@@ -96,7 +96,7 @@ code{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
 </style></head><body>
 <div class="app stars" style="width:1366px;min-height:900px">
 <img src="img/keyart.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9"/>
-<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,20,34,.96) 0%,rgba(11,20,34,.78) 38%,rgba(11,20,34,.1) 70%)"></div>
+<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,17,14,.96) 0%,rgba(12,17,14,.78) 38%,rgba(12,17,14,.1) 70%)"></div>
 <header class="top"><div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5"></path></svg><span>Isekai Chronicles</span></div><nav class="nav" aria-label="หลัก"><a href="#" aria-current=page>หน้าแรก</a><a href="#" >เกมของฉัน</a><a href="#" >สไตล์ของฉัน</a></nav><div class="me"><span>นก</span><img class="av" src="img/avatar-06.webp" alt="" width="34" height="34"/></div></header>
 <main style="position:relative;display:grid;grid-template-columns:520px 400px;gap:56px;padding:72px 80px 0;align-items:start">
 <section style="display:flex;flex-direction:column;gap:22px;padding-top:24px">
