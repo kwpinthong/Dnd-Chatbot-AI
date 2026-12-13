@@ -43,7 +43,8 @@ describe('ISK-198', () => {
     const feed = await feedOf();
     const day = await feed.findByText('วันที่ 3 · ยามดึก');
     const labels = feed.getAllByText('ผู้เล่าเรื่อง');
-    expect(labels).toHaveLength(2);
+    // 3 since ISK-248: Serena's reaction line also carries the narrator label (Q-798, Nok 2026-12-13)
+    expect(labels).toHaveLength(3);
     // the day line comes before the first narrator label
     expect(day.compareDocumentPosition(labels[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(feed.queryByText('ผู้บรรยาย')).toBeNull();
