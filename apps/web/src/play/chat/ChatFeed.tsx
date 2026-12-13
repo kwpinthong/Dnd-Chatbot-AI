@@ -223,13 +223,14 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
         </div>
       );
     case 'npc-dialogue':
-      if (view.phase === 'typing') return <TypingBubble name={e.npc!.name} grade={e.npc!.grade} slot={view.slot} />;
+      if (view.phase === 'typing') return <TypingBubble name={e.npc!.name} grade={e.npc!.grade} slot={view.slot} art={e.npc!.art} />;
       return (
         <NpcBubble
           name={e.npc!.name}
           grade={e.npc!.grade}
           text={e.text}
           slot={view.slot}
+          art={e.npc!.art}
           {...(done ? {} : { lines: revealBubbles(splitBubbles(e.text), view.share) })}
           privateLine={e.npc!.private === true}
         >

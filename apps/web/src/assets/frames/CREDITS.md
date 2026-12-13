@@ -14,3 +14,7 @@
 ตรวจเงื่อนไขการใช้เชิงพาณิชย์ของแพ็กเกจ Scenario ก่อนเผยแพร่
 
 | `kit-{panel,btn,btn-hover,slot,banner,divider}.webp` | GEN v1 UI kit จาก Scenario 2026-12-06 ref C2 ยังไม่มีโค้ดใช้ | Nok สร้างเองบนบัญชี Scenario |
+
+## 2026-12-13
+
+ปรับสีให้เข้ากับชุด Core (เขียวป่าเข้ม + ทองด้าน) แหล่งที่มาและ license เหมือนเดิม

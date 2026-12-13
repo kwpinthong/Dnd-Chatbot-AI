@@ -132,9 +132,9 @@ const entries: In<typeof p.RoomEntry>[] = [
   { seq: 15, kind: 'narration', ...AT, place: null, text: 'ระบบบรรยายแทน AI GM', fallback: true },
   { seq: 16, kind: 'omen', day: 6, phase: 'NOCTHERION', turn: 1, place: null, text: 'เงาใต้แท่นบูชากำลังรอคืนจันทราโลหิต' },
   { seq: 17, kind: 'changes', ...AT, place: null, text: 'ลิน', changes: turnChanges },
-  { seq: 18, kind: 'npc', ...AT, place: FOUNTAIN_ZONED, text: 'ถ้าเจ้าอยากรู้เรื่องนาฬิกา ก็นั่งลงก่อนสิ', npc: { ref: 'n-ref-lucia', name: 'ลูเซีย', grade: 'F', kind: 'dialogue' } },
-  { seq: 19, kind: 'npc', ...AT, place: FOUNTAIN_ZONED, text: 'เด็กขอทานเงยหน้ามองแล้วรีบถอยไปชิดกำแพง', npc: { ref: 'n-ref-noah', name: 'โนอา', grade: 'F', kind: 'reaction' } },
-  { seq: 20, kind: 'npc', ...AT, place: null, text: 'ข้าเห็นว่าเจ้าไม่ได้มาที่นี่เพื่อน้ำพุเท่านั้น', npc: { ref: 'n-ref-lucia', name: 'ลูเซีย', kind: 'dialogue', private: true } },
+  { seq: 18, kind: 'npc', ...AT, place: FOUNTAIN_ZONED, text: 'ถ้าเจ้าอยากรู้เรื่องนาฬิกา ก็นั่งลงก่อนสิ', npc: { ref: 'n-ref-lucia', name: 'ลูเซีย', grade: 'F', art: 'npc-02', kind: 'dialogue' } },
+  { seq: 19, kind: 'npc', ...AT, place: FOUNTAIN_ZONED, text: 'เด็กขอทานเงยหน้ามองแล้วรีบถอยไปชิดกำแพง', npc: { ref: 'n-ref-noah', name: 'โนอา', grade: 'F', art: 'npc-01', kind: 'reaction' } },
+  { seq: 20, kind: 'npc', ...AT, place: null, text: 'ข้าเห็นว่าเจ้าไม่ได้มาที่นี่เพื่อน้ำพุเท่านั้น', npc: { ref: 'n-ref-lucia', name: 'ลูเซีย', art: 'npc-02', kind: 'dialogue', private: true } },
   // GEN-129: another player's public action; the actor is the alias (Social Title) until the viewer knows the name
   { seq: 21, kind: 'player', ...AT, place: FOUNTAIN_ZONED, text: 'โยนเหรียญลงในหมวกของคุณ แล้วเดินจากไป', actor: { name: 'ผู้มาเยือนเสื้อคลุมแดง', avatarId: 'avatar-05' } },
   // GEN-145: a new period began (server text, no votes)
@@ -530,7 +530,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
       you: characterView,
       place: FOUNTAIN_ZONED,
       people: [{ ref: 'p-red', avatarId: 'avatar-05', appearance: 'ชายผมแดง ผ้าพันแผล', injury: 'บาดเจ็บ', socialTitle: 'คนคุ้นหน้า', name: null }],
-      npcs: [{ ref: 'n-1', name: 'เด็กชายตัวผอม', nameRevealed: false }],
+      npcs: [{ ref: 'n-1', name: 'เด็กชายตัวผอม', nameRevealed: false, art: 'npc-01' }],
     },
     { view: 'gm', characters: [gmCharacter], evidence: [{ id: 1, locationId: 'church', day: 2, actorMemberId: ME }] },
   ],
@@ -610,8 +610,8 @@ export const CONTRACT_FIXTURES: Fixtures = {
   CompanionsResponse: [
     {
       companions: [
-        { ref: 'n-1', name: 'เด็กชายตัวผอม', nameRevealed: false, role: 'main', bond: { word: 'สนิท', step: 5 } },
-        { ref: 'n-2', name: 'ทหารยามหนวดเฟิ้ม', nameRevealed: false, role: 'secondary' },
+        { ref: 'n-1', name: 'เด็กชายตัวผอม', nameRevealed: false, role: 'main', bond: { word: 'สนิท', step: 5 }, art: 'npc-01' },
+        { ref: 'n-2', name: 'ทหารยามหนวดเฟิ้ม', nameRevealed: false, role: 'secondary', art: 'npc-04' },
       ],
     },
     { companions: [] },
