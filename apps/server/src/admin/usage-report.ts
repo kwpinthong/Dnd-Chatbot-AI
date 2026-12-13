@@ -126,6 +126,11 @@ function ceiling(list: Group[], config: AiConfig): UsageCeiling {
   return { spentUsdMicros, ceilingUsdMicros, percent, status };
 }
 
+/** ISK-237: one game's ceiling this month, the same numbers as its admin report (the GM console shows the percent). */
+export function gameCeiling(db: Db, config: AiConfig, now: number, gameId: string): UsageCeiling {
+  return ceiling(groups(db, monthStartUtc(now), gameId), config);
+}
+
 function byPurpose(list: Group[], priced: (g: Group) => boolean) {
   return bucket(list, (g) => g.purpose, priced)
     .sort((x, y) => y.totals.calls - x.totals.calls || x.key.localeCompare(y.key))

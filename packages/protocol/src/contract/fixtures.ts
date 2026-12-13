@@ -223,7 +223,9 @@ const gmCharacter: In<typeof p.GmCharacterView> = {
 const gmTimelineEvent: In<typeof p.GmTimelineEvent> = { id: 'ev-5', day: 5, phase: 'EOSORIA', title: 'ภัยพิบัติเริ่ม', status: 'pending', outcome: null, outcomeSource: null, outcomeSide: null };
 const gmPendingTurn: In<typeof p.GmPendingTurn> = {
   at: AT,
-  entries: [{ index: 0, kind: 'narration', memberId: ME, locationId: null, text: 'คุณสังเกตว่า…', edited: false }],
+  entries: [
+    { index: 0, kind: 'narration', memberId: ME, locationId: null, text: 'คุณสังเกตว่า…', edited: false, released: false, replyTo: { memberId: ME, name: 'ลิน', text: 'ตามนักบวช' } },
+  ],
   results: [{ memberId: ME, before: { hp: 22, stamina: 18, karma: 3 }, after: { hp: 22, stamina: 16, karma: 3 }, edited: false }],
   checks: [
     {
@@ -242,14 +244,14 @@ const gmPendingTurn: In<typeof p.GmPendingTurn> = {
 /** Q-215: the held turn is the game's ending (narration only). */
 const gmFinaleTurn: In<typeof p.GmPendingTurn> = {
   at: { day: 12, phase: 'NOCTHERION', turn: 2 },
-  entries: [{ index: 0, kind: 'feed', memberId: null, locationId: null, text: 'ม่านปาฏิหาริย์กางออกเหนือเมือง…', edited: false }],
+  entries: [{ index: 0, kind: 'feed', memberId: null, locationId: null, text: 'ม่านปาฏิหาริย์กางออกเหนือเมือง…', edited: false, released: false, replyTo: null }],
   results: [],
   finale: true,
 };
 /** GEN-186: the held scene of a period that just opened (narration only). */
 const gmSceneTurn: In<typeof p.GmPendingTurn> = {
   at: { day: 1, phase: 'HESPERION', turn: 1 },
-  entries: [{ index: 0, kind: 'feed', memberId: null, locationId: 'fountain', text: 'แสงตะวันสุดท้ายลับหลังหอระฆัง…', edited: false }],
+  entries: [{ index: 0, kind: 'feed', memberId: null, locationId: 'fountain', text: 'แสงตะวันสุดท้ายลับหลังหอระฆัง…', edited: false, released: false, replyTo: null }],
   results: [],
   checks: [],
   scene: true,
@@ -257,7 +259,7 @@ const gmSceneTurn: In<typeof p.GmPendingTurn> = {
 /** GEN-128: the held NPC lines of a published turn (text only). */
 const gmDialogueTurn: In<typeof p.GmPendingTurn> = {
   at: { day: 1, phase: 'SOLARION', turn: 1 },
-  entries: [{ index: 0, kind: 'feed', memberId: null, locationId: 'fountain', text: 'ข้าจำเจ้าได้ เจ้าคนที่มาเมื่อวาน', edited: false }],
+  entries: [{ index: 0, kind: 'feed', memberId: null, locationId: 'fountain', text: 'ข้าจำเจ้าได้ เจ้าคนที่มาเมื่อวาน', edited: false, released: false, replyTo: null }],
   results: [],
   checks: [],
   dialogue: true,
@@ -727,11 +729,14 @@ export const CONTRACT_FIXTURES: Fixtures = {
       fallbacks: [{ at: AT, kind: 'narration', memberId: ME, locationId: null, cause: 'timeout' }],
       npcs: [{ npcId: 'merchant', name: 'พ่อค้าเร่', curses: [{ label: 'มึนงง', source: 'Mist of Confusion', value: -2, turnsLeft: 1, icon: { kind: 'builtin', name: 'fx-debuff' } }] }],
       autoApproveLines: false,
+      aiBudget: { usedPct: 62, month: '2026-12' },
     },
   ],
   GmTurnEditRequest: [{ reason: 'ปรับถ้อยคำ', narrations: [{ index: 0, text: 'คุณเห็นนักบวช…' }], results: [{ memberId: ME, hp: 20 }] }],
   GmPendingTurn: [gmPendingTurn, gmFinaleTurn, gmSceneTurn, gmDialogueTurn],
   GmApproveResponse: [{ approved: AT }],
+  GmApproveEntryRequest: [{ index: 0 }],
+  GmApproveEntryResponse: [{ index: 0, approved: null }, { index: 1, approved: AT }],
   GmAdjustRequest: [{ field: 'hp', memberId: ME, value: 25, reason: 'แก้ผล' }, { field: 'affinity', memberId: ME, npcId: 'merchant', value: 30, reason: 'แก้ผล' }],
   GmAdjustResponse: [{ override: gmOverride }],
   GmInsertEventRequest: [{ day: 6, phase: 'EOSORIA', title: 'ไฟไหม้ตลาด', reason: 'เพิ่มแรงกดดัน' }],

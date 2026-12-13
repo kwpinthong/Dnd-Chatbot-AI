@@ -208,5 +208,11 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('image_too_large'), message: z.string() }),
   /** 404 (ISK-120): no image with this id (or not a sha-256 hex id). */
   z.object({ code: z.literal('image_not_found'), message: z.string() }),
+  /** 409 (ISK-237): the GM console has no held turn to send from. */
+  z.object({ code: z.literal('no_pending_turn'), message: z.string() }),
+  /** 409 (ISK-237): this entry of the held turn was sent already. */
+  z.object({ code: z.literal('already_released'), message: z.string() }),
+  /** 404 (ISK-237): the held turn has no entry with this index. */
+  z.object({ code: z.literal('entry_not_found'), message: z.string() }),
 ]);
 export type ApiError = z.infer<typeof ApiError>;

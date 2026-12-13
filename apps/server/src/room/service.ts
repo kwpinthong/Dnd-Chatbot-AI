@@ -159,6 +159,11 @@ export interface RoomService {
    * game. false = nothing was held, or the publish failed (the room then offers retry).
    */
   approve(gameId: string, edit: (turn: HeldTurn) => PhaseResolution): boolean;
+  /**
+   * ISK-237: stores and sends entry `index` of the held turn now (`entry` = as the GM's edits leave it) and marks it in
+   * `HeldTurn.released`; the rest still waits. false = nothing held, or the store failed.
+   */
+  releaseEntry(gameId: string, index: number, entry: ResolutionEntry): boolean;
   /** Starts resolving a closed turn nobody works on (after a restart, before anyone entered the room). */
   wake(gameId: string): void;
   /** GEN-149: sends entries stored outside the turn (the NPC chat) to the open sockets of their recipients. */
@@ -191,6 +196,8 @@ export interface HeldTurn {
   readonly dialogue?: boolean;
   /** GEN-197: with `dialogue`, who read each place's feed of that turn; approving sends the place's lines to them. */
   readonly places?: PlaceReaders;
+  /** ISK-237: indexes of `resolution.entries` the GM sent one by one already; the approve sends only the others. */
+  released?: Set<number>;
 }
 
 const AWAITING_GM_PLAYER_MESSAGE = 'ผลของเทิร์นนี้รอ GM ตรวจและอนุมัติก่อน แล้วจะส่งให้ทุกคน';
@@ -1052,6 +1059,35 @@ export function createRoomService(
       startAfter(gameId, resolution.after);
       startResolving(gameId, async () => openPeriodWeather(gameId));
       return true;
+    },
+
+    releaseEntry(gameId, index, entry) {
+      const turn = held.get(gameId);
+      if (!turn || stopped) return false;
+      try {
+        const rows = db.transaction((tx) => {
+          const t = now();
+          // Same recipients and meta as the full publish of this kind of hold would give the entry.
+          const recipients =
+            (turn.dialogue && entry.kind === 'npc' && entry.locationId !== null ? turn.places?.get(entry.locationId) : undefined) ?? recipientsOf(tx, gameId, ensurePhaseState(tx, gameId, t), entry);
+          const meta = turn.finale
+            ? { meta: { finale: true as const } }
+            : entry.kind === 'narration' && (entry.roll || entry.clue)
+              ? { meta: { ...(entry.roll ? { roll: entry.roll } : {}), ...(entry.clue ? { clue: true as const } : {}) } }
+              : entry.kind === 'npc'
+                ? { meta: { npc: { id: entry.npcId, kind: entry.npcKind, ...(entry.memberId !== null ? { private: true as const } : {}) } } }
+                : {};
+          const fallback = entry.fallback ? { fallback: entry.fallback } : {};
+          const locationId = entry.kind === 'narration' ? null : entry.locationId;
+          return [{ row: insertEntry(tx, gameId, { kind: entry.kind, at: turn.at, locationId, text: entry.text, ...meta, ...fallback }, [...recipients], t), recipients }];
+        });
+        (turn.released ??= new Set()).add(index);
+        deliver(gameId, rows);
+        return true;
+      } catch (error) {
+        log(`[room] entry release failed (game ${gameId}): ${error instanceof Error ? error.name : 'unknown error'}`);
+        return false;
+      }
     },
 
     publish: deliver,

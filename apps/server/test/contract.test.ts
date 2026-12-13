@@ -223,6 +223,8 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await a.waitFor((m) => m.type === 'entry' && m.entry.kind === 'narration');
     // GEN-128: the turn's NPC lines wait in the console too; the GM approves them as they are.
     expect((await heldTurn(call, tgm)).dialogue).toBe(true);
+    // ISK-237: the first line goes out on its own; the approve sends the rest (409 when that one was the only line).
+    await hit(call, 'POST /api/game/gm/turn/approve-entry', { token: tgm, body: { index: 0 } });
     await hit(call, 'POST /api/game/gm/turn/approve', { token: tgm });
     await Promise.race([a, b, c].map((x) => x.waitFor((m) => m.type === 'entry' && m.entry.kind === 'npc')));
     await hit(call, 'GET /api/game/gm/log', { token: tgm });

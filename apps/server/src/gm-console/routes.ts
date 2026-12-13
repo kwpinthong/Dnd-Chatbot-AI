@@ -1,20 +1,29 @@
 import { GM_CONSOLE_PATH, type GmAdjustResponse, type GmInsertEventResponse, type GmLogResponse } from '@isekai/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { GameAssets } from '../assets/load.ts';
+import type { AiConfig } from '../ai/config.ts';
 import { memberRowForToken, type Clock } from '../auth/join.ts';
 import { bearerToken, noSession, sendError } from '../auth/routes.ts';
 import type { Db } from '../db/client.ts';
 import type { MemberRow } from '../game/service.ts';
 import type { RoomService } from '../room/service.ts';
 import { gameVotes } from '../room/vote.ts';
-import { adjustValue, approveTurn, consoleView, editTurn, insertEvent, overrideLog, saveSettings, type ConsoleResult } from './console.ts';
+import { adjustValue, approveEntry, approveTurn, consoleView, editTurn, insertEvent, overrideLog, saveSettings, type ConsoleResult } from './console.ts';
 
 /**
  * The Human GM console routes (GEN-058), all under /api/game/gm/. Only the game's Human GM gets an answer;
  * a player (also the owner of a game without a GM) gets 403 with nothing of the game (Q-136). The log lines
  * carry ids and turn points only: never names, narration or reasons.
  */
-export function registerGmConsoleRoutes(app: FastifyInstance, db: Db, now: Clock, room: RoomService, assets: GameAssets, log: (line: string) => void = (line) => console.log(line)) {
+export function registerGmConsoleRoutes(
+  app: FastifyInstance,
+  db: Db,
+  now: Clock,
+  room: RoomService,
+  assets: GameAssets,
+  ai: AiConfig,
+  log: (line: string) => void = (line) => console.log(line),
+) {
   function gmOf(request: FastifyRequest, reply: FastifyReply): MemberRow | undefined {
     const token = bearerToken(request.headers.authorization);
     const me = token ? memberRowForToken(db, token, now) : undefined;
@@ -37,7 +46,7 @@ export function registerGmConsoleRoutes(app: FastifyInstance, db: Db, now: Clock
   app.get(`${GM_CONSOLE_PATH}/console`, async (request, reply) => {
     const gm = gmOf(request, reply);
     if (!gm) return reply;
-    return reply.send(consoleView(db, room, assets, gm, now()));
+    return reply.send(consoleView(db, room, assets, ai, gm, now()));
   });
 
   app.post(`${GM_CONSOLE_PATH}/turn/edit`, async (request, reply) => {
@@ -53,6 +62,14 @@ export function registerGmConsoleRoutes(app: FastifyInstance, db: Db, now: Clock
     if (!gm) return reply;
     const result = approveTurn(db, room, gm, now());
     if (result.ok) log(`[gm-console] game=${gm.gameId} turn approved day=${result.value.approved.day} ${result.value.approved.phase} turn=${result.value.approved.turn}`);
+    return answer(reply, result);
+  });
+
+  app.post(`${GM_CONSOLE_PATH}/turn/approve-entry`, async (request, reply) => {
+    const gm = gmOf(request, reply);
+    if (!gm) return reply;
+    const result = approveEntry(db, room, gm, request.body, now());
+    if (result.ok) log(`[gm-console] game=${gm.gameId} entry released index=${result.value.index} closed=${result.value.approved !== null}`);
     return answer(reply, result);
   });
 

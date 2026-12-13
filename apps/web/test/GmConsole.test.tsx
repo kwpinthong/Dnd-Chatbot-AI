@@ -66,13 +66,14 @@ function consoleView(pending: boolean): GmConsoleResponse {
       ? {
           at: { day: 1, phase: 'EOSORIA', turn: 1 },
           entries: [
-            { index: 0, kind: 'feed', memberId: null, locationId: 'market', text: 'มีคนที่นี่ลงมือทำบางอย่าง', edited: false },
-            { index: 1, kind: 'narration', memberId: 'm-a', locationId: null, text: 'ฉบับเดิมของลิน', edited: false },
+            { index: 0, kind: 'feed', memberId: null, locationId: 'market', text: 'มีคนที่นี่ลงมือทำบางอย่าง', edited: false, released: false, replyTo: null },
+            { index: 1, kind: 'narration', memberId: 'm-a', locationId: null, text: 'ฉบับเดิมของลิน', edited: false, released: false, replyTo: null },
           ],
           results: [{ memberId: 'm-a', before: { hp: 100, stamina: 30, karma: -30 }, after: { hp: 90, stamina: 30, karma: -30 }, edited: false }],
         }
       : null,
     fallbacks: [],
+    aiBudget: { usedPct: 0, month: '2026-11' },
   };
 }
 

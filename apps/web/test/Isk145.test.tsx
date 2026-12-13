@@ -35,6 +35,7 @@ const view: GmConsoleResponse = {
   status: 'collecting',
   characters: [character('m-a', 'ลิน', [curse]), character('m-b', 'ดาริน', [])],
   evidence: [], actions: [], events: [], legendaries: [], pending: null, fallbacks: [],
+  aiBudget: { usedPct: 0, month: '2026-11' },
   npcs: [{ npcId: 'npc-1', name: 'พ่อค้า', curses: [{ ...curse, label: 'หวาดระแวง', source: 'Mark of Paranoia', value: -4, turnsLeft: 1 }] }],
 };
 const emptyLog = { overrides: [] };

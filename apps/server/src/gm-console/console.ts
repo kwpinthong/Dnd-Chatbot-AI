@@ -1,5 +1,6 @@
 import {
   GmAdjustRequest,
+  GmApproveEntryRequest,
   GmInsertEventRequest,
   GmSettings,
   GmTurnEditRequest,
@@ -7,6 +8,7 @@ import {
   SCENARIO_DAYS,
   type ApiError,
   type GmActionView,
+  type GmApproveEntryResponse,
   type GmConsoleResponse,
   type GmFallbackView,
   type GmOverrideKind,
@@ -23,11 +25,13 @@ import { AFFINITY_MAX, AFFINITY_MIN, KARMA_MAX, KARMA_MIN, phaseStep, type Phase
 import { and, asc, eq, isNotNull, ne } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { GameAssets } from '../assets/load.ts';
+import { gameCeiling } from '../admin/usage-report.ts';
+import type { AiConfig } from '../ai/config.ts';
 import type { Db, DbOrTx } from '../db/client.ts';
 import { character, game, gmOverride, member, npcBond, phaseAction, roomEntry, roomEntryRecipient } from '../db/schema.ts';
 import { bondWordsOf, changeNpcAffinity } from '../companions/store.ts';
 import { activeMembers, type MemberRow } from '../game/service.ts';
-import type { PhaseResolution } from '../room/resolver.ts';
+import type { DialogueStage, PhaseResolution } from '../room/resolver.ts';
 import type { HeldTurn, RoomService } from '../room/service.ts';
 import { ensurePhaseState, insertEntry, karmaOf, savePhaseState, type RoomEntryRow } from '../room/store.ts';
 import { nameOf } from '../room/turn-changes.ts';
@@ -46,7 +50,7 @@ import { surroundingsFor } from '../visibility/views.ts';
  * Callers have checked that `gm` is the game's Human GM.
  */
 
-export type ConsoleFailure = { status: 400 | 409; body: ApiError };
+export type ConsoleFailure = { status: 400 | 404 | 409; body: ApiError };
 export type ConsoleResult<T> = { ok: true; value: T } | { ok: false; failure: ConsoleFailure };
 
 const ok = <T>(value: T): ConsoleResult<T> => ({ ok: true, value });
@@ -177,6 +181,16 @@ function pendingView(db: DbOrTx, gameId: string, turn: HeldTurn): GmPendingTurn 
   const edits = turnEdits(db, gameId, turn);
   const edited = editedResolution(turn, edits);
   const karma = karmaOf(db, turn.state.order);
+  // ISK-237: each reader's action of this turn, for the "ตอบ <name>" of their narration.
+  const { at } = turn;
+  const acted = new Map(
+    db
+      .select({ memberId: phaseAction.memberId, text: phaseAction.text })
+      .from(phaseAction)
+      .where(and(eq(phaseAction.gameId, gameId), eq(phaseAction.day, at.day), eq(phaseAction.phase, at.phase), eq(phaseAction.turn, at.turn)))
+      .all()
+      .map((r) => [r.memberId, r.text]),
+  );
   return {
     ...(turn.finale ? { finale: true } : {}),
     ...(turn.scene ? { scene: true } : {}),
@@ -184,15 +198,21 @@ function pendingView(db: DbOrTx, gameId: string, turn: HeldTurn): GmPendingTurn 
     at: turn.at,
     // Q-269: a turn with no roll (REST only, a resolver that sends none) is an empty list, never a missing field.
     checks: [...(edited.checks ?? [])],
-    entries: (edited.entries ?? []).map((e, index) => ({
-      index,
-      // GEN-110: an NPC line is shown (and edited) as the feed line or private text it is published as.
-      kind: e.kind === 'npc' ? (e.memberId === null ? 'feed' : 'narration') : e.kind,
-      memberId: e.kind === 'feed' ? null : e.memberId,
-      locationId: e.kind === 'narration' ? null : e.locationId,
-      text: e.text,
-      edited: edits.narrations.has(index),
-    })),
+    entries: (edited.entries ?? []).map((e, index) => {
+      const reader = e.kind === 'feed' ? null : e.memberId;
+      const action = reader === null ? undefined : acted.get(reader);
+      return {
+        index,
+        // GEN-110: an NPC line is shown (and edited) as the feed line or private text it is published as.
+        kind: reader === null ? ('feed' as const) : ('narration' as const),
+        memberId: reader,
+        locationId: e.kind === 'narration' ? null : e.locationId,
+        text: e.text,
+        edited: edits.narrations.has(index),
+        released: turn.released?.has(index) === true,
+        replyTo: reader === null || action === undefined ? null : { memberId: reader, name: nameOf(db, reader), text: action },
+      };
+    }),
     results: (textOnly(turn) ? [] : turn.state.order).map((memberId) => {
       const p = turn.state.players[memberId]!;
       const before = { hp: p.hp, stamina: p.stamina, karma: karma.get(memberId) ?? p.karma };
@@ -244,7 +264,7 @@ function timelineEvents(db: DbOrTx, gameId: string): GmTimelineEvent[] {
   return (getTimeline(db, gameId)?.events ?? []).map(({ id, day, phase, title, status, outcome, outcomeSource, outcomeSide }) => ({ id, day, phase, title, status, outcome, outcomeSource, outcomeSide }));
 }
 
-export function consoleView(db: Db, room: RoomService, assets: GameAssets, gm: MemberRow, now: number): GmConsoleResponse {
+export function consoleView(db: Db, room: RoomService, assets: GameAssets, ai: AiConfig, gm: MemberRow, now: number): GmConsoleResponse {
   // A closed turn left by a restart starts resolving when the GM looks, not only when someone enters the room.
   room.wake(gm.gameId);
   const state = ensurePhaseState(db, gm.gameId, now);
@@ -263,6 +283,8 @@ export function consoleView(db: Db, room: RoomService, assets: GameAssets, gm: M
     fallbacks: fallbacksOf(db, gm.gameId),
     npcs: gmNpcCurses(db, gm.gameId, new Map((getGameScenario(db, gm.gameId)?.npcs ?? []).map((n) => [n.id, n.name])), assets),
     autoApproveLines: autoApproveLinesOf(db, gm.gameId),
+    // ISK-237: the admin report's percent (rounded down; 100 when the ceiling is 0), capped at 100 past the ceiling.
+    aiBudget: { usedPct: Math.min(100, gameCeiling(db, ai, now, gm.gameId).percent), month: new Date(now).toISOString().slice(0, 7) },
   };
 }
 
@@ -358,9 +380,16 @@ export function approveTurn(db: Db, room: RoomService, gm: MemberRow, now: numbe
     const edits = turnEdits(db, gm.gameId, t);
     const resolution = editedResolution(t, edits);
     const count = edits.narrations.size + [...edits.results.values()].reduce((n, r) => n + Object.keys(r).length, 0);
+    // ISK-237: entries the GM sent one by one already are not sent again; the NPC lines still follow every entry.
+    const released = t.released;
+    const all = resolution.entries ?? [];
+    const dialogue = resolution.dialogue;
+    const followAll: DialogueStage | undefined = dialogue && ((publish, _published, places) => dialogue(publish, all, places));
+    const rest: Partial<PhaseResolution> = released ? { entries: all.filter((_, i) => !released.has(i)), ...(followAll ? { dialogue: followAll } : {}) } : {};
     // Q-176: every approval is logged, in the same transaction that publishes the turn.
     return {
       ...resolution,
+      ...rest,
       apply: (tx) => {
         resolution.apply?.(tx);
         logOverride(tx, gm, { kind: 'approve', at: t.at, target: t.scene ? 'scene' : t.dialogue ? 'dialogue' : 'turn', before: null, after: { edits: count }, reason: '' }, now);
@@ -369,6 +398,23 @@ export function approveTurn(db: Db, room: RoomService, gm: MemberRow, now: numbe
   });
   if (!published) return notAllowed('เผยแพร่ผลของเทิร์นนี้ไม่ได้ ลองใหม่อีกครั้ง');
   return ok({ approved: turn.at });
+}
+
+/** ISK-237: sends one entry of the held turn now (with the GM's edits); the last one closes the turn like `approveTurn`. */
+export function approveEntry(db: Db, room: RoomService, gm: MemberRow, input: unknown, now: number): ConsoleResult<GmApproveEntryResponse> {
+  const parsed = GmApproveEntryRequest.safeParse(input ?? {});
+  if (!parsed.success) return invalid(fieldsOf(parsed.error));
+  const { index } = parsed.data;
+  const turn = room.heldTurn(gm.gameId);
+  if (!turn) return { ok: false, failure: { status: 409, body: { code: 'no_pending_turn', message: NO_HELD_TURN } } };
+  const entries = editedResolution(turn, turnEdits(db, gm.gameId, turn)).entries ?? [];
+  const entry = entries[index];
+  if (!entry) return { ok: false, failure: { status: 404, body: { code: 'entry_not_found', message: 'ไม่มีข้อความลำดับนี้ในผลของเทิร์น' } } };
+  if (turn.released?.has(index)) return { ok: false, failure: { status: 409, body: { code: 'already_released', message: 'ส่งข้อความนี้ไปแล้ว' } } };
+  if (!room.releaseEntry(gm.gameId, index, entry)) return notAllowed('ส่งข้อความนี้ไม่ได้ ลองใหม่อีกครั้ง');
+  if (turn.released!.size < entries.length) return ok({ index, approved: null });
+  const closed = approveTurn(db, room, gm, now);
+  return closed.ok ? ok({ index, approved: closed.value.approved }) : closed;
 }
 
 // --- One value by hand (C3) ---

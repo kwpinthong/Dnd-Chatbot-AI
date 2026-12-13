@@ -140,6 +140,7 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'GET /api/game/gm/console': { method: 'GET', path: '/api/game/gm/console' },
     'POST /api/game/gm/turn/edit': { method: 'POST', path: '/api/game/gm/turn/edit', body: { reason: 'ทดสอบ', narrations: [{ index: 0, text: 'x' }] } },
     'POST /api/game/gm/turn/approve': { method: 'POST', path: '/api/game/gm/turn/approve' },
+    'POST /api/game/gm/turn/approve-entry': { method: 'POST', path: '/api/game/gm/turn/approve-entry', body: { index: 0 } },
     'POST /api/game/gm/adjust': { method: 'POST', path: '/api/game/gm/adjust', body: { field: 'karma', memberId: me.memberId, value: 100, reason: 'ทดสอบ' } },
     'POST /api/game/gm/events': { method: 'POST', path: '/api/game/gm/events', body: { day: 6, phase: 'EOSORIA', title: 'ไฟไหม้ตลาด', reason: 'ทดสอบ' } },
     'GET /api/game/gm/log': { method: 'GET', path: '/api/game/gm/log' },
