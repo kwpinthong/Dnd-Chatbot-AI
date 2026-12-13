@@ -72,21 +72,22 @@ describe('ISK-202', () => {
     playRoom();
     const row = within(await screen.findByRole('group', { name: 'สกิล' }));
     const icon = await row.findByRole('button', { name: 'Luminous Strike' });
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของไค' })).toBeNull();
     fireEvent.click(icon);
-    const sheet = await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
-    expect(sheet.getAttribute('data-design')).toBe('skill-sheet');
+    const sheet = await screen.findByRole('dialog', { name: 'สกิลของไค' });
+    expect(sheet.getAttribute('data-design')).toBe('skill-dialog');
     const rows = within(sheet).getAllByRole('listitem');
     expect(rows).toHaveLength(6);
     expect(within(rows[0]!).getByText('Blessing of Hearth')).toBeTruthy();
-    expect(within(rows[0]!).getByText('บัฟ')).toBeTruthy();
+    expect(within(rows[0]!).getByText('บัฟ · B')).toBeTruthy();
     const mine = within(sheet).getByRole('button', { name: 'Luminous Strike' });
-    expect(document.activeElement).toBe(mine);
+    // ISK-252: the one skill window: it takes the focus itself (no row is picked yet)
+    expect(document.activeElement).toBe(sheet);
     expect(within(sheet).queryByRole('button', { name: 'ใช้ Luminous Strike' })).toBeNull();
     fireEvent.click(mine);
     expect(within(sheet).getByRole('button', { name: 'ใช้ Luminous Strike' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'สกิลของไค' })).toBeNull());
     expect(document.activeElement).toBe(icon);
   });
 

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { fallbackIcon, type InventoryView } from '@isekai/protocol';
+import { fallbackIcon, type CharacterView, type InventoryView } from '@isekai/protocol';
 import { BottomSheet, GameIcon, playText } from '../../ui/index.ts';
 import { skillArt } from '../../ui/gen-art.ts';
 import { feedbackText } from '../../ui/strings.ts';
 import { InfoTabs, PHONE_TAB_DEFS, type InfoTab } from './InfoPanel.tsx';
-import { SkillSheet } from './PhoneSheets.tsx';
+import { SkillDialog } from './SkillDialog.tsx';
 import { useInfoSheet } from './useInfoSheet.ts';
 
 const t = playText.chat.panel;
@@ -47,7 +47,7 @@ export interface MobileMenuActions {
  * The row of skill icons above the box (mockup M1): a tap opens that skill's sheet (M2) with its words and [ใช้ <สกิล>].
  * Nothing to show while the inventory loads or failed; a loaded empty one says so in one line.
  */
-function SkillRow({ inventory, onUse }: { inventory: InventoryView | null | undefined; onUse: ((name: string) => void) | null }) {
+function SkillRow({ inventory, character, onUse }: { inventory: InventoryView | null | undefined; character: CharacterView | null | undefined; onUse: ((name: string) => void) | null }) {
   const [open, setOpen] = useState<string | null>(null);
   const btns = useRef(new Map<string, HTMLButtonElement>());
   if (!inventory) return null;
@@ -74,7 +74,7 @@ function SkillRow({ inventory, onUse }: { inventory: InventoryView | null | unde
           </button>
         ))}
       </div>
-      {chosen && <SkillSheet skills={inventory.skills} focusId={chosen.id} onUse={onUse} onClose={() => setOpen(null)} returnTo={back} />}
+      <SkillDialog open={chosen !== undefined} onClose={() => setOpen(null)} returnTo={back} skills={inventory.skills} character={character} onUse={onUse} />
     </>
   );
 }
@@ -93,6 +93,7 @@ export function MobileLayout({
   actions,
   panel,
   inventory,
+  character,
   onUseSkill = null,
   onMap,
   menu,
@@ -107,6 +108,7 @@ export function MobileLayout({
   actions: ReactNode;
   panel: (tab: InfoTab, close: () => void) => ReactNode;
   inventory?: InventoryView | null | undefined;
+  character?: CharacterView | null | undefined;
   onUseSkill?: ((name: string) => void) | null;
   menu: { open: boolean; onClose: () => void; trigger: RefObject<HTMLElement | null>; actions: MobileMenuActions };
 }) {
@@ -143,7 +145,7 @@ export function MobileLayout({
         {feed}
       </main>
       <footer className="v3m-bar">
-        <SkillRow inventory={inventory} onUse={onUseSkill} />
+        <SkillRow inventory={inventory} character={character} onUse={onUseSkill} />
         {actions}
       </footer>
       {sheet.tab && (

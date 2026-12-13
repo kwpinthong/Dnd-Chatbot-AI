@@ -1,4 +1,4 @@
-/* ---------- ISK-201: the skill dialog as mockup P2 (values of UI-P2.html): gold kit-panel frame over the action bar, one row per skill ---------- */
+/* ---------- ISK-252: the skill window as mockups P2 / M2 (dialog.panel-skills): one plain gold-edged panel, centred over a dimmed page ---------- */
 .skill-dlg {
   position: fixed;
   inset: 0;
@@ -8,71 +8,95 @@
 .skill-dlg__backdrop {
   position: absolute;
   inset: 0;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(3px);
 }
 
-/* 560 wide, its bottom 150px over the page's bottom (= the top of the send bar); 330 from the left on a 1366 screen */
 .skill-dlg__panel {
   position: absolute;
-  bottom: 150px;
-  left: max(16px, calc(50% - 353px));
+  inset: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 166px);
-  padding: 6px 10px;
-  border: 26px solid transparent;
-  border-image: url('../../assets/frames/kit-panel.webp') 40 fill / 26px stretch;
+  width: min(640px, calc(100% - 24px));
+  height: max-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: var(--line-w) solid color-mix(in srgb, var(--ornament) 65%, var(--bg));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 50%, var(--panel2));
+  box-shadow: 0 18px 60px color-mix(in srgb, black 60%, transparent);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.55;
   outline: none;
 }
 
 .skill-dlg__head {
   display: flex;
   flex: none;
+  gap: 10px;
   align-items: center;
-  margin-bottom: 6px;
+  justify-content: space-between;
+  padding: 14px 17px;
+  border-bottom: var(--line-w) solid var(--line);
 }
 
 .skill-dlg .skill-dlg__title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: normal;
+}
+
+.skill-dlg__title svg {
+  color: var(--accent);
 }
 
 .skill-dlg .skill-dlg__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  min-height: 44px;
-  margin: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  min-height: 43px;
+  margin: 0;
   padding: 0;
   border: var(--line-w) solid var(--line);
   border-radius: 8px;
-  background: transparent;
-  color: var(--text);
+  background: var(--panel2);
+  color: color-mix(in srgb, var(--text) 90%, var(--accent));
   cursor: pointer;
 }
 
 .skill-dlg .skill-dlg__close:hover {
   border-color: var(--ornament);
+  background: color-mix(in srgb, var(--panel2) 90%, var(--accent));
 }
 
 .skill-dlg__body {
+  display: grid;
+  gap: 10px;
   min-height: 0;
+  padding: 15px 17px 18px;
   overflow-y: auto;
 }
 
+.skill-dlg__body p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.skill-dlg__body strong {
+  color: var(--text);
+}
+
 .skill-dlg__list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -80,16 +104,16 @@
 
 .skill-dlg .skill-dlg__row {
   display: grid;
-  grid-template-columns: 56px 1fr auto;
-  gap: 14px;
+  grid-template-columns: 44px 1fr auto;
+  gap: 10px;
   align-items: center;
   width: 100%;
   min-height: 0;
   margin: 0;
-  padding: 10px;
-  border: var(--line-w) solid transparent;
-  border-radius: 10px;
-  background: none;
+  padding: 9px 11px;
+  border: var(--line-w) solid var(--line-input);
+  border-radius: 8px;
+  background: var(--panel2);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -100,17 +124,20 @@
   cursor: default;
 }
 
-/* a row you can press: dark gold-edged ground on hover and on keyboard focus */
 .skill-dlg .skill-dlg__row:not([aria-disabled='true']):hover,
-.skill-dlg .skill-dlg__row:not([aria-disabled='true']):focus-visible {
+.skill-dlg .skill-dlg__row:focus-visible {
   border-color: var(--highlight);
-  background: color-mix(in srgb, var(--highlight) 9%, transparent);
+}
+
+.skill-dlg .skill-dlg__row[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel2));
 }
 
 .skill-dlg__row .game-icon {
   display: block;
-  border-radius: 8px;
-  box-shadow: 0 3px 10px color-mix(in srgb, black 35%, transparent);
+  border: var(--line-w) solid color-mix(in srgb, var(--ornament) 70%, var(--bg));
+  border-radius: 7px;
 }
 
 .skill-dlg__text {
@@ -118,18 +145,25 @@
   min-width: 0;
 }
 
-.skill-dlg__line {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+.skill-dlg__text strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: normal;
 }
 
+/* inside the name's <strong> in the board: its serif, semibold */
 .skill-dlg__cat {
-  padding: 1px 8px;
-  border: var(--line-w) solid currentColor;
-  border-radius: 99px;
-  font-size: var(--text-xs);
+  display: inline-block;
+  font-family: var(--font-display);
   font-weight: 600;
+  line-height: normal;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: var(--line-w) solid color-mix(in srgb, currentColor 55%, var(--bg));
+  border-radius: 4px;
+  font-size: 12px;
+  vertical-align: 2px;
 }
 
 .skill-dlg__cat[data-cat='buff'] {
@@ -153,34 +187,84 @@
   color: var(--secret);
 }
 
-.skill-dlg__rank {
-  color: var(--highlight);
-  font-family: var(--font-display);
-  font-weight: 600;
-}
-
-/* the words in full; two lines, then "…" */
 .skill-dlg__desc {
-  display: -webkit-box;
-  overflow: hidden;
+  display: block;
+  margin-top: 2px;
   color: var(--muted);
-  font-size: var(--text-xs);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  font-size: 12px;
 }
 
 .skill-dlg__state {
   color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: 12px;
+  white-space: nowrap;
 }
 
-.skill-dlg__empty {
+.skill-dlg__state[data-tone='ok'] {
+  color: var(--success);
+}
+
+.skill-dlg__state[data-tone='used'] {
+  color: var(--danger);
+}
+
+.skill-dlg__body .skill-dlg__empty {
   margin: 0;
-  color: var(--muted);
 }
 
-.skill-dlg .skill-grid__detail {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: var(--line-w) solid var(--line);
+.skill-dlg__foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.skill-dlg .skill-dlg__ghost,
+.skill-dlg .skill-dlg__use {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 13px;
+  border-radius: 7px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.skill-dlg .skill-dlg__ghost {
+  border: var(--line-w) solid var(--line-strong);
+  background: color-mix(in srgb, var(--success) 8%, var(--panel2));
+  color: var(--text);
+}
+
+.skill-dlg .skill-dlg__use {
+  border: var(--line-w) solid var(--highlight);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+}
+
+.skill-dlg .skill-dlg__use:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.skill-dlg .skill-dlg__use:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.skill-dlg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .skill-dlg .skill-dlg__close,
+  .skill-dlg .skill-dlg__ghost,
+  .skill-dlg .skill-dlg__use {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

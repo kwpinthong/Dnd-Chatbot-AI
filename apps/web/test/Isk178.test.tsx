@@ -52,14 +52,14 @@ describe('ISK-178', () => {
     expect(row.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const skill = await within(row).findByRole('button', { name: 'Glare of Truth' });
     expect(screen.queryByRole('dialog', { name: 'Glare of Truth' })).toBeNull();
-    // ISK-202 (M2): a tap on the icon opens the list "สกิลของเจ้า"; a tap on its row shows the words and [ใช้ …]
+    // ISK-252 (M2): a tap on the icon opens the skill window; a tap on its row picks it and the main button says [ใช้ …]
     fireEvent.click(skill);
-    const sheet = await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
+    const sheet = await screen.findByRole('dialog', { name: 'สกิลของลิน' });
     expect(within(sheet).queryByRole('button', { name: 'ใช้ Glare of Truth' })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Glare of Truth' }));
-    expect(within(sheet).getAllByText('มองทะลุคำโกหกของคนตรงหน้า')).toHaveLength(2); // its row and the detail
+    expect(within(sheet).getAllByText('มองทะลุคำโกหกของคนตรงหน้า')).toHaveLength(1); // its row (no detail under the list)
     fireEvent.click(within(sheet).getByRole('button', { name: 'ใช้ Glare of Truth' }));
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของลิน' })).toBeNull();
     expect((screen.getByRole('textbox', { name: 'พิมพ์สิ่งที่จะทำ' }) as HTMLInputElement).value.startsWith('ใช้ Glare of Truth: ')).toBe(true);
   });
 

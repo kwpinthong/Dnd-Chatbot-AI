@@ -410,7 +410,7 @@ export function PlayRoom({
             }}
           />
         ) : (
-          <ActionBar room={room} seenBy={data.seenBy} draft={draft} setDraft={setDraft} problem={problem} sending={waitingReply} onSend={sendAction} onRetry={() => conn.current?.sendRetry()} compact={compact} skills={data.inventory?.skills} onUseSkill={info.onUse} />
+          <ActionBar room={room} seenBy={data.seenBy} draft={draft} setDraft={setDraft} problem={problem} sending={waitingReply} onSend={sendAction} onRetry={() => conn.current?.sendRetry()} compact={compact} skills={data.inventory?.skills} character={data.character} onUseSkill={info.onUse} />
         );
         return (
         <>
@@ -442,6 +442,7 @@ export function PlayRoom({
                   </>
                 )}
                 inventory={data.inventory}
+                character={data.character}
                 onUseSkill={info.onUse}
                 actions={actions}
               />
@@ -496,7 +497,7 @@ export function PlayRoom({
           </div>
           {!compact && (
             <>
-              <SkillDialog open={skillsOpen} onClose={() => setSkillsOpen(false)} returnTo={mastFrom} skills={data.inventory?.skills ?? []} onUse={info.onUse} />
+              <SkillDialog open={skillsOpen} onClose={() => setSkillsOpen(false)} returnTo={mastFrom} skills={data.inventory?.skills ?? []} character={data.character} onUse={info.onUse} />
               {/* ISK-249: what the right panel holds opens as the phone's sheet, from the masthead's buttons */}
               {sheet.tab && (
                 <div className="v3m-sheet v3d-sheet" role="dialog" aria-modal="true" aria-label={t.chat.panel.label}>

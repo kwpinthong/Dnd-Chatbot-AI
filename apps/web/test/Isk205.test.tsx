@@ -22,7 +22,7 @@ describe('ISK-205', () => {
     const form = within(await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' }));
     await screen.findByText('เชื่อมต่อแล้ว');
     fireEvent.click(form.getByRole('button', { name: 'ใช้สกิล' }));
-    const el = screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' });
+    const el = screen.getByRole('dialog', { name: 'สกิลของไค' });
     const dialog = within(el);
     expect(document.activeElement).toBe(el);
     fireEvent.click(dialog.getByRole('button', { name: 'Blessing of Hearth' }));

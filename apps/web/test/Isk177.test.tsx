@@ -76,19 +76,20 @@ describe('ISK-177', () => {
     const f = await form();
     const opener = f.getByRole('button', { name: 'ใช้สกิล' });
     fireEvent.click(opener);
-    const dialog = within(screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' }));
-    // ISK-201 (P2): the row already shows the words; the press adds the detail (a second copy) and [ใช้ ...]
+    const dialog = within(screen.getByRole('dialog', { name: 'สกิลของลิน' }));
+    // ISK-252: the row shows the words; a press only picks it (no detail under the list) and turns the main button into [ใช้ ...]
     expect(dialog.getAllByText('มองทะลุคำโกหกของคนตรงหน้า').length).toBe(1);
     expect(dialog.queryByRole('button', { name: 'ใช้ Glare of Truth' })).toBeNull();
     fireEvent.click(await dialog.findByRole('button', { name: 'Glare of Truth' }));
-    expect(dialog.getAllByText('มองทะลุคำโกหกของคนตรงหน้า').length).toBe(2);
+    expect(dialog.getAllByText('มองทะลุคำโกหกของคนตรงหน้า').length).toBe(1);
+    expect(dialog.getByRole('button', { name: 'Glare of Truth' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(dialog.getByRole('button', { name: 'ใช้ Glare of Truth' }));
-    expect(screen.queryByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของลิน' })).toBeNull();
     expect((await box()).value.startsWith('ใช้ Glare of Truth: ')).toBe(true);
     fireEvent.click(f.getByRole('button', { name: 'ใช้สกิล' }));
-    expect(screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'สกิลของลิน' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของลิน' })).toBeNull();
     expect(document.activeElement).toBe(f.getByRole('button', { name: 'ใช้สกิล' }));
   });
 

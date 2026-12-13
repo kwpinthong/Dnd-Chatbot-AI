@@ -467,7 +467,7 @@ describe('GEN-055 skills and items (web)', () => {
     const skills = await screen.findByRole('dialog', { name: /สกิล/ });
     const row = await within(skills).findByRole('button', { name: 'Ward of Light' });
     expect(row.textContent).toContain('Ward of Light');
-    expect(row.querySelector('.skill-dlg__rank')?.textContent).toBe('B');
+    expect(row.querySelector('.skill-dlg__cat')?.textContent?.endsWith(' · B')).toBe(true); // ISK-252: "<kind> · <rank>" in one chip
     fireEvent.click(within(skills).getByRole('button', { name: 'ปิด' }));
     tab('กระเป๋า');
     const panel = await screen.findByRole('region', { name: 'ความสามารถและของ' });

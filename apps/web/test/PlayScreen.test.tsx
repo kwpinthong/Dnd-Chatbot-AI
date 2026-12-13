@@ -562,7 +562,10 @@ describe('the hit card, the socket, travel and skills', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'สกิล' }));
     const dialog = within(await screen.findByRole('dialog', { name: /สกิล/ }));
     fireEvent.click(await dialog.findByRole('button', { name: 'Glare of Truth' }));
-    expect(dialog.getByText(/Rank B/).textContent).toContain('วันนี้เหลือ 1');
+    // ISK-252 / Q-802: no detail under the list; the row itself shows its kind · rank chip and its state
+    const row = dialog.getByRole('button', { name: 'Glare of Truth' });
+    expect(within(row).getByText('Perception · B')).toBeTruthy();
+    expect(within(row).getByText('ใช้ได้')).toBeTruthy();
     fireEvent.click(dialog.getByRole('button', { name: 'ใช้ Glare of Truth' }));
     expect((screen.getByLabelText(/^พิมพ์สิ่งที่จะทำ/) as HTMLInputElement).value).toBe('ใช้ Glare of Truth: ');
   });
