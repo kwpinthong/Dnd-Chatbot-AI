@@ -13,4 +13,5 @@
 ## 2026-12-13 ชุด Core
 
 - `place-<id>-<ช่วง>.webp` 12 ที่: ชุด Core จาก Nok (2026-12-13, `isekai-chronicles-ui-v01`) ในชุดไม่มีไฟล์ license แนบมา แทนภาพเดิม ช่วงที่ Core ไม่มีอบแสงจากภาพช่วงอื่นของ Core ที่เดียวกัน
-- ภาพอื่นในโฟลเดอร์นี้ (temple, community, church-crypt, map-city-*, home-keyart, hero-char, weather-*): แหล่งเดิมตามตารางข้างบน ปรับสีให้เข้ากับ Core
+- `place-temple-<ช่วง>.webp`: Nok สร้างเองบนบัญชี Scenario 2026-12-13 (GPT Image 2.5 Sunburst, ref = ภาพเดิม + ฉากชุด Core) solarion `asset_NGYd5PLF5J45TXXzLSVW5NPj`, noctherion `asset_aqVaghUjUDdEby94MYwFYcmo`, hesperion `asset_MjUyYW7Jv8QqySE2SJJqLWSB`, eosoria `asset_tHsAAiSs44cHnf8Q2MAP5o8b`
+- ภาพอื่นในโฟลเดอร์นี้ (map-city-*, home-keyart, hero-char, weather-*): แหล่งเดิมตามตารางข้างบน ปรับสีให้เข้ากับ Core

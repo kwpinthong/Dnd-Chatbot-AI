@@ -1,7 +1,7 @@
 // The Core art on the Play page: which NPC stands on the scene, which face it makes, item pictures by name.
 import type { NpcView, RoomEntry } from '@isekai/protocol';
 import { cleanup, render } from '@testing-library/react';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -54,6 +54,12 @@ describe('pictures', () => {
     for (const i of items) expect(existsSync(join(ASSETS, i.file)), i.file).toBe(true);
     expect(itemArt('หน้ากากกรองหมอก')).toContain('item-env-forest');
     expect(itemArt('Blessed Loaf of Dawn (ขนมปังอวยพรยามเช้า)')).toContain('item-g-mnd-f');
-    expect(itemArt('Kris of Soul Thirst')).toBeNull();
+    expect(itemArt('Kris of Soul Thirst (กริชคดกระหายวิญญาณ)')).toContain('item-kris');
+    expect(itemArt('ของที่ไม่มีในเกม')).toBeNull();
+  });
+
+  it('every item of the game has its picture', () => {
+    const game = JSON.parse(readFileSync(join(ASSETS, '../../../server/assets/item.json'), 'utf8')) as { name: string }[];
+    expect(game.filter((i) => !itemArt(i.name)).map((i) => i.name)).toEqual([]);
   });
 });
