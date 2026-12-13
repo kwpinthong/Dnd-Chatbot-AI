@@ -59,7 +59,8 @@ describe('ISK-247', () => {
   });
 
   it('ISK-247_C7_only_four_webp', () => {
-    const out = execFileSync('git', ['-C', root, 'diff', '--name-only', 'develop', '--', 'docs/design/ui-v1/img'], { encoding: 'utf8' });
+    // ISK-247's own commit, so the check still holds after it is merged into develop
+    const out = execFileSync('git', ['-C', root, 'diff', '--name-only', 'ffb1868^', 'ffb1868', '--', 'docs/design/ui-v1/img'], { encoding: 'utf8' });
     const files = out.split('\n').filter(Boolean).sort();
     expect(files).toEqual(['M1', 'M2', 'P1', 'P2'].map((b) => `docs/design/ui-v1/img/${b}.webp`));
   });
