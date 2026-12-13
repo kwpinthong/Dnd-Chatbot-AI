@@ -55,17 +55,25 @@ describe.each([
     render(<Bar compact={compact} />);
     const box = screen.getByLabelText('พิมพ์สิ่งที่จะทำ') as HTMLInputElement;
     fireEvent.change(box, { target: { value: 'ก'.repeat(10) } });
-    expect(screen.getByText(`10/${PLAYER_TEXT_MAX}`)).toBeTruthy();
+    // ISK-251: the phone dock (M1) has no counter and no notice under its box; the limit still holds
+    if (compact) expect(box.value).toBe('ก'.repeat(10));
+    else expect(screen.getByText(`10/${PLAYER_TEXT_MAX}`)).toBeTruthy();
     expect(screen.queryByText(CUT)).toBeNull();
 
     fireEvent.change(box, { target: { value: 'ก'.repeat(250) } });
     expect(box.value).toBe('ก'.repeat(200));
-    expect(screen.getByText(`200/${PLAYER_TEXT_MAX}`)).toBeTruthy();
-    expect(screen.getByText(CUT)).toBeTruthy();
+    if (compact) {
+      expect(screen.queryByText(`200/${PLAYER_TEXT_MAX}`)).toBeNull();
+      expect(screen.queryByText(CUT)).toBeNull();
+    } else {
+      expect(screen.getByText(`200/${PLAYER_TEXT_MAX}`)).toBeTruthy();
+      expect(screen.getByText(CUT)).toBeTruthy();
+    }
 
     // One more letter at 200 does not go in.
     fireEvent.change(box, { target: { value: `${'ก'.repeat(200)}ข` } });
     expect(box.value).toBe('ก'.repeat(200));
+    if (compact) return;
 
     // C5 (ISK-199): the counter sits in the box's own wrapper, not as a third item in the row with the box and [ส่ง], so it cannot push them off a 390 screen.
     const counter = screen.getByText(`200/${PLAYER_TEXT_MAX}`).closest('[role=status]') as HTMLElement;

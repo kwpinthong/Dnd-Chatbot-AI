@@ -21,7 +21,7 @@ const NAMES = ['Blessing of Hearth', 'Luminous Strike', 'Ward of Light', 'Glare 
 
 async function openDialog() {
   render(<PlayRoom apiBaseUrl={mockBaseUrl('design-play', `i201-${++cell}`)} token={MOCK_TOKEN} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} />);
-  const form = within(await screen.findByRole('form', { name: 'ส่ง action' }));
+  const form = within(await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' }));
   await screen.findByText('เชื่อมต่อแล้ว');
   const opener = form.getByRole('button', { name: 'ใช้สกิล' });
   fireEvent.click(opener);

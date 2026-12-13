@@ -1,0 +1,251 @@
+/* ISK-251: the action dock of the Play room, values of docs/design/ui-v1/html/UI-P1.html and UI-M1.html `section.action-dock`.
+   Colours are tokens (tokens.css) or a mix of them. Every rule starts with `.play section.action-dock` so the old play CSS
+   (`.play .v3 button`, `.play .v3 .btn--primary`) does not win. The pressed state of a chip is aria-pressed only: no colour of its own (the board has none). */
+
+.v3--core > .v3-bar:has(> .action-dock),
+.v3m-bar:has(> .action-dock) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.play section.action-dock {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  box-sizing: border-box;
+  background: var(--panel);
+  border-top: var(--line-w) solid var(--line-strong);
+  color: var(--text);
+  font: 14px/1.55 var(--font-body);
+}
+
+.play section.action-dock .dock-inner {
+  width: calc(100% - 40px);
+  margin: auto;
+  padding: 9px 0 12px;
+}
+
+.play section.action-dock svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.play section.action-dock .dock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 7px;
+}
+
+.play section.action-dock .dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px 11px;
+  border: var(--line-w) solid color-mix(in srgb, var(--line) 65%, var(--line-strong));
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.play section.action-dock .dock-btn--main {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  background: var(--own);
+  color: color-mix(in srgb, var(--text) 60%, var(--accent));
+}
+
+.play section.action-dock .dock-btn:hover:not(:disabled) {
+  border-color: var(--ornament);
+  background: color-mix(in srgb, var(--panel2) 80%, var(--line-strong));
+}
+
+.play section.action-dock .dock-btn--secret[aria-pressed='true'] {
+  border-color: var(--secret);
+}
+
+.play section.action-dock .dock-btn:focus-visible,
+.play section.action-dock .dock-send:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.play section.action-dock .dock-sep {
+  width: 1px;
+  margin: 2px 4px;
+  background: var(--line);
+}
+
+.play section.action-dock .dock-form {
+  display: flex;
+  gap: 7px;
+}
+
+.play section.action-dock .dock-field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.play section.action-dock .dock-input {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  /* the right padding keeps a long line from running under the counter */
+  padding: 9px 58px 9px 11px;
+  border: var(--line-w) solid var(--line-input);
+  border-radius: 7px;
+  background: var(--panel-deep);
+  color: var(--text);
+  font: inherit;
+  resize: none;
+  overflow: hidden;
+}
+
+.play section.action-dock .dock-input::placeholder {
+  color: var(--placeholder);
+}
+
+.play section.action-dock .dock-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.play section.action-dock--secret .dock-input {
+  border-color: var(--secret);
+}
+
+.play section.action-dock .chat-bar__count {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  pointer-events: none;
+}
+
+.play section.action-dock .dock-send {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  gap: 6px;
+  padding: 8px 13px;
+  border: var(--line-w) solid var(--highlight);
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.play section.action-dock .dock-send:hover:not(:disabled) {
+  background: var(--highlight);
+}
+
+.play section.action-dock .dock-send svg {
+  width: 16px;
+  height: 16px;
+}
+
+.play section.action-dock .dock-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.play section.action-dock .dock-chips {
+  position: absolute;
+  right: 20px;
+  bottom: calc(100% + 8px);
+  left: 20px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.play section.action-dock .dock-hint {
+  margin: 0 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+/* ---------- the phone (UI-M1): every button 44, the box and [ส่ง] 48, no counter, no hint ---------- */
+/* the phone frame has a 1px transparent edge (ISK-202); the dock reaches over it like the board's */
+.play section.action-dock--compact {
+  margin-inline: -1px;
+}
+
+.play section.action-dock--compact .dock-inner {
+  width: calc(100% - 24px);
+  padding: 7px 0 9px;
+}
+
+.play section.action-dock--compact .dock-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.play section.action-dock--compact .dock-btn {
+  min-height: 44px;
+  padding: 5px 6px;
+  font-size: 13px;
+}
+
+.play section.action-dock--compact svg {
+  width: 12px;
+  height: 12px;
+}
+
+.play section.action-dock .dock-kind {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.play section.action-dock .dock-kind > .dock-btn {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.play section.action-dock--compact .dock-input {
+  height: 48px;
+  padding: 10.6px 11px;
+  font-size: 16px;
+}
+
+.play section.action-dock--compact .dock-send {
+  min-width: 64px;
+  min-height: 48px;
+  padding-inline: 8px;
+}
+
+.play section.action-dock--compact .dock-send svg {
+  width: 16px;
+  height: 16px;
+}
+
+.play section.action-dock .chat-menu__item svg {
+  width: 20px;
+  height: 20px;
+  color: var(--highlight);
+}

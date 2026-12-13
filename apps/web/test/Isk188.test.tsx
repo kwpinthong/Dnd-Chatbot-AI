@@ -27,11 +27,12 @@ function playRoom(scenario: string) {
   return baseUrl;
 }
 const form = async () => {
-  const f = await screen.findByRole('form', { name: 'ส่ง action' });
+  const f = await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' });
   await screen.findByText('เชื่อมต่อแล้ว');
   return within(f);
 };
-const EIGHT = ['พูดคุย', 'สังเกต', 'สืบค้น', 'โจมตี', 'ป้องกัน', 'สวด', 'ลอบเร้น', 'พัก'];
+// ISK-251: the list has the four types of the dock board
+const FOUR = ['พูดคุย', 'ค้นหาเบาะแส', 'ต่อสู้', 'พักผ่อน'];
 
 describe('ISK-188', () => {
   it('ISK-188_C1_compact_bar_shape', async () => {
@@ -40,25 +41,25 @@ describe('ISK-188', () => {
     // the phone frame is what rendered
     expect(document.querySelector('.v3m')).not.toBeNull();
     expect(f.getByRole('textbox', { name: 'พิมพ์สิ่งที่จะทำ' })).toBeTruthy();
-    expect(f.getByRole('button', { name: 'ประเภท' })).toBeTruthy();
+    expect(f.getByRole('button', { name: 'ประเภท: พูดคุย' })).toBeTruthy();
     expect(f.getByRole('button', { name: 'การกระทำลับ' })).toBeTruthy();
     expect(f.getByRole('button', { name: 'ส่ง action' })).toBeTruthy();
     expect(f.queryByRole('checkbox', { name: 'ลับ' })).toBeNull();
     expect(f.queryByRole('button', { name: 'อื่นๆ' })).toBeNull();
-    expect(f.queryByRole('button', { name: 'ใช้สกิล' })).toBeNull();
+    expect(f.getByRole('button', { name: 'ใช้สกิล' })).toBeTruthy();
     const skills = await screen.findByRole('group', { name: 'สกิล' });
-    expect(skills.compareDocumentPosition(screen.getByRole('form', { name: 'ส่ง action' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(skills.compareDocumentPosition(screen.getByRole('region', { name: 'คำสั่งผู้เล่น' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('ISK-188_C2_compact_kind_menu', async () => {
     playRoom('normal');
     const f = await form();
-    const kind = f.getByRole('button', { name: 'ประเภท' });
+    const kind = f.getByRole('button', { name: 'ประเภท: พูดคุย' });
     fireEvent.click(kind);
     const menu = screen.getByRole('menu');
-    expect(within(menu).getAllByRole('menuitem').slice(0, 8).map((b) => b.textContent)).toEqual(EIGHT);
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'สังเกต' }));
-    expect((f.getByRole('textbox', { name: 'พิมพ์สิ่งที่จะทำ' }) as HTMLInputElement).value).toBe(prefillAction('', 'สังเกต'));
+    expect(within(menu).getAllByRole('menuitem').slice(0, 4).map((b) => b.textContent)).toEqual(FOUR);
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'ค้นหาเบาะแส' }));
+    expect((f.getByRole('textbox', { name: 'พิมพ์สิ่งที่จะทำ' }) as HTMLInputElement).value).toBe(prefillAction('', 'สืบค้น'));
     expect(screen.queryByRole('menu')).toBeNull();
     fireEvent.click(kind);
     expect(screen.getByRole('menu')).toBeTruthy();
@@ -74,7 +75,7 @@ describe('ISK-188', () => {
     // ISK-202: the warning chips of the phone are in the row under the header, not in the box's form
     expect(f.queryByText('ใช้ลับวันนี้แล้ว รีเซ็ตเช้าวันที่ 4')).toBeNull();
     expect(within(screen.getByRole('group', { name: 'สถานะและคำเตือน' })).getByText('ใช้ลับวันนี้แล้ว รีเซ็ตเช้าวันที่ 4')).toBeTruthy();
-    fireEvent.click(f.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(f.getByRole('button', { name: 'ประเภท: พูดคุย' }));
     expect(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'พัก (5 เหรียญ)' })).toBeTruthy();
   });
 

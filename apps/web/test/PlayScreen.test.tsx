@@ -181,11 +181,9 @@ describe('C3 / C4 the action bar', () => {
     const input = (await screen.findByLabelText(/^พิมพ์สิ่งที่จะทำ/)) as HTMLInputElement;
     await screen.findByText('เชื่อมต่อแล้ว');
     receive.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'สังเกต' }));
-    expect(input.value).toBe('สังเกต');
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'โจมตี' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ค้นหาเบาะแส' }));
+    expect(input.value).toBe('สืบค้น');
+    fireEvent.click(screen.getByRole('button', { name: 'ต่อสู้' }));
     expect(input.value).toBe('โจมตี ');
     fireEvent.change(input, { target: { value: 'โจมตี โจรขโมย' } });
     expect(receive).not.toHaveBeenCalled();
@@ -193,11 +191,11 @@ describe('C3 / C4 the action bar', () => {
     await waitFor(() => expect(receive).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ type: 'action', text: 'โจมตี โจรขโมย', visibility: 'public' })));
   });
 
-  it('the eight words are there, each a button of its own', async () => {
+  it('the four types are there, each a button of its own; the other four words have none (ISK-251)', async () => {
     playRoom('normal');
-    fireEvent.click(await screen.findByRole('button', { name: 'ประเภท' }));
-    const group = screen.getByRole('menu', { name: 'แถบ action' });
-    expect(within(group).getAllByRole('menuitem').slice(0, 8).map((b) => b.textContent)).toEqual(['พูดคุย', 'สังเกต', 'สืบค้น', 'โจมตี', 'ป้องกัน', 'สวด', 'ลอบเร้น', 'พัก']);
+    const dock = within(await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' }));
+    for (const name of ['พูดคุย', 'ค้นหาเบาะแส', 'ต่อสู้', 'พักผ่อน']) expect(dock.getByRole('button', { name })).toBeTruthy();
+    for (const name of ['สังเกต', 'ป้องกัน', 'สวด', 'ลอบเร้น']) expect(dock.queryByRole('button', { name })).toBeNull();
   });
 
   it('ticking ลับ and sending: our box says ลับ in words', async () => {
@@ -255,10 +253,10 @@ describe('C6 locked states: disabled, with the reason in words', () => {
   ])('%s', async (scenario, reason) => {
     playRoom(scenario);
     expect((await screen.findAllByText(new RegExp(reason))).length).toBeGreaterThan(0);
-    const bar = screen.getByRole('form', { name: 'ส่ง action' });
+    const bar = screen.getByRole('region', { name: 'คำสั่งผู้เล่น' });
     expect((within(bar).getByRole('textbox') as HTMLInputElement).disabled).toBe(true);
     expect((within(bar).getByRole('button', { name: /^ส่ง/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect((within(bar).getByRole('button', { name: 'ประเภท' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(bar).getByRole('button', { name: 'พูดคุย' }) as HTMLButtonElement).disabled).toBe(true);
     expect((within(bar).getByRole('button', { name: 'การกระทำลับ' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -271,7 +269,7 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     expect(within(bar).queryByText(/ส่งแล้ว/)).toBeNull();
     expect(await partyList.findByText('เบล')).toBeTruthy();
     expect(partyList.queryByText(/ส่งแล้ว/)).toBeNull();
-    const box = screen.getByRole('form', { name: 'ส่ง action' });
+    const box = screen.getByRole('region', { name: 'คำสั่งผู้เล่น' });
     expect(within(box).getByText('ส่งแล้ว (เปิดเผย): ตามนักบวชไปดูว่าเอาขนมปังมาจากไหน')).toBeTruthy();
     expect(within(box).getByText('รอผู้เล่นอื่น ส่งแล้ว 2/3')).toBeTruthy();
     expect((within(box).getByRole('textbox') as HTMLInputElement).disabled).toBe(true);
@@ -285,7 +283,7 @@ describe('C6 locked states: disabled, with the reason in words', () => {
   it('the Secret quota is used: only ลับ is closed, with the day it resets', async () => {
     playRoom('secret-used');
     await screen.findByText('เชื่อมต่อแล้ว');
-    const box = screen.getByRole('form', { name: 'ส่ง action' });
+    const box = screen.getByRole('region', { name: 'คำสั่งผู้เล่น' });
     expect((within(box).getByRole('button', { name: 'การกระทำลับ' }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(box).getByText('ใช้ลับวันนี้แล้ว รีเซ็ตเช้าวันที่ 4')).toBeTruthy();
     expect((within(box).getByRole('textbox') as HTMLInputElement).disabled).toBe(false);
@@ -513,7 +511,7 @@ describe('the hit card, the socket, travel and skills', () => {
     // ISK-250: the place tab is in the info sheet now
     await tab('สถานที่');
     expect(await screen.findByText('ลินเป็น Astral Spirit ตั้งแต่วันที่ 6 HESPERION')).toBeTruthy();
-    expect(screen.queryByRole('form', { name: 'ส่ง action' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'คำสั่งผู้เล่น' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'เดินทาง' })).toBeNull();
     const feed = screen.getByRole('region', { name: 'เหตุการณ์ที่นี่' });
     expect(within(feed).getByText('อ่านอย่างเดียว')).toBeTruthy();

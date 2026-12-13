@@ -19,7 +19,7 @@ afterEach(() => {
 describe('ISK-205', () => {
   it('ISK-205_C4_focus_use_button', async () => {
     render(<PlayRoom apiBaseUrl={mockBaseUrl('design-play', 'i205')} token={MOCK_TOKEN} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} />);
-    const form = within(await screen.findByRole('form', { name: 'ส่ง action' }));
+    const form = within(await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' }));
     await screen.findByText('เชื่อมต่อแล้ว');
     fireEvent.click(form.getByRole('button', { name: 'ใช้สกิล' }));
     const el = screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' });

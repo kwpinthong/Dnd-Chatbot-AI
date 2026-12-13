@@ -113,21 +113,21 @@ const room = RoomState.parse(CONTRACT_FIXTURES.RoomState[0]);
 const baseBar = { room, seenBy: 3, draft: EMPTY_DRAFT, setDraft: () => {}, problem: undefined, sending: false, onSend: () => {}, onRetry: () => {} };
 
 describe('C2 action bar on a phone (ISK-188: the desktop bar, without [ใช้สกิล])', () => {
-  it('the phone bar has [ประเภท] with all eight words and no icon row, [อื่นๆ] or checkbox', () => {
+  it('the phone bar has one [ประเภท: <คำ>] button with the four types and no icon row, [อื่นๆ] or checkbox', () => {
     render(<ActionBar {...baseBar} compact />);
     expect(screen.getByRole('button', { name: 'การกระทำลับ' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'อื่นๆ' })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'ใช้สกิล' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(8);
+    expect(screen.getByRole('button', { name: 'ใช้สกิล' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท: พูดคุย' }));
+    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(4);
   });
 
   it('the desktop bar has [ใช้สกิล] too', () => {
     render(<ActionBar {...baseBar} />);
     expect(screen.getByRole('button', { name: 'ใช้สกิล' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    expect(screen.getByRole('menuitem', { name: 'สังเกต' }).textContent).toContain('สังเกต');
+    expect(screen.queryByRole('button', { name: 'ประเภท: พูดคุย' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'ค้นหาเบาะแส' }).getAttribute('aria-pressed')).toBe('false');
   });
 });
 

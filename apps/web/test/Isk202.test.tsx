@@ -55,11 +55,11 @@ describe('ISK-202', () => {
   it('ISK-202_C2_box_row_and_secret_send', async () => {
     const baseUrl = playRoom();
     const receive = vi.spyOn(mockRoom(baseUrl), 'receive');
-    const form = within(await screen.findByRole('form', { name: 'ส่ง action' }));
+    const form = within(await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' }));
     await screen.findByText('เชื่อมต่อแล้ว');
     const box = form.getByRole('textbox', { name: 'พิมพ์สิ่งที่จะทำ' });
     expect(box.getAttribute('placeholder')).toBe('เจ้าจะทำอะไรต่อ…');
-    for (const name of ['ประเภท', 'การกระทำลับ', 'ส่ง action']) expect(form.getByRole('button', { name })).toBeTruthy();
+    for (const name of ['ประเภท: พูดคุย', 'การกระทำลับ', 'ส่ง action']) expect(form.getByRole('button', { name })).toBeTruthy();
     expect(form.queryByText('ส่งแล้วแก้ได้จนหมดเวลา')).toBeNull();
     fireEvent.change(box, { target: { value: 'แอบดูกล่อง' } });
     fireEvent.click(form.getByRole('button', { name: 'การกระทำลับ' }));

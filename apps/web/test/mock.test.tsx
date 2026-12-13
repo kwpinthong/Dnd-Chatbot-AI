@@ -2,7 +2,7 @@
 // C4 every payload the mock can send passes the contract schema, C6 without the mock nothing changes.
 import { ApiError, RoomServerMessage } from '@isekai/protocol';
 import { CONTRACT, CONTRACT_FIXTURES, CONTRACT_SCHEMAS, type HttpItem } from '@isekai/protocol/contract';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,6 +77,9 @@ describe('C2 every scenario shows its state', () => {
     expect(screen.getByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeTruthy();
     // collecting actions: the box is open
     expect((within(form()).getByRole('textbox') as HTMLTextAreaElement).disabled).toBe(false);
+    // ISK-251: [ส่ง] waits for a text
+    expect((within(form()).getByRole('button', { name: 'ส่ง action' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(form()).getByRole('textbox'), { target: { value: 'เดินสำรวจน้ำพุ' } });
     expect((within(form()).getByRole('button', { name: 'ส่ง action' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
