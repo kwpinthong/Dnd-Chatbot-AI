@@ -170,6 +170,10 @@ export type GmApproveEntryRequest = z.infer<typeof GmApproveEntryRequest>;
 export const GmApproveEntryResponse = z.strictObject({ index: z.number().int(), approved: GmTurnPoint.nullable() });
 export type GmApproveEntryResponse = z.infer<typeof GmApproveEntryResponse>;
 
+/** POST /api/game/gm/curse/remove (ISK-238): `id` = a GmCurseView id, `player|npc:<holderId>:<source>`. 200 = GmAdjustResponse. */
+export const GmCurseRemoveRequest = z.strictObject({ id: z.string().regex(/^(player|npc):[^:]+:.+$/, 'id ต้องเป็น player|npc:<id>:<source>') });
+export type GmCurseRemoveRequest = z.infer<typeof GmCurseRemoveRequest>;
+
 /** 200 from POST /api/game/gm/events: the new event as the timeline now has it. */
 export const GmInsertEventResponse = z.strictObject({ event: GmTimelineEvent });
 export type GmInsertEventResponse = z.infer<typeof GmInsertEventResponse>;

@@ -8,7 +8,7 @@ import type { Db } from '../db/client.ts';
 import type { MemberRow } from '../game/service.ts';
 import type { RoomService } from '../room/service.ts';
 import { gameVotes } from '../room/vote.ts';
-import { adjustValue, approveEntry, approveTurn, consoleView, editTurn, insertEvent, overrideLog, saveSettings, type ConsoleResult } from './console.ts';
+import { adjustValue, approveEntry, approveTurn, consoleView, editTurn, insertEvent, overrideLog, removeCurseBy, saveSettings, type ConsoleResult } from './console.ts';
 
 /**
  * The Human GM console routes (GEN-058), all under /api/game/gm/. Only the game's Human GM gets an answer;
@@ -78,6 +78,14 @@ export function registerGmConsoleRoutes(
     if (!gm) return reply;
     const result = adjustValue(db, room, assets, gm, request.body, now());
     if (result.ok) log(`[gm-console] game=${gm.gameId} adjust override=${result.value.id}`);
+    return answer(reply, result, (override): GmAdjustResponse => ({ override }));
+  });
+
+  app.post(`${GM_CONSOLE_PATH}/curse/remove`, async (request, reply) => {
+    const gm = gmOf(request, reply);
+    if (!gm) return reply;
+    const result = removeCurseBy(db, gm, request.body, now());
+    if (result.ok) log(`[gm-console] game=${gm.gameId} curse removed override=${result.value.id}`);
     return answer(reply, result, (override): GmAdjustResponse => ({ override }));
   });
 

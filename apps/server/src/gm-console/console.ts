@@ -1,6 +1,7 @@
 import {
   GmAdjustRequest,
   GmApproveEntryRequest,
+  GmCurseRemoveRequest,
   GmInsertEventRequest,
   GmSettings,
   GmTurnEditRequest,
@@ -37,7 +38,7 @@ import { ensurePhaseState, insertEntry, karmaOf, savePhaseState, type RoomEntryR
 import { nameOf } from '../room/turn-changes.ts';
 import { CryptoRng } from '../rng.ts';
 import { getGameScenario, updateGameScenario } from '../scenario/store.ts';
-import { gmNpcCurses } from '../statuses/curses.ts';
+import { gmNpcCurses, removeCurse } from '../statuses/curses.ts';
 import { activateCurrentEvent, gmEventLines, getTimeline, isBefore, timelinePoint } from '../timeline/store.ts';
 import { surroundingsFor } from '../visibility/views.ts';
 
@@ -467,6 +468,23 @@ export function adjustValue(db: Db, room: RoomService, assets: GameAssets, gm: M
     return logOverride(tx, gm, { kind: 'adjust', at: pointOf(state), target: `${req.memberId}.${req.field}`, before, after: req.value, reason: req.reason }, now);
   });
   room.publish(gm.gameId, shown);
+  return ok(overrideLog(db, gm.gameId).find((o) => o.id === id)!);
+}
+
+// --- Remove a curse (ISK-238) ---
+
+export function removeCurseBy(db: Db, gm: MemberRow, input: unknown, now: number): ConsoleResult<GmOverrideView> {
+  const parsed = GmCurseRemoveRequest.safeParse(input ?? {});
+  if (!parsed.success) return invalid(fieldsOf(parsed.error));
+  const [kind, holderId, ...rest] = parsed.data.id.split(':') as ['player' | 'npc', string, ...string[]];
+  const source = rest.join(':');
+  const state = ensurePhaseState(db, gm.gameId, now);
+  if (state.status === 'finale' || state.status === 'game_over') return notAllowed('เกมจบแล้ว ถอนสถานะไม่ได้');
+  const id = db.transaction((tx) => {
+    const before = removeCurse(tx, gm.gameId, { kind, id: holderId }, source);
+    return before && logOverride(tx, gm, { kind: 'adjust', at: pointOf(state), target: `${holderId}.curse.${source}`, before, after: null, reason: 'GM ถอนสถานะ' }, now);
+  });
+  if (id === null) return { ok: false, failure: { status: 404, body: { code: 'curse_not_found', message: 'ไม่มีสถานะนี้ทำงานอยู่' } } };
   return ok(overrideLog(db, gm.gameId).find((o) => o.id === id)!);
 }
 

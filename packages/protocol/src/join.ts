@@ -214,5 +214,7 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('already_released'), message: z.string() }),
   /** 404 (ISK-237): the held turn has no entry with this index. */
   z.object({ code: z.literal('entry_not_found'), message: z.string() }),
+  /** 404 (ISK-238): no curse with this id works now (none, or removed already). */
+  z.object({ code: z.literal('curse_not_found'), message: z.string() }),
 ]);
 export type ApiError = z.infer<typeof ApiError>;

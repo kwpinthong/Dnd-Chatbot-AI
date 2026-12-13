@@ -182,17 +182,31 @@ export function playerStatusesOf(db: DbOrTx, gameId: string, memberId: string, a
 /** The Drowsy row for the room socket (`you.drowsyStatus`), or null when the player is not Drowsy. */
 export const drowsyStatusOf = (assets: GameAssets, drowsy: boolean): StatusView | null => (drowsy ? statusViewOf(assets, DROWSY_STATUS.label) : null);
 
+function gmCurseView({ row, turnsLeft }: { row: StatusRow; turnsLeft: number }, assets: GameAssets): GmCurseView {
+  return { id: `${row.holderKind}:${row.holderId}:${row.source}`, label: row.label, source: row.source, value: row.value, turnsLeft, icon: statusViewOf(assets, row.label).icon };
+}
+
 /** Q-252: the NPCs that carry a curse now, with each curse's number and turns left, for the Human GM. `names`: scenario NPC id → name. */
 export function gmNpcCurses(db: DbOrTx, gameId: string, names: ReadonlyMap<string, string>, assets: GameAssets): GmNpcView[] {
   const byNpc = new Map<string, GmCurseView[]>();
-  for (const { row, turnsLeft } of activeRows(db, gameId)) {
-    if (row.holderKind !== 'npc') continue;
-    byNpc.set(row.holderId, [...(byNpc.get(row.holderId) ?? []), { label: row.label, source: row.source, value: row.value, turnsLeft, icon: statusViewOf(assets, row.label).icon }]);
+  for (const active of activeRows(db, gameId)) {
+    if (active.row.holderKind !== 'npc') continue;
+    byNpc.set(active.row.holderId, [...(byNpc.get(active.row.holderId) ?? []), gmCurseView(active, assets)]);
   }
   return [...byNpc].map(([npcId, curses]) => ({ npcId, name: names.get(npcId) ?? npcId, curses }));
 }
 
 /** What the Human GM sees of a player's curses. */
 export function gmCursesOf(db: DbOrTx, gameId: string, memberId: string, assets: GameAssets): GmCurseView[] {
-  return activeRows(db, gameId, { kind: 'player', id: memberId }).map(({ row, turnsLeft }) => ({ label: row.label, source: row.source, value: row.value, turnsLeft, icon: statusViewOf(assets, row.label).icon }));
+  return activeRows(db, gameId, { kind: 'player', id: memberId }).map((active) => gmCurseView(active, assets));
+}
+
+/** ISK-238: deletes the curse working now on `holder` from `source`; what it was, or null when none works now. */
+export function removeCurse(db: DbOrTx, gameId: string, holder: { kind: 'player' | 'npc'; id: string }, source: string): { label: string; value: number; turnsLeft: number } | null {
+  const active = activeRows(db, gameId, holder).find(({ row }) => row.source === source);
+  if (!active) return null;
+  db.delete(gameStatus)
+    .where(and(eq(gameStatus.gameId, gameId), eq(gameStatus.holderKind, holder.kind), eq(gameStatus.holderId, holder.id), eq(gameStatus.source, source)))
+    .run();
+  return { label: active.row.label, value: active.row.value, turnsLeft: active.turnsLeft };
 }

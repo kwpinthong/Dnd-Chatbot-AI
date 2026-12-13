@@ -23,7 +23,7 @@ function stubApi(routes: Record<string, (init: RequestInit | undefined) => Respo
 const bodyOf = (fetchMock: ReturnType<typeof stubApi>, method: string, path: string) =>
   fetchMock.mock.calls.filter(([input, init]) => String(input).endsWith(path) && (init?.method ?? 'GET') === method).map(([, init]) => JSON.parse(String(init?.body ?? 'null')) as unknown);
 
-const curse = { label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: 2, icon: { kind: 'builtin' as const, name: 'fx-debuff' as const } };
+const curse = { id: 'player:m-1:Venom of Despair', label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: 2, icon: { kind: 'builtin' as const, name: 'fx-debuff' as const } };
 const character = (memberId: string, name: string, curses: (typeof curse)[]) => ({
   memberId, ref: `p-${memberId}`, playerName: name, name, appearance: 'ผ้าคลุมเทา', personality: '',
   hp: { current: 100, max: 100 }, stamina: { current: 30, max: 30 }, injury: 'ปกติ' as const, socialTitle: 'คนแปลกหน้า', reputationScore: 0,
@@ -36,7 +36,7 @@ const view: GmConsoleResponse = {
   characters: [character('m-a', 'ลิน', [curse]), character('m-b', 'ดาริน', [])],
   evidence: [], actions: [], events: [], legendaries: [], pending: null, fallbacks: [],
   aiBudget: { usedPct: 0, month: '2026-11' },
-  npcs: [{ npcId: 'npc-1', name: 'พ่อค้า', curses: [{ ...curse, label: 'หวาดระแวง', source: 'Mark of Paranoia', value: -4, turnsLeft: 1 }] }],
+  npcs: [{ npcId: 'npc-1', name: 'พ่อค้า', curses: [{ ...curse, id: 'npc:npc-1:Mark of Paranoia', label: 'หวาดระแวง', source: 'Mark of Paranoia', value: -4, turnsLeft: 1 }] }],
 };
 const emptyLog = { overrides: [] };
 const base = { 'GET /api/game/gm/console': () => Response.json(view), 'GET /api/game/gm/log': () => Response.json(emptyLog), 'GET /api/game/gm/votes': () => Response.json({ players: 0, entries: [] }) };

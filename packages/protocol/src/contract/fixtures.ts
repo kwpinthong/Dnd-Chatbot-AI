@@ -218,7 +218,7 @@ const gmCharacter: In<typeof p.GmCharacterView> = {
   knowsNamesOf: [],
   npcBonds: [{ npcId: 'merchant', affinity: 52, nameRevealed: true }],
   playerBonds: [],
-  curses: [{ label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: 2, icon: { kind: 'builtin', name: 'fx-debuff' } }],
+  curses: [{ id: `player:${ME}:Venom of Despair`, label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: 2, icon: { kind: 'builtin', name: 'fx-debuff' } }],
 };
 const gmTimelineEvent: In<typeof p.GmTimelineEvent> = { id: 'ev-5', day: 5, phase: 'EOSORIA', title: 'ภัยพิบัติเริ่ม', status: 'pending', outcome: null, outcomeSource: null, outcomeSide: null };
 const gmPendingTurn: In<typeof p.GmPendingTurn> = {
@@ -727,7 +727,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
       legendaries: defaultScenario().legendaries,
       pending: gmPendingTurn,
       fallbacks: [{ at: AT, kind: 'narration', memberId: ME, locationId: null, cause: 'timeout' }],
-      npcs: [{ npcId: 'merchant', name: 'พ่อค้าเร่', curses: [{ label: 'มึนงง', source: 'Mist of Confusion', value: -2, turnsLeft: 1, icon: { kind: 'builtin', name: 'fx-debuff' } }] }],
+      npcs: [{ npcId: 'merchant', name: 'พ่อค้าเร่', curses: [{ id: 'npc:merchant:Mist of Confusion', label: 'มึนงง', source: 'Mist of Confusion', value: -2, turnsLeft: 1, icon: { kind: 'builtin', name: 'fx-debuff' } }] }],
       autoApproveLines: false,
       aiBudget: { usedPct: 62, month: '2026-12' },
     },
@@ -738,6 +738,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
   GmApproveEntryRequest: [{ index: 0 }],
   GmApproveEntryResponse: [{ index: 0, approved: null }, { index: 1, approved: AT }],
   GmAdjustRequest: [{ field: 'hp', memberId: ME, value: 25, reason: 'แก้ผล' }, { field: 'affinity', memberId: ME, npcId: 'merchant', value: 30, reason: 'แก้ผล' }],
+  GmCurseRemoveRequest: [{ id: `player:${ME}:Venom of Despair` }],
   GmAdjustResponse: [{ override: gmOverride }],
   GmInsertEventRequest: [{ day: 6, phase: 'EOSORIA', title: 'ไฟไหม้ตลาด', reason: 'เพิ่มแรงกดดัน' }],
   GmInsertEventResponse: [{ event: { ...gmTimelineEvent, id: 'ev-gm-1', day: 6, title: 'ไฟไหม้ตลาด' } }],

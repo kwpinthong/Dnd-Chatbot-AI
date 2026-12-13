@@ -45,7 +45,7 @@ const character = (memberId: string, name: string, karma: number) => ({
   knowsNamesOf: [],
   npcBonds: [],
   playerBonds: [],
-  curses: memberId === 'm-b' ? [{ label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: 3, icon: { kind: 'builtin' as const, name: 'fx-debuff' as const } }] : [],
+  curses: memberId === 'm-b' ? [{ id: 'player:m-b:Venom of Despair', label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: 3, icon: { kind: 'builtin' as const, name: 'fx-debuff' as const } }] : [],
 });
 
 function consoleView(pending: boolean): GmConsoleResponse {
