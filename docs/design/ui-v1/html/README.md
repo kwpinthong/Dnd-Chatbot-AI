@@ -8,4 +8,5 @@ HTML ของทุกบอร์ดใน `../img/*.webp` สร้างจ�
 - ส่วนที่ต่างได้มีเฉพาะที่ Requirement ของ task เขียนไว้ใน 'ต่างจากดีไซน์ได้' นอกนั้นเทียบภาพด้วย `compareRegion` (`e2e/design/compare.ts`, `pnpm design`) ให้ผ่านเกณฑ์ ≤ 2% นอก mask
 - เปิดด้วย `file://` ได้ตรงๆ (ตัว compare เปิดไฟล์ในโฟลเดอร์นี้ด้วยชื่อไฟล์ เช่น `UI-P1.html`)
 - รูปใน `img/` เป็นสำเนาเฉพาะรูปที่บอร์ดใช้ (รูปเกมจริงอยู่ที่ `apps/web/src/assets`)
+- **`UI-P1`, `UI-P2`, `UI-M1`, `UI-M2` เป็นแบบ Core** (สร้างโดย `../core/core_ref.py` จากต้นแบบ Core ใช้รูปที่ปรับสีแล้วใน repo และฟอนต์ Anuphan/Georgia+Noto Serif Thai) · ภาพที่ตรงกันคือ `../core/preview/*.png` · วิธีสร้างใหม่/วัด: `../core/README.md` · บอร์ดอื่นยังเป็นแบบเดิม
 - บอร์ดมือถือ: `UI-M1.html`, `UI-M2.html`, `UI-M3.html` (390 px)

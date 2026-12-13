@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "docs/design/ui-v1/html/UI-M1.html",
+          "docs/design/ui-v1/html/UI-M2.html",
+          "docs/design/ui-v1/html/UI-P1.html",
+          "docs/design/ui-v1/html/UI-P2.html"
+        ],
+        "createdAt": "2026-12-13T09:05:26.145Z",
+        "reason": "ISK-247: preview Core อนุมัติโดย Nok 2026-12-13"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/ui-v1/html/UI-M1.html",
+          "docs/design/ui-v1/html/UI-M2.html",
+          "docs/design/ui-v1/html/UI-P1.html",
+          "docs/design/ui-v1/html/UI-P2.html"
+        ],
+        "createdAt": "2026-12-13T09:05:26.261Z",
+        "reason": "ISK-247: preview Core อนุมัติโดย Nok 2026-12-13"
+      }
+    ]
+  }
+}
