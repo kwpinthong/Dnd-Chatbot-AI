@@ -25,7 +25,7 @@ async function openDialog() {
   await screen.findByText('เชื่อมต่อแล้ว');
   const opener = form.getByRole('button', { name: 'ใช้สกิล' });
   fireEvent.click(opener);
-  return { form, opener, dialog: within(screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })) };
+  return { form, opener, dialog: within(screen.getByRole('dialog', { name: 'สกิลของไค' })) };
 }
 
 describe('ISK-201', () => {
@@ -37,19 +37,18 @@ describe('ISK-201', () => {
     const row = (name: string) => dialog.getByRole('button', { name });
 
     const blessing = row('Blessing of Hearth');
-    expect(within(blessing).getByText('บัฟ')).toBeTruthy();
-    expect(within(blessing).getByText('B')).toBeTruthy();
+    expect(within(blessing).getByText('บัฟ · B')).toBeTruthy();
     expect(within(blessing).getByText('ติดตัว')).toBeTruthy();
     expect(blessing.getAttribute('aria-disabled')).toBe('true');
 
     const strike = row('Luminous Strike');
-    expect(within(strike).getByText('โจมตี')).toBeTruthy();
+    expect(within(strike).getByText('โจมตี · B')).toBeTruthy();
     expect(within(strike).getByText('ใช้ได้')).toBeTruthy();
     expect(strike.getAttribute('aria-disabled')).not.toBe('true');
 
     const glare = row('Glare of Truth');
-    expect(within(glare).getByText('ดีบัฟ')).toBeTruthy();
-    expect(within(glare).getByText('ใช้แล้ววันนี้')).toBeTruthy();
+    expect(within(glare).getByText('ดีบัฟ · B')).toBeTruthy();
+    expect(within(glare).getByText('ใช้แล้ววันนี้ 0/1')).toBeTruthy();
     expect(glare.getAttribute('aria-disabled')).toBe('true');
   });
 
@@ -57,22 +56,22 @@ describe('ISK-201', () => {
     const { form, opener, dialog } = await openDialog();
     // a Passive row does nothing: the dialog stays open and there is no [ใช้ ...]
     fireEvent.click(dialog.getByRole('button', { name: 'Blessing of Hearth' }));
-    expect(screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'สกิลของไค' })).toBeTruthy();
     expect(dialog.queryByRole('button', { name: 'ใช้ Blessing of Hearth' })).toBeNull();
     // a ready row shows the detail and [ใช้ <ชื่อ>] as in ISK-177
     fireEvent.click(dialog.getByRole('button', { name: 'Luminous Strike' }));
     fireEvent.click(dialog.getByRole('button', { name: 'ใช้ Luminous Strike' }));
-    expect(screen.queryByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของไค' })).toBeNull();
     expect((form.getByRole('textbox', { name: 'พิมพ์สิ่งที่จะทำ' }) as HTMLTextAreaElement).value.startsWith('ใช้ Luminous Strike: ')).toBe(true);
     // Escape and [×] close it and give the focus back to [ใช้สกิล]
     fireEvent.click(opener);
-    expect(screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'สกิลของไค' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของไค' })).toBeNull();
     expect(document.activeElement).toBe(opener);
     fireEvent.click(opener);
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).getByRole('button', { name: 'ปิด' }));
-    expect(screen.queryByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeNull();
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'สกิลของไค' })).getByRole('button', { name: 'ปิด' }));
+    expect(screen.queryByRole('dialog', { name: 'สกิลของไค' })).toBeNull();
     expect(document.activeElement).toBe(opener);
   });
 });

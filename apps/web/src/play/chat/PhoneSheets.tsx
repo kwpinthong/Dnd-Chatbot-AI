@@ -1,9 +1,7 @@
-import { fallbackIcon, type InventoryEntry, type StatusView } from '@isekai/protocol';
+import { fallbackIcon, type StatusView } from '@isekai/protocol';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { GameIcon, playText } from '../../ui/index.ts';
-import { skillArt, statusArt, statusKind } from '../../ui/gen-art.ts';
-import { SkillDetail } from '../SelfColumn.tsx';
-import { CAT_CLASS } from './SkillDialog.tsx';
+import { statusArt, statusKind } from '../../ui/gen-art.ts';
 
 const sheet = playText.skillSheet;
 
@@ -37,37 +35,6 @@ function PhoneSheet({ label, design, onClose, returnTo, children }: { label: str
         {children}
       </div>
     </div>
-  );
-}
-
-/**
- * The list "สกิลของเจ้า" (M2): a row per skill (picture, name, the chip of its kind, the first line of its words). `focusId` is
- * the skill whose icon was pressed: its row has the focus. A press on a row shows its words and [ใช้ <สกิล>] under the list.
- */
-export function SkillSheet({ skills, focusId, onUse, onClose, returnTo }: { skills: readonly InventoryEntry[]; focusId: string; onUse: ((name: string) => void) | null; onClose: () => void; returnTo: RefObject<HTMLElement | null> }) {
-  const [pick, setPick] = useState<string | null>(null);
-  const chosen = skills.find((s) => s.id === pick);
-  return (
-    <PhoneSheet label={sheet.title} design="skill-sheet" onClose={onClose} returnTo={returnTo}>
-      <h2 className="phone-sheet__title">{sheet.title}</h2>
-      <ul className="skill-sheet__list">
-        {skills.map((s) => (
-          <li key={s.id}>
-            <button type="button" className="skill-sheet__row" aria-label={s.name} aria-pressed={pick === s.id} data-autofocus={s.id === focusId ? '' : undefined} onClick={() => setPick(s.id)}>
-              <GameIcon icon={s.icon} label={s.name} size={52} fallback={fallbackIcon(s)} art={skillArt(s.name) ?? undefined} />
-              <span className="skill-sheet__text">
-                <span className="skill-sheet__line">
-                  <strong>{s.name}</strong>
-                  <span className="skill-dlg__cat" data-cat={CAT_CLASS[s.category]}>{sheet.category[s.category] ?? s.category}</span>
-                </span>
-                <span className="skill-sheet__desc">{s.description}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {chosen && <SkillDetail skill={chosen} onUse={onUse} close={onClose} />}
-    </PhoneSheet>
   );
 }
 

@@ -1,4 +1,4 @@
-import { PLAYER_TEXT_MAX, playerTextLength, type ActionVisibility, type InventoryEntry, type PlaceActionId, type RoomState } from '@isekai/protocol';
+import { PLAYER_TEXT_MAX, playerTextLength, type ActionVisibility, type CharacterView, type InventoryEntry, type PlaceActionId, type RoomState } from '@isekai/protocol';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { lockDetail, lockTitle, secretQuota, sentHow } from '../../screen-models.ts';
 import { Button, playText, uiText } from '../../ui/index.ts';
@@ -121,6 +121,8 @@ export interface ActionBarProps {
   compact?: boolean;
   /** ISK-177: the skills for [ใช้สกิล] (desktop) and what a press of [ใช้ <สกิล>] does; null = locked. */
   skills?: readonly InventoryEntry[] | undefined;
+  /** ISK-252: the name, conduct and statuses at the head of the skill window */
+  character?: CharacterView | null | undefined;
   onUseSkill?: ((name: string) => void) | null;
 }
 
@@ -129,7 +131,7 @@ export interface ActionBarProps {
  * rounded box and [ส่ง]. Nothing is sent until [ส่ง]. When it cannot be used it says why in words (a lock, a sent
  * action waiting for the turn, the AI GM stuck).
  */
-export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onSend, onRetry, compact, skills, onUseSkill = null }: ActionBarProps) {
+export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onSend, onRetry, compact, skills, character, onUseSkill = null }: ActionBarProps) {
   const { you } = room;
   const textId = useId();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -341,7 +343,7 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
         </div>
       </section>
       {/* outside the dock: a portal still bubbles React events */}
-      <SkillDialog open={skillOpen} onClose={() => setSkillOpen(false)} returnTo={skillBtn} skills={skills ?? []} onUse={onUseSkill} />
+      <SkillDialog open={skillOpen} onClose={() => setSkillOpen(false)} returnTo={skillBtn} skills={skills ?? []} character={character} onUse={onUseSkill} />
     </>
   );
 }
