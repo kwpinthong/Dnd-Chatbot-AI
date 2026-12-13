@@ -18,10 +18,10 @@
   display: none;
 }
 
-/* ISK-174, mockup P1: party 280 / story (the rest) / character 300. From 768 to 1365 the party shrinks to the faces. */
+/* ISK-174, mockup P1: story (the rest) / character 300; the party is in the masthead since ISK-249. */
 .v3-main {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 18px;
   padding: 18px 24px;
   min-height: 0;
@@ -197,36 +197,6 @@
   border-radius: 4px;
 }
 
-/* (not on a phone: the ☰ menu's people sheet shows the same list with the names) */
-@media (min-width: 768px) and (max-width: 1365.98px) {
-  .v3-main {
-    grid-template-columns: 88px minmax(0, 1fr) 300px;
-  }
-
-  .party__title,
-  .party__head {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .party__room {
-    display: none;
-  }
-
-  .party__member {
-    position: relative;
-    justify-content: center;
-  }
-
-  .party__member--off .party__av {
-    opacity: 0.5;
-  }
-}
-
 /* ISK-200, mockup P1: the right column's two boxes (values of UI-P1.html): the character card on top, the skill card under it */
 .v3-char > .char-card,
 .v3-char > .skill-card {
@@ -337,10 +307,10 @@
   width: var(--fill, 0%);
   height: 100%;
   border-radius: 99px;
-  background: var(--accent);
+  background: var(--success);
 }
 
-/* P1: HP is always the red of --debuff (= --danger), Stamina the accent */
+/* P1: HP is always the red of --debuff (= --danger), Stamina the green of the Core UI */
 .vital__bar--hp .vital__fill {
   background: var(--danger);
 }
@@ -561,7 +531,7 @@
 
 .v3m-hud {
   flex: none;
-  background: color-mix(in srgb, var(--on-accent) 85%, transparent);
+  background: var(--panel-deep);
   border-bottom: var(--line-w) solid var(--line);
 }
 
@@ -790,7 +760,7 @@
 .v3 > .v3-hud {
   height: 64px;
   padding: 0 28px;
-  background: color-mix(in srgb, var(--on-accent) 85%, transparent);
+  background: var(--panel-deep);
   position: relative;
   z-index: 2;
 }
@@ -1709,7 +1679,7 @@
 }
 
 .hud-m1__st {
-  color: var(--accent);
+  color: var(--success);
 }
 
 .hud-m1__date {

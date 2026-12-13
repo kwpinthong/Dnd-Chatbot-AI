@@ -160,7 +160,7 @@ describe('ISK-156 PlayRoom', () => {
   it('ISK-156_C7_play_room_map', async () => {
     const baseUrl = playRoom('map-player-night', forestView);
     const receive = vi.spyOn(mockRoom(baseUrl), 'receive');
-    fireEvent.click(await screen.findByRole('button', { name: 'แผนที่' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'แผนที่' }))[0]!);
     const map = await screen.findByRole('dialog', { name: 'แผนที่' });
     fireEvent.click(await within(map).findByRole('button', { name: 'ป่า' }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'ป่า' })).getByRole('button', { name: 'เดินทาง' }));
@@ -169,14 +169,14 @@ describe('ISK-156 PlayRoom', () => {
 
   it('ISK-156_C7_loading', async () => {
     playRoom('map-loading');
-    fireEvent.click(await screen.findByRole('button', { name: 'แผนที่' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'แผนที่' }))[0]!);
     const map = await screen.findByRole('dialog', { name: 'แผนที่' });
     expect(within(map).getByRole('status')).toBeTruthy();
   });
 
   it('ISK-156_C7_error_retry', async () => {
     playRoom('map-error');
-    fireEvent.click(await screen.findByRole('button', { name: 'แผนที่' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'แผนที่' }))[0]!);
     const map = await screen.findByRole('dialog', { name: 'แผนที่' });
     const retry = await within(map).findByRole('button', { name: /ลองใหม่/ });
     expect(within(map).getByRole('alert')).toBeTruthy();

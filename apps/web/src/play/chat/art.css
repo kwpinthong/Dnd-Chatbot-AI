@@ -175,6 +175,168 @@
   background: transparent;
 }
 
+/* ---------- the scene behind the story (Core UI): the place, the NPC who is here, a gold name plate ---------- */
+/* narrow or phone: a band over the words */
+.scene {
+  position: relative;
+  flex: none;
+  height: 168px;
+  overflow: hidden;
+  border-bottom: var(--line-w) solid var(--line-strong);
+  background: var(--page);
+}
+
+.scene__place {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+  animation: place-art-in 0.45s ease both;
+}
+
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--page) 70%, transparent), transparent 55%);
+}
+
+.scene__npc {
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  z-index: 1;
+  width: 190px;
+  margin: 0;
+}
+
+.scene__npc img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: -22px;
+}
+
+.scene__plate {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  box-sizing: border-box;
+  padding: 3px 12px;
+  overflow: hidden;
+  border: var(--line-w) solid var(--plate-hi);
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--plate), var(--plate-hi) 50%, var(--plate));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--plate) 45%, var(--page)), 0 6px 18px color-mix(in srgb, black 45%, transparent);
+  color: var(--plate-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* talking with the NPC: the box leaves their picture in view */
+.scene[data-npc] ~ .npc-chat {
+  top: 168px;
+}
+
+/* the phone's keyboard is open: the room goes to the words */
+.v3m[data-keyboard] .scene {
+  display: none;
+}
+
+.v3m[data-keyboard] .scene[data-npc] ~ .npc-chat {
+  top: 0;
+}
+
+/* a wide play page: the scene is the whole story column, the words on its darker left side */
+@media (min-width: 1200px) {
+  .v3-turn {
+    padding-bottom: 14px;
+  }
+
+  /* no stacking context on the feed itself: the map and the sheets in it must still rise over the side columns */
+  .v3-story > .v3-feed > .scene ~ .play-pin,
+  .v3-story > .v3-feed > .scene ~ .chat-feed {
+    position: relative;
+    z-index: 1;
+  }
+
+  .v3-story > .v3-feed > .scene {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    height: auto;
+    border: 0;
+  }
+
+  .v3-story > .v3-feed > .scene::after {
+    background:
+      linear-gradient(to top, color-mix(in srgb, var(--page) 85%, transparent), transparent 45%),
+      linear-gradient(to right, color-mix(in srgb, var(--page) 90%, transparent) 45%, color-mix(in srgb, var(--page) 25%, transparent));
+  }
+
+  .v3-story > .v3-feed > .scene:not([data-npc])::after {
+    background: color-mix(in srgb, var(--page) 80%, transparent);
+  }
+
+  .v3-story .scene__npc {
+    right: 18px;
+    width: min(40%, 460px);
+  }
+
+  .v3-story .scene__npc img {
+    margin-bottom: -6px;
+  }
+
+  .v3-story .scene__plate {
+    right: 4%;
+    bottom: 16px;
+    left: 4%;
+    padding: 8px 16px;
+    font-size: 22px;
+  }
+
+  .v3-story > .v3-feed > .scene[data-npc] ~ .npc-chat {
+    top: 0;
+    right: min(42%, 480px);
+  }
+
+  /* the words keep clear of the NPC */
+  .v3-story > .v3-feed > .scene[data-npc] ~ .chat-feed {
+    max-width: none;
+    padding-right: min(42%, 480px);
+  }
+
+  .v3-story > .v3-feed > .scene[data-npc] ~ .chat-feed .chat-roll {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+}
+
+/* the face of a Core NPC (a half-length picture) in a round avatar */
+/* drawn 2.5 times the circle with the face (51% 23% of the picture) in its middle, then cut to the circle */
+.chat-avatar .chat-avatar__face--npc {
+  inset: -7.5% auto auto -77.5%;
+  width: 250%;
+  height: 250%;
+  border-radius: 0;
+  background: var(--panel2);
+  clip-path: circle(20% at 51% 23%);
+}
+
+.chat-avatar--sm {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+
 /* ---------- right panel frame ---------- */
 /* ISK-142: the kit panel (`panel framed` of B-059) is the frame; drawn 26px wide, 18px kept in the layout so the 340 column stays readable */
 .info-panel.panel.framed {

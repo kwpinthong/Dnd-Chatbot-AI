@@ -1,0 +1,107 @@
+{
+ "E1": {
+  "compared": 22,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ },
+ "E2": {
+  "compared": 33,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ },
+ "E3": {
+  "compared": 36,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ },
+ "E4": {
+  "compared": 38,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ },
+ "E5": {
+  "compared": 49,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ },
+ "E6": {
+  "compared": 36,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ },
+ "E7": {
+  "compared": 28,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ },
+ "E8": {
+  "compared": 15,
+  "maxDiffText": 0.52,
+  "maxDiffHeading": 0.44
+ },
+ "E9": {
+  "compared": 19,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ },
+ "G1": {
+  "compared": 77,
+  "maxDiffText": 0.02,
+  "maxDiffHeading": 3.98
+ },
+ "G2": {
+  "compared": 34,
+  "maxDiffText": 0,
+  "maxDiffHeading": 1.33
+ },
+ "A1": {
+  "compared": 5,
+  "maxDiffText": 0,
+  "maxDiffHeading": 2.28
+ },
+ "A2": {
+  "compared": 54,
+  "maxDiffText": 0,
+  "maxDiffHeading": 0.98
+ },
+ "A3": {
+  "compared": 51,
+  "maxDiffText": 0,
+  "maxDiffHeading": 0.98
+ },
+ "A4": {
+  "compared": 92,
+  "maxDiffText": 0,
+  "maxDiffHeading": 0.98
+ },
+ "A5": {
+  "compared": 83,
+  "maxDiffText": 0,
+  "maxDiffHeading": 0.98
+ },
+ "A6": {
+  "compared": 40,
+  "maxDiffText": 0,
+  "maxDiffHeading": 0.98
+ },
+ "M3": {
+  "compared": 51,
+  "maxDiffText": 0,
+  "maxDiffHeading": 1.92
+ },
+ "P3": {
+  "compared": 69,
+  "maxDiffText": 0.02,
+  "maxDiffHeading": 0.44
+ },
+ "P4": {
+  "compared": 28,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ },
+ "S1": {
+  "compared": 31,
+  "maxDiffText": 0.44,
+  "maxDiffHeading": 0.44
+ }
+}

@@ -1,7 +1,7 @@
 import { fallbackIcon, type LootOption, type LootView } from '@isekai/protocol';
 import { useEffect, useState, type FormEvent } from 'react';
 import { lootCall, type LootAction } from './game-api.ts';
-import { skillArt } from './ui/gen-art.ts';
+import { itemArt, skillArt } from './ui/gen-art.ts';
 import { Button, ErrorState, GameIcon, Skeleton } from './ui/index.ts';
 import './pregame.css';
 
@@ -25,7 +25,7 @@ export const lootSummary = (o: LootOption) => (o.rank === null ? `${o.name} Â· à
  * the name sits right beside it and the picture is decoration (so a label lookup by name finds the one option).
  */
 export function LootIcon({ option, named = false, size = 20 }: { option: LootOption; named?: boolean; size?: number }) {
-  const icon = <GameIcon icon={option.icon} label={named ? option.name : ''} size={size} fallback={fallbackIcon(option)} art={skillArt(option.name) ?? undefined} />;
+  const icon = <GameIcon icon={option.icon} label={named ? option.name : ''} size={size} fallback={fallbackIcon(option)} art={skillArt(option.name) ?? itemArt(option.name) ?? undefined} />;
   return named ? icon : <span aria-hidden="true">{icon}</span>;
 }
 

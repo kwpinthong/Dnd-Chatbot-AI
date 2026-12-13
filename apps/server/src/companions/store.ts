@@ -25,6 +25,7 @@ import type { MemberRow } from '../game/service.ts';
 import { npcsHereNow } from '../gm/npc-lines.ts';
 import { getGameScenario, updateGameScenario } from '../scenario/store.ts';
 import { presenceOf } from '../visibility/store.ts';
+import { npcArt } from './npc-art.ts';
 import { sheetNpcFor, type NpcRewardRef, type RewardSegment, type SheetNpc } from './sheet.ts';
 
 /**
@@ -388,7 +389,8 @@ export function npcViewsAt(db: DbOrTx, assets: GameAssets, memberId: string, gam
   const refs = npcRefs(db, gameId, here.map((n) => n.id));
   return here.map((n) => {
     const ctx = contextFor(db, assets, memberId, n.id)!;
-    return { ref: refs.get(n.id)!, ...displayName(ctx, bondOf(db, memberId, n.id)) };
+    const bond = bondOf(db, memberId, n.id);
+    return { ref: refs.get(n.id)!, ...displayName(ctx, bond), ...npcArt(ctx.sheet, bond) };
   });
 }
 
@@ -406,7 +408,7 @@ export function bondWordsOf(db: DbOrTx, assets: GameAssets, memberId: string): R
  * An NPC as `memberId` reads it in a line it says (GEN-110): the opaque ref, the name this player may see (alias until the
  * real name is known, Q-219) and the grade only once that name is shown (a hidden name keeps its grade hidden too).
  */
-export function npcSpeaker(db: DbOrTx, assets: GameAssets, memberId: string, npcId: string): { ref: string; name: string; grade?: NpcGrade } | undefined {
+export function npcSpeaker(db: DbOrTx, assets: GameAssets, memberId: string, npcId: string): { ref: string; name: string; grade?: NpcGrade; art?: string } | undefined {
   const ctx = contextFor(db, assets, memberId, npcId);
   if (!ctx) return undefined;
   const bond = bondOf(db, memberId, npcId);
@@ -415,6 +417,7 @@ export function npcSpeaker(db: DbOrTx, assets: GameAssets, memberId: string, npc
     ref: npcRefs(db, ctx.gameId, [npcId]).get(npcId)!,
     name: shown.name,
     ...(shown.nameRevealed ? { grade: bond?.evolvedGrade ?? ctx.baseGrade } : {}),
+    ...npcArt(ctx.sheet, bond),
   };
 }
 
@@ -500,6 +503,7 @@ export function companionsOf(db: DbOrTx, assets: GameAssets, me: MemberRow): Com
   const view = (s: (typeof slots)[number], role: CompanionView['role']): CompanionView => ({
     ref: refs.get(s.npcId)!,
     ...displayName(s.ctx, s.bond),
+    ...npcArt(s.ctx.sheet, s.bond),
     role,
     bond: bondFor(s.affinity),
   });

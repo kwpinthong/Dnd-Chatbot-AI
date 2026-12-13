@@ -1,17 +1,25 @@
 // Named imports only: the file's `_note` must not reach the bundle.
 import { skills, statuses } from '../assets/gen-v1-index.json';
+import { items } from '../assets/items-index.json';
 
-const FILES = import.meta.glob<string>(['../assets/skills/*.webp', '../assets/statuses/*.webp'], { eager: true, import: 'default' });
+const FILES = import.meta.glob<string>(['../assets/skills/*.webp', '../assets/statuses/*.webp', '../assets/items/*.webp'], { eager: true, import: 'default' });
 const norm = (s: string) => s.trim().toLowerCase().replace(/[’']/g, "'");
 const urlOf = (file: string) => FILES[`../assets/${file}`] ?? null;
 
 const SKILLS = new Map(skills.filter((s) => !s.name.startsWith('spare-')).map((s) => [norm(s.name), s.file]));
+const ITEMS = new Map(items.flatMap((i) => i.names.map((n) => [norm(n), i.file])));
 const STATUSES = new Map(statuses.map((s) => [s.label, s.file]));
 const STATUS_KINDS = new Map(statuses.map((s) => [s.label, s.type]));
 
 /** ISK-136: the gen-v1 picture of a skill by name, or null. */
 export const skillArt = (name: string): string | null => {
   const f = SKILLS.get(norm(name));
+  return f ? urlOf(f) : null;
+};
+/** The Core picture of an item, by its Thai or English name ("English (ไทย)" works too), or null. */
+export const itemArt = (name: string): string | null => {
+  const [, en, th] = /^(.*?)\s*\((.*)\)\s*$/.exec(name) ?? [];
+  const f = [name, en, th].map((n) => n && ITEMS.get(norm(n))).find(Boolean);
   return f ? urlOf(f) : null;
 };
 /** ISK-136: the gen-v1 picture of a status by its label, or null. */

@@ -1,9 +1,10 @@
 import type { NpcLineView, RollView } from '@isekai/protocol';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { GameIcon } from '../../ui/GameIcon.tsx';
 import { skillArt, statusArt, statusKind } from '../../ui/gen-art.ts';
 import { playText } from '../../ui/strings.ts';
 import kitDivider from '../../assets/frames/kit-divider.webp';
+import { npcArt, type Feeling } from '../npc-art.ts';
 import { avatarArt, RING_ART, ringFor } from '../ring-art.ts';
 import type { BadgeTone } from './chat-model.ts';
 import { splitBubbles } from './stream.ts';
@@ -46,13 +47,15 @@ export type Grade = NonNullable<NpcLineView['grade']>;
  * player, anyone else (another player, a grade we are not told) = the neutral B ring. Inside: the preset picture of
  * `avatarId` (ISK-007), or the first letter when there is none (a character made before ISK-006) or it does not load.
  */
-export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId, alt }: { name: string; grade?: Grade | undefined; size?: 'md' | 'lg'; own?: boolean; slot?: number | undefined; avatarId?: string | null | undefined; /** ISK-138: read out (a list of faces); left out = decoration. */ alt?: string | undefined }) {
+export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId, art: npc, feeling, alt }: { name: string; grade?: Grade | undefined; size?: 'sm' | 'md' | 'lg'; own?: boolean; slot?: number | undefined; avatarId?: string | null | undefined; /** An NPC's picture set (`npc-03`) and the face it makes. */ art?: string | undefined; feeling?: Feeling | undefined; /** ISK-138: read out (a list of faces); left out = decoration. */ alt?: string | undefined }) {
   const ring = ringFor({ own, grade });
   const [broken, setBroken] = useState<string>();
-  const art = broken === avatarId ? null : avatarArt(avatarId);
+  const id = npc ?? avatarId;
+  const face = npc ? npcArt(npc, feeling) : null;
+  const art = broken === id ? null : face ? { src: face, srcSet: undefined } : avatarArt(avatarId);
   return (
     <span className={`chat-avatar chat-avatar--${size} chat-avatar--${grade ? `g-${grade.toLowerCase()}` : 'plain'}${slot ? ` chat-avatar--npc-${slot}` : ''}`} data-ring={ring} {...(alt && art ? {} : { 'aria-hidden': true })}>
-      {art ? <img className="chat-avatar__face" src={art.src} srcSet={art.srcSet} alt={alt ?? ''}onError={() => setBroken(avatarId ?? undefined)} /> : ([...name][0] ?? '?')}
+      {art ? <img className={`chat-avatar__face${face ? ' chat-avatar__face--npc' : ''}`} src={art.src} srcSet={art.srcSet} alt={alt ?? ''} onError={() => setBroken(id ?? undefined)} /> : ([...name][0] ?? '?')}
       <img className="chat-avatar__ring" src={RING_ART[ring]} alt="" />
     </span>
   );
@@ -62,7 +65,7 @@ export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId, 
  * Our own action: a gold-brown box on the right with "<name> (เจ้า)" in it and our avatar beside it (mockup P1); "ลับ" is
  * a word badge, not only a colour. Without a character yet the name is "คุณ".
  */
-export function OwnBubble({ text, secret = false, self }: { text: string; secret?: boolean; /** ISK-007: our avatar beside the box (left out = none). */ self?: { name: string; avatarId: string | null } | undefined }) {
+export function OwnBubble({ text, secret = false, self, bare = false }: { text: string; secret?: boolean; /** ISK-007: our avatar beside the box (left out = none). */ self?: { name: string; avatarId: string | null } | undefined; /** ISK-250: no avatar (the stage). */ bare?: boolean }) {
   return (
     <div className="chat-row chat-row--own" data-side="right">
       <div className="chat-col chat-col--own">
@@ -74,7 +77,7 @@ export function OwnBubble({ text, secret = false, self }: { text: string; secret
           <p className="chat-box chat-box--own">{text}</p>
         </div>
       </div>
-      {self && <Avatar name={self.name} avatarId={self.avatarId} own />}
+      {self && !bare && <Avatar name={self.name} avatarId={self.avatarId} own />}
     </div>
   );
 }
@@ -90,9 +93,17 @@ export function NpcBubble({
   slot,
   lines = splitBubbles(text),
   privateLine = false,
+  art,
+  bare = false,
+  reactions = [],
   children,
 }: {
+  /** ISK-250: no face beside the box (the desktop stage has the NPC itself). */
+  bare?: boolean;
+  /** ISK-250: the same NPC's reaction lines, italic under the box (each with its own vote buttons). */
+  reactions?: readonly { text: string; under: Under | null }[];
   name: string;
+  art?: string | undefined;
   grade?: Grade | undefined;
   text: string;
   slot?: number | undefined;
@@ -104,11 +115,12 @@ export function NpcBubble({
     <Bubble side="left" className="chat-row chat-row--left">
       {(active) => (
         <>
-      <Avatar name={name} grade={grade} slot={slot} />
+      {!bare && <Avatar name={name} grade={grade} slot={slot} art={art} />}
       <div className="chat-col">
         <div className="chat-bubble chat-bubble--npc">
           <span className={`chat-who chat-who--npc${slot ? ` chat-npc-${slot}` : ''}`}>
-            {`${name} · ${playText.chat.npcTag}`}
+            {bare ? name : `${name} · ${playText.chat.npcTag}`}
+            {bare && <span className="sr-only">{` · ${playText.chat.npcTag}`}</span>}
             {privateLine && <span className="chat-badge chat-badge--private">{playText.chat.privateLine}</span>}
           </span>
           {lines.map((line, i) => (
@@ -117,6 +129,12 @@ export function NpcBubble({
             </p>
           ))}
         </div>
+        {reactions.map((r, i) => (
+          <Fragment key={i}>
+            <p className="chat-action">{r.text}</p>
+            {typeof r.under === 'function' ? r.under(active) : r.under}
+          </Fragment>
+        ))}
         {typeof children === 'function' ? children(active) : children}
       </div>
         </>
@@ -126,11 +144,11 @@ export function NpcBubble({
 }
 
 /** "กำลังพิมพ์…": at the NPC's avatar once its line is here, or a plain one while the dialogue stage may still write. */
-export function TypingBubble({ name, grade, slot }: { name?: string | undefined; grade?: Grade | undefined; slot?: number | undefined }) {
+export function TypingBubble({ name, grade, slot, art, bare = false }: { name?: string | undefined; art?: string | undefined; grade?: Grade | undefined; slot?: number | undefined; bare?: boolean }) {
   const label = name ? `${name} ${playText.chat.typing}` : playText.chat.typing;
   return (
     <div className="chat-row chat-row--left" data-side="left" role="status" aria-label={label}>
-      <Avatar name={name ?? '…'} grade={grade} slot={slot} />
+      {!bare && <Avatar name={name ?? '…'} grade={grade} slot={slot} art={art} />}
       <div className="chat-col">
         <div className="chat-bubble chat-bubble--npc">
           {name && <span className={`chat-who chat-who--npc${slot ? ` chat-npc-${slot}` : ''}`}>{name}</span>}
@@ -149,10 +167,10 @@ export function TypingBubble({ name, grade, slot }: { name?: string | undefined;
 }
 
 /** What another player did: avatar + their alias (never the name, GEN-117) + box, on the left. */
-export function PlayerBubble({ alias, text, avatarId }: { alias: string; text: string; avatarId?: string | null | undefined }) {
+export function PlayerBubble({ alias, text, avatarId, bare = false }: { alias: string; text: string; avatarId?: string | null | undefined; bare?: boolean }) {
   return (
     <div className="chat-row chat-row--left" data-side="left">
-      <Avatar name={alias} avatarId={avatarId} />
+      {!bare && <Avatar name={alias} avatarId={avatarId} />}
       <div className="chat-col">
         <div className="chat-bubble chat-bubble--player">
           <span className="chat-who chat-who--player">{alias}</span>
@@ -200,8 +218,11 @@ export function RollBadge({ roll }: { roll: RollView }) {
         <svg className="chat-roll__die" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 2l9 5v10l-9 5-9-5V7z M12 2v20 M3 7l9 5 9-5" />
         </svg>
-        <span className="chat-roll__label">{playText.chat.rollD20}</span>
-        <span className="chat-roll__face">{roll.d20}</span>
+        <span className="chat-roll__dice">
+          <span className="chat-roll__label">{playText.chat.rollD20}</span>
+          {' = '}
+          <span className="chat-roll__face">{roll.d20}</span>
+        </span>
         <span className="chat-roll__hard">{roll.difficulty}</span>
         <span className="chat-roll__out">{playText.outcome[roll.outcome]}</span>
       </div>
@@ -223,13 +244,13 @@ export function RollBadge({ roll }: { roll: RollView }) {
  * A status we gained, as a chip with its picture ("หวาดกลัว · ไค"). The colour follows the kind of the status in
  * gen-v1-index.json (buff green, debuff red, curse purple with a dashed line); the word says it too.
  */
-export function StatusChip({ label, who }: { label: string; who: string }) {
+export function StatusChip({ label }: { label: string }) {
   const kind = statusKind(label);
   const art = statusArt(label);
   return (
     <span className="chat-status" data-kind={kind ?? 'plain'}>
       {art ? <img src={art} alt="" width="22" height="22" /> : <span aria-hidden="true"><GameIcon icon={null} label="" size={18} fallback={{ kind: 'builtin', name: kind === 'buff' ? 'fx-buff' : 'fx-debuff' }} /></span>}
-      {`${label} · ${who}`}
+      {`${playText.changes.stat.status_gained} ${label}`}
     </span>
   );
 }

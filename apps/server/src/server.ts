@@ -218,7 +218,7 @@ export async function startServer(config: ServerConfig, options: ServerOptions =
     ...(config.adminSecretFingerprint ? { adminSecretFingerprint: config.adminSecretFingerprint } : {}),
   });
   registerInventoryRoutes(app, db, now, assets);
-  registerGmConsoleRoutes(app, db, now, room, assets);
+  registerGmConsoleRoutes(app, db, now, room, assets, aiConfig);
   registerHistoryRoutes(app, db, now, assets);
   // GEN-080: once every member rated, the lore + feedback extract runs in the background (the owner can also start it).
   registerRatingRoutes(app, db, now, (gameId) => {

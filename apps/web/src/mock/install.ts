@@ -1,4 +1,4 @@
-import { ResponseVoteRequest } from '@isekai/protocol';
+import { GmCurseRemoveRequest, ResponseVoteRequest, type GmConsoleResponse, type GmCurseView } from '@isekai/protocol';
 import { mockHttp } from './http.ts';
 import { MockRoomServer, type MockPeer } from './room.ts';
 import { scenarioById } from './scenarios.ts';
@@ -36,6 +36,7 @@ interface Options {
 let options: Options = { timeScale: 1, latencyMs: 120 };
 const servers = new Map<string, MockRoomServer>();
 const clocks = new Map<string, number>();
+const removedCurses = new Map<string, Set<string>>();
 
 function serverFor(target: { host: string; scenario: string }): MockRoomServer {
   let server = servers.get(target.host);
@@ -83,7 +84,20 @@ function mockFetch(realFetch: typeof fetch): typeof fetch {
     const voteBody = method === 'PUT' && voteAt ? ResponseVoteRequest.safeParse(body) : undefined;
     const token = /^Bearer (\S+)$/.exec(new Headers(init?.headers).get('authorization') ?? '')?.[1];
     const request = { method, path: new URL(url).pathname, query: new URL(url).search, body, ...(token ? { token } : {}) };
-    const reply = voteBody?.success ? serverFor(target).vote(Number(voteAt![1]), voteBody.data.vote) : mockHttp(scenarioById(target.scenario), request, elapsedMs);
+    let reply = voteBody?.success ? serverFor(target).vote(Number(voteAt![1]), voteBody.data.vote) : mockHttp(scenarioById(target.scenario), request, elapsedMs);
+    // ISK-238: a curse the GM removed stays gone from this mock server's console.
+    const removed = removedCurses.get(target.host) ?? new Set<string>();
+    removedCurses.set(target.host, removed);
+    const removing = method === 'POST' && request.path === '/api/game/gm/curse/remove' ? GmCurseRemoveRequest.safeParse(body) : undefined;
+    if (removing?.success && 'status' in reply && reply.status === 200) removed.add(removing.data.id);
+    if (request.path === '/api/game/gm/console' && 'status' in reply && reply.status === 200) {
+      const view = reply.body as GmConsoleResponse;
+      const keep = (curses: GmCurseView[]) => curses.filter((c) => !removed.has(c.id));
+      reply = {
+        ...reply,
+        body: { ...view, characters: view.characters.map((c) => ({ ...c, curses: keep(c.curses) })), npcs: view.npcs?.map((n) => ({ ...n, curses: keep(n.curses) })).filter((n) => n.curses.length > 0) },
+      };
+    }
     // `pending` = loading on purpose: it never settles, not even on abort, so the page stays in its loading state.
     if ('pending' in reply) return new Promise<Response>(() => {});
     return new Promise<Response>((resolve, reject) => {
@@ -199,6 +213,7 @@ export function installMock(opts: Partial<Options> = {}): () => void {
     for (const server of servers.values()) server.stop();
     servers.clear();
     clocks.clear();
+    removedCurses.clear();
     globalThis.fetch = realFetch;
     globalThis.WebSocket = realWs;
   };

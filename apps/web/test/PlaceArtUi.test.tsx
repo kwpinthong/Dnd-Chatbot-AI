@@ -110,10 +110,10 @@ describe('C6/C7 the painted assets are wired through Vite, with no hard colour',
   it('C6 text on the stars, the panel frame and the primary button stays >= 4.5:1; buttons are >= 44px', () => {
     const token = (name: string) => new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`).exec(read('tokens.css'))![1]!;
     const on = (fg: string, bg: string) => contrast(token(fg), bg);
-    for (const fg of ['--text', '--text-soft', '--muted']) expect(on(fg, '#111d29'), `${fg} on the stars`).toBeGreaterThanOrEqual(4.5);
-    for (const fg of ['--text', '--text-soft', '--muted', '--accent', '--highlight']) expect(on(fg, '#15243a'), `${fg} in the panel frame`).toBeGreaterThanOrEqual(4.5);
-    expect(on('--on-accent', '#bb730c'), 'send on the darkest 1% of the button').toBeGreaterThanOrEqual(4.5);
-    expect(on('--on-accent', '#d99315')).toBeGreaterThanOrEqual(4.5);
+    for (const fg of ['--text', '--text-soft', '--muted']) expect(on(fg, '#0f1611'), `${fg} on the stars`).toBeGreaterThanOrEqual(4.5);
+    for (const fg of ['--text', '--text-soft', '--muted', '--accent', '--highlight']) expect(on(fg, '#161d18'), `${fg} in the panel frame`).toBeGreaterThanOrEqual(4.5);
+    expect(on('--on-accent', '#b17d34'), 'send on the darkest 1% of the button').toBeGreaterThanOrEqual(4.5);
+    expect(on('--on-accent', '#cd9f4d')).toBeGreaterThanOrEqual(4.5);
     expect(read('play/chat/chat.css')).toMatch(/\.play \.v3 button,[\s\S]*?min-height:\s*44px/);
   });
 

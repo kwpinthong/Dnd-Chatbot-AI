@@ -2,7 +2,11 @@
 import { PLAYER_TEXT_MAX } from '@isekai/protocol';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CharacterView } from '@isekai/protocol';
 import { installMock, MOCK_TOKEN, mockBaseUrl } from '../src/mock/install.ts';
+import { DESIGN_ENTRIES, DESIGN_ROOM, scenarioById } from '../src/mock/scenarios.ts';
+import { CharacterCard } from '../src/play/chat/CharacterCard.tsx';
+import type { InfoData } from '../src/play/chat/InfoPanel.tsx';
 import { PlayRoom } from '../src/PlayRoom.tsx';
 
 const noop = () => {};
@@ -24,9 +28,14 @@ function playRoom(scenario: string) {
 }
 
 describe('ISK-142', () => {
+  // ISK-250: the desktop page has no right column, so the card is drawn on its own with the character of the 'statuses' scenario
+  function statusCard() {
+    const character = (scenarioById('statuses').http!['GET /api/game/character'] as { body: { character: CharacterView } }).body.character;
+    render(<CharacterCard character={character} info={{ room: DESIGN_ROOM, entries: DESIGN_ENTRIES, secret: '' } as unknown as InfoData} />);
+  }
   // ISK-200 (P1): the card lists a status as a row: icon, name and the words, all shown at once (no tap, no focus)
   it('ISK-142_C1_status_chip_icon_name', async () => {
-    playRoom('statuses');
+    statusCard();
     const list = await screen.findByRole('list', { name: 'สถานะ' });
     const row = (await within(list).findByText('หวาดกลัว')).closest('li') as HTMLElement;
     expect(within(row).getByRole('img', { name: 'หวาดกลัว' })).toBeTruthy();
@@ -34,7 +43,7 @@ describe('ISK-142', () => {
   });
 
   it('ISK-142_C2_focus_shows_description', async () => {
-    playRoom('statuses');
+    statusCard();
     const list = await screen.findByRole('list', { name: 'สถานะ' });
     const row = (await within(list).findByText('หวาดกลัว')).closest('li') as HTMLElement;
     expect(within(row).getByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeTruthy();

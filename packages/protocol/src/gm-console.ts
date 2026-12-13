@@ -43,6 +43,10 @@ export const GmPendingEntry = z.strictObject({
   text: z.string(),
   /** The GM changed this text. */
   edited: z.boolean(),
+  /** ISK-237: already sent to its readers (`POST /turn/approve-entry`); the rest still waits. */
+  released: z.boolean(),
+  /** ISK-237: the reader's action of this turn that this narration answers; null = a feed, or the reader has no action. */
+  replyTo: z.strictObject({ memberId: z.string(), name: z.string(), text: z.string() }).nullable(),
 });
 export type GmPendingEntry = z.infer<typeof GmPendingEntry>;
 
@@ -126,6 +130,8 @@ export const GmConsoleResponse = z.strictObject({
   npcs: z.array(GmNpcView).optional(),
   /** GEN-198: the NPC lines go out at once, without waiting here (`PUT /settings`); missing = off. */
   autoApproveLines: z.boolean().optional(),
+  /** ISK-237: this calendar month (UTC) of the game's AI spend against AI_GAME_MONTHLY_USD, the admin's `UsageCeiling.percent` capped at 100. */
+  aiBudget: z.strictObject({ usedPct: z.number().int().min(0).max(100), month: z.string().regex(/^\d{4}-\d{2}$/) }),
 });
 export type GmConsoleResponse = z.infer<typeof GmConsoleResponse>;
 
@@ -155,6 +161,18 @@ export type GmTurnEditRequest = z.input<typeof GmTurnEditRequest>;
 /** 200 from POST /api/game/gm/turn/approve: the turn that was published. */
 export const GmApproveResponse = z.strictObject({ approved: GmTurnPoint });
 export type GmApproveResponse = z.infer<typeof GmApproveResponse>;
+
+/** POST /api/game/gm/turn/approve-entry (ISK-237): send one entry of the held turn now. */
+export const GmApproveEntryRequest = z.strictObject({ index: z.number({ error: 'ต้องเป็นตัวเลข' }).int('ต้องเป็นจำนวนเต็ม') });
+export type GmApproveEntryRequest = z.infer<typeof GmApproveEntryRequest>;
+
+/** 200 from POST /api/game/gm/turn/approve-entry: `approved` = the turn it closed (it was the last entry), else null. */
+export const GmApproveEntryResponse = z.strictObject({ index: z.number().int(), approved: GmTurnPoint.nullable() });
+export type GmApproveEntryResponse = z.infer<typeof GmApproveEntryResponse>;
+
+/** POST /api/game/gm/curse/remove (ISK-238): `id` = a GmCurseView id, `player|npc:<holderId>:<source>`. 200 = GmAdjustResponse. */
+export const GmCurseRemoveRequest = z.strictObject({ id: z.string().regex(/^(player|npc):[^:]+:.+$/, 'id ต้องเป็น player|npc:<id>:<source>') });
+export type GmCurseRemoveRequest = z.infer<typeof GmCurseRemoveRequest>;
 
 /** 200 from POST /api/game/gm/events: the new event as the timeline now has it. */
 export const GmInsertEventResponse = z.strictObject({ event: GmTimelineEvent });

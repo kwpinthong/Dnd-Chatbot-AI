@@ -140,8 +140,11 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'GET /api/game/gm/console': { method: 'GET', path: '/api/game/gm/console' },
     'POST /api/game/gm/turn/edit': { method: 'POST', path: '/api/game/gm/turn/edit', body: { reason: 'ทดสอบ', narrations: [{ index: 0, text: 'x' }] } },
     'POST /api/game/gm/turn/approve': { method: 'POST', path: '/api/game/gm/turn/approve' },
+    'POST /api/game/gm/turn/approve-entry': { method: 'POST', path: '/api/game/gm/turn/approve-entry', body: { index: 0 } },
     'POST /api/game/gm/adjust': { method: 'POST', path: '/api/game/gm/adjust', body: { field: 'karma', memberId: me.memberId, value: 100, reason: 'ทดสอบ' } },
     'POST /api/game/gm/events': { method: 'POST', path: '/api/game/gm/events', body: { day: 6, phase: 'EOSORIA', title: 'ไฟไหม้ตลาด', reason: 'ทดสอบ' } },
+    // ISK-238: remove a curse (Human GM only).
+    'POST /api/game/gm/curse/remove': { method: 'POST', path: '/api/game/gm/curse/remove', body: { id: `player:${me.memberId}:Venom of Despair` } },
     'GET /api/game/gm/log': { method: 'GET', path: '/api/game/gm/log' },
     // GEN-198: the per-game switch "อนุมัติบทพูดอัตโนมัติ".
     'PUT /api/game/gm/settings': { method: 'PUT', path: '/api/game/gm/settings', body: { autoApproveLines: true } },
@@ -272,7 +275,8 @@ describe('C6: no player-facing payload carries karma (GEN-050)', { timeout: 120_
     return leaks;
   }
 
-  async function scanAsPlayers(t: Table) {
+  /** `needles`: raw text that must not be in any player's answer either. */
+  async function scanAsPlayers(t: Table, needles: readonly string[] = []) {
     const leaks: string[] = [];
     for (const seat of [t.a, t.b, t.c]) {
       const seen = await t.call('GET', '/api/game/surroundings', { token: seat.token });
@@ -289,6 +293,7 @@ describe('C6: no player-facing payload carries karma (GEN-050)', { timeout: 120_
         // GEN-058 (Q-136): the GM console answers players with 403 only.
         if (request.path.startsWith('/api/game/gm/') && res.status !== 403) leaks.push(`${route} answered ${res.status} to ${seat.name}`);
         if (JSON.stringify(res.body ?? null).includes('"karma"')) leaks.push(`${route} raw "karma" as ${seat.name}`);
+        for (const needle of needles) if (JSON.stringify(res.body ?? null).includes(needle)) leaks.push(`${route} raw ${needle} as ${seat.name}`);
       }
     }
     return leaks;
@@ -316,6 +321,24 @@ describe('C6: no player-facing payload carries karma (GEN-050)', { timeout: 120_
     expect(forbiddenKeysIn(gm.body)).toEqual(expect.arrayContaining(['characters.0.karma', 'characters.0.playerBonds.0.relationship']));
 
     expect(await scanSocketsAsPlayers(t)).toEqual([]);
+  });
+
+  it('ISK-238_C5_no_curse_id_for_players', async () => {
+    server = await startTestServer(dataDir, { rng: new SeededRng(65) });
+    const t = await startedTable(server, true);
+    seedSecrets(t);
+    const gameId = (server.db.prepare('select game_id from member where id = ?').get(t.a.memberId) as { game_id: string }).game_id;
+    // Every player and the merchant carry a curse working on the current turn (index 0).
+    const insert = server.db.prepare("insert into game_status (game_id, holder_kind, holder_id, source, label, value, from_turn, until_turn, cast_by, updated_at) values (?, ?, ?, 'Venom of Despair', 'หวาดกลัว', -3, 0, 3, null, ?)");
+    for (const seat of [t.a, t.b, t.c]) insert.run(gameId, 'player', seat.memberId, CLOCK);
+    insert.run(gameId, 'npc', 'merchant', CLOCK);
+    const ids = [...[t.a, t.b, t.c].map((s) => `player:${s.memberId}:Venom of Despair`), 'npc:merchant:Venom of Despair'];
+    // The scanner is not blind: the GM console carries the ids and turns left; the player sees the label.
+    const gm = JSON.stringify((await t.call('GET', '/api/game/gm/console', { token: t.gm!.token })).body);
+    for (const needle of [...ids, '"turnsLeft"']) expect(gm).toContain(needle);
+    expect(JSON.stringify((await t.call('GET', '/api/game/character', { token: t.b.token })).body)).toContain('หวาดกลัว');
+
+    expect(await scanAsPlayers(t, [...ids, '"turnsLeft"'])).toEqual([]);
   });
 
   it('C6: the same holds in a game without a Human GM (A is the owner)', async () => {

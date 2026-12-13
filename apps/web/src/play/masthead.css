@@ -1,0 +1,335 @@
+/* ISK-249: the desktop masthead of the Play room, the values of docs/design/ui-v1/html/UI-P1.html (header.masthead) at >= 761.
+   Colours are tokens (tokens.css) or a mix of them; the board's own hex values are not copied. */
+
+.play .mast {
+  --mast-rule: color-mix(in srgb, var(--line) 70%, var(--bg));
+  --mast-gold-line: color-mix(in srgb, var(--ornament) 65%, var(--bg));
+  --mast-dial-line: color-mix(in srgb, var(--ornament) 80%, var(--bg));
+  position: relative;
+  z-index: 2;
+  flex: none;
+  border-bottom: var(--line-w) solid var(--mast-rule);
+  background: var(--panel-deep);
+  color: var(--text);
+  font: 14px/1.55 var(--font-body);
+  font-variant-numeric: normal;
+}
+
+.play .mast *,
+.play .mast *::before,
+.play .mast *::after {
+  box-sizing: border-box;
+}
+
+.play .mast svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.play .mast .mast-in {
+  width: calc(100% - 40px);
+  margin: auto;
+  min-height: 81px;
+  display: flex;
+  flex-wrap: wrap; /* below ~1250 the groups drop to a second line instead of being cut off */
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.play .mast .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.play .mast .crest {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  border: var(--line-w) solid var(--mast-gold-line);
+  transform: rotate(45deg);
+  scale: 0.78;
+}
+
+.play .mast .crest svg {
+  width: 30px;
+  height: 30px;
+  transform: rotate(-45deg);
+}
+
+.play .mast .brand h3 {
+  margin: 0;
+  font: 600 24px/1 var(--font-display);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.play .mast .brand small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.15em;
+}
+
+.play .mast .toolbar {
+  display: flex;
+  gap: 6px;
+  border-left: var(--line-w) solid var(--line);
+  padding-left: 12px;
+}
+
+/* 43 square like the board (the 44 minimum of .play .v3 button is for the phone) */
+.play .mast .icon-button {
+  width: 43px;
+  height: 43px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: var(--line-w) solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--text-soft);
+}
+
+.play .mast .icon-button:hover {
+  border-color: var(--ornament);
+  background: var(--line);
+}
+
+/* the info sheet the buttons open: the phone's sheet, kept to a readable width on a wide screen */
+.play .v3d-sheet {
+  width: min(760px, 100%);
+  margin-inline: auto;
+}
+
+.play .mast .party {
+  display: flex;
+  gap: 6px;
+  border-left: var(--line-w) solid var(--line);
+  padding-left: 14px;
+}
+
+.play .mast .pm {
+  display: grid;
+  grid-template-columns: 30px 56px;
+  grid-template-rows: auto auto;
+  column-gap: 7px;
+  align-items: center;
+  padding: 3px 6px;
+  border: var(--line-w) solid transparent;
+  border-radius: 7px;
+}
+
+.play .mast .pm.me {
+  border-color: var(--mast-gold-line);
+  background: var(--panel2);
+}
+
+.play .mast .pm img {
+  grid-row: 1 / 3;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: var(--line-w) solid var(--mast-dial-line);
+}
+
+.play .mast .pm strong {
+  display: flex;
+  justify-content: space-between;
+  min-width: 0;
+  font: 600 13px/1.2 var(--font-body);
+}
+
+.play .mast .pm-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play .mast .pm strong i {
+  font: 400 12px var(--font-body);
+  color: var(--muted);
+  font-style: normal;
+}
+
+.play .mast .pm.other {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  min-height: 44px;
+  border: var(--line-w) solid var(--line);
+  border-radius: 8px;
+}
+
+.play .mast .pm.other strong {
+  font-size: 14px;
+}
+
+/* offline: dimmed (the words "ออฟไลน์" are in the card for a screen reader) */
+.play .mast .pm.off {
+  opacity: 0.55;
+}
+
+.play .mast progress {
+  width: 100%;
+  height: 5px;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.play .mast progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+.play .mast progress::-webkit-progress-value {
+  background: var(--fill);
+  border-radius: 8px;
+}
+
+.play .mast progress::-moz-progress-bar {
+  background: var(--fill);
+}
+
+.play .mast progress.hp {
+  --fill: color-mix(in srgb, var(--danger) 80%, var(--bg));
+}
+
+.play .mast progress.st {
+  --fill: color-mix(in srgb, var(--success) 85%, var(--bg));
+}
+
+.play .mast .pm progress {
+  height: 4px;
+}
+
+.play .mast .player-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.play .mast .mast-meters {
+  width: 138px;
+  display: grid;
+  gap: 6px;
+}
+
+.play .mast .mast-meter {
+  display: grid;
+  grid-template-columns: 40px 1fr 35px;
+  align-items: center;
+  gap: 5px;
+  font: 12px/1.2 var(--font-body);
+}
+
+.play .mast .mast-meter strong {
+  font-weight: 500;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.play .mast .mast-meter span {
+  color: var(--muted);
+}
+
+.play .mast .status-wrap {
+  position: relative;
+  display: flex;
+}
+
+.play .mast .icon-button.mast-status {
+  color: var(--highlight);
+  background: var(--bubble-own);
+  border-color: color-mix(in srgb, var(--ornament) 45%, var(--bg));
+}
+
+.play .mast .mast-status img {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+}
+
+/* the small card under the status button: name and words, no timer */
+.play .mast .status-card {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 6;
+  width: 260px;
+  padding: 10px 12px;
+  border: var(--line-w) solid var(--ornament);
+  border-radius: 8px;
+  background: var(--panel2);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--bg) 80%, transparent);
+  white-space: normal;
+}
+
+.play .mast .status-card strong {
+  display: block;
+  font: 600 15px var(--font-display);
+}
+
+.play .mast .status-card p {
+  margin: 2px 0 0;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.play .mast .mast-clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: var(--line-w) solid transparent;
+  border-left: var(--line-w) solid var(--line);
+  border-radius: 6px;
+  padding: 3px 9px 3px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.play .mast .mast-dial {
+  width: 38px;
+  height: 38px;
+  border: var(--line-w) solid var(--mast-dial-line);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--panel2) 92%, var(--accent)), var(--panel2));
+}
+
+.play .mast .mast-dial svg {
+  width: 23px;
+  height: 23px;
+}
+
+.play .mast .mast-clock strong {
+  font: 600 15px var(--font-display);
+}
+
+.play .mast .mast-clock small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}

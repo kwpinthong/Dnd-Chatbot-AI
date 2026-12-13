@@ -1,0 +1,698 @@
+/* ISK-250: the stage of the desktop Play room, values of docs/design/ui-v1/html/UI-P1.html `main.stage`. Colours are tokens
+   (tokens.css) or a mix of them. Every rule starts with `main.stage` so the old play CSS (`.play .v3 button`, `.play .chat-box`)
+   does not win; the old right column's CSS (.v3-char, .info-panel) is still there for the phone's sheets. */
+
+/* the roll's "ทอย d20 = 15": no box of its own on the phone, a chip on the stage */
+.chat-roll__dice {
+  display: contents;
+}
+
+.v3--core {
+  display: flex;
+  flex-direction: column;
+}
+
+/* the dock under the stage is the height of the board's (125px): the box is one line + the row of tools */
+.v3--core > .v3-bar {
+  flex: none;
+  padding-bottom: 12px;
+}
+
+.play .v3--core .v3-bar form.chat-bar {
+  height: 113.2px;
+}
+
+.play .v3--core .v3-bar form.chat-bar .chat-input {
+  height: 42px;
+}
+
+.v3--core .v3-bar .chat-compose {
+  min-height: 49px;
+}
+
+main.stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+  background: color-mix(in srgb, var(--panel2) 50%, var(--line));
+  font: 14px/1.55 var(--font-body);
+  color: var(--text);
+}
+
+main.stage .stage-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 52%;
+  animation: place-art-in 0.45s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main.stage .stage-backdrop {
+    animation: none;
+  }
+}
+
+main.stage::before,
+main.stage::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+main.stage::before {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--stage-scrim) 63%, transparent), transparent 30%),
+    linear-gradient(90deg, color-mix(in srgb, var(--stage-scrim) 56%, transparent), transparent 54%);
+}
+
+main.stage::after {
+  top: auto;
+  height: 82%;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--stage-scrim) 72%, transparent) 52%, var(--bg));
+}
+
+main.stage .stage-grid {
+  width: calc(100% - 40px);
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  margin: 0;
+  padding: clamp(24px, 3.4dvh, 38px) clamp(24px, 3.2vw, 52px) 0;
+}
+
+main.stage .stage-content {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: clamp(22px, 3vw, 48px);
+  row-gap: 24px;
+}
+
+/* ---------- the place row ---------- */
+main.stage .stage-where {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: start;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+main.stage .stage-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 13px;
+}
+
+main.stage .scene-location {
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  text-shadow: 0 1px 5px var(--stage-scrim);
+}
+
+main.stage .scene-location small {
+  display: block;
+  color: var(--stage-place-sub);
+  font-size: 12px;
+}
+
+main.stage .scene-location h2 {
+  margin: 0;
+  color: var(--text);
+  font: 600 20px/1.25 var(--font-display);
+}
+
+main.stage .stage-tools {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+main.stage .stage-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+main.stage .stage-tool {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: var(--line-w) solid color-mix(in srgb, var(--ornament) 70%, var(--panel));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+main.stage .stage-tool:hover,
+main.stage .stage-npc-btn:hover {
+  border-color: var(--ornament);
+  background: color-mix(in srgb, var(--panel2) 90%, var(--text));
+}
+
+main.stage .stage-tool__count {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+main.stage .stage-here {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 6px 0 9px;
+  border: var(--line-w) solid color-mix(in srgb, var(--ornament) 70%, var(--panel));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+}
+
+main.stage .stage-here > .stage-icon {
+  width: 19px;
+  height: 19px;
+  color: var(--accent);
+}
+
+main.stage .stage-here__list {
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: 7px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+main.stage .stage-npc-btn {
+  flex: none;
+  width: auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 4px 9px;
+  border: var(--line-w) solid var(--line-input);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--text);
+  font: 600 12px/1.55 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+main.stage .stage-npc-btn[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--panel2) 92%, var(--text));
+  border-left-color: var(--accent);
+}
+
+main.stage button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- the story ---------- */
+main.stage .stage-log {
+  position: relative;
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  text-shadow: 0 1px 3px var(--stage-scrim);
+}
+
+main.stage .stage-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 10px;
+  border-bottom: var(--line-w) solid color-mix(in srgb, var(--stage-narr) 35%, transparent);
+}
+
+main.stage .stage-head__turn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 15px/1.6 var(--font-display);
+}
+
+main.stage .stage-head__turn .stage-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+main.stage .stage-head__sent {
+  padding: 3px 10px;
+  border: var(--line-w) solid var(--line-input);
+  border-radius: 999px;
+  color: var(--stage-narr);
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+main.stage .chat-feed {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+}
+
+main.stage .chat-scroll {
+  overflow-y: scroll;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ornament) var(--panel2);
+  padding: 0;
+}
+
+main.stage .chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-height: 100%;
+  margin: 0;
+  padding: 14px 5px 15px;
+  list-style: none;
+}
+
+main.stage .chat-list > :first-child {
+  margin-top: auto;
+}
+
+main.stage .chat-item {
+  flex: none;
+  max-width: min(91%, 520px);
+  overflow-wrap: anywhere;
+}
+
+main.stage .chat-item:has(.chat-row--left) {
+  align-self: flex-start;
+}
+
+main.stage .chat-item:has(.chat-row--own) {
+  align-self: flex-end;
+  text-align: right;
+}
+
+main.stage .chat-item:has(.chat-narration),
+main.stage .chat-item:has(.chat-news),
+main.stage .chat-item:has(.chat-clue) {
+  align-self: stretch;
+  max-width: min(100%, 560px);
+  text-align: left;
+}
+
+main.stage .chat-item:has(.chat-center),
+main.stage .chat-item:has(.chat-dayhead),
+main.stage .chat-item:has(.chat-divider),
+main.stage .chat-item--arrival {
+  align-self: center;
+  text-align: center;
+  color: var(--stage-narr);
+}
+
+main.stage .chat-row,
+main.stage .chat-col {
+  display: block;
+  max-width: none;
+  width: auto;
+  margin: 0;
+}
+
+/* the day line: gold, with a short rule at each end (no ornament picture) */
+main.stage .chat-dayhead > .chat-divider,
+main.stage .chat-divider__art {
+  display: none;
+}
+
+main.stage .chat-dayhead,
+main.stage .chat-divider {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px 8px;
+  padding: 4px 0;
+  color: var(--accent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+main.stage .chat-dayhead::before,
+main.stage .chat-dayhead::after,
+main.stage .chat-divider::before,
+main.stage .chat-divider::after {
+  content: '';
+  width: clamp(6px, 2vw, 27px);
+  height: 1px;
+  background: color-mix(in srgb, var(--ornament) 50%, transparent);
+}
+
+main.stage .chat-time {
+  margin: 0;
+  color: var(--accent);
+  font: inherit;
+}
+
+/* the narrator: a small gold word over the text */
+main.stage .chat-narration {
+  padding: 0;
+  color: var(--stage-narr);
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1.55;
+}
+
+main.stage .chat-tag--narrator {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+main.stage .chat-narration__text {
+  margin: 0;
+  color: var(--stage-narr);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* the boxes: NPC left, ours right; the name is inside, no face */
+main.stage .chat-bubble {
+  display: block;
+  padding: 8px 12px;
+  border: var(--line-w) solid var(--stage-npc-line);
+  border-radius: 10px 10px 10px 3px;
+  background: var(--stage-npc);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+  text-shadow: none;
+}
+
+main.stage .chat-bubble--npc {
+  color: var(--text);
+  background: var(--stage-npc);
+}
+
+main.stage .chat-bubble--own {
+  border-color: var(--stage-own-line);
+  border-radius: 10px 10px 3px 10px;
+  background: var(--stage-own);
+  color: var(--text);
+  text-align: right;
+}
+
+main.stage .chat-bubble--player {
+  color: var(--text);
+}
+
+main.stage .chat-who {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--stage-who);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+main.stage .chat-who--npc {
+  color: var(--stage-who);
+}
+
+main.stage .chat-bubble .chat-who--own {
+  color: var(--stage-who);
+}
+
+.play main.stage .chat-bubble .chat-box {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* the NPC's reaction: an italic line under its box */
+main.stage .chat-action {
+  margin: 4px 0 0;
+  padding: 1px 3px;
+  color: color-mix(in srgb, var(--stage-narr) 95%, var(--accent));
+  font-size: 0.92em;
+  font-style: italic;
+  text-align: left;
+}
+
+/* the roll card and the chips of what changed */
+main.stage .chat-center {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-shadow: none;
+}
+
+main.stage .chat-center--roll {
+  display: block;
+}
+
+main.stage .chat-roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px 7px;
+  padding: 6px 10px;
+  border: var(--line-w) solid color-mix(in srgb, var(--ornament) 75%, var(--panel));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 70%, var(--panel2));
+  color: var(--stage-narr);
+  font-size: 14px;
+  line-height: 1.55;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+main.stage .chat-roll__skill {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+main.stage .chat-roll__die,
+main.stage .chat-why {
+  display: none;
+}
+
+main.stage .chat-roll__dice,
+main.stage .chat-roll__out,
+main.stage .chat-status {
+  display: block;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bubble-own);
+  color: var(--highlight);
+  font-size: 0.87em;
+  font-weight: 650;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+main.stage .chat-roll__dice .chat-roll__label,
+main.stage .chat-roll__dice .chat-roll__face {
+  font: inherit;
+}
+
+main.stage .chat-roll__hard {
+  padding: 0;
+  color: var(--highlight);
+  font: 600 18px var(--font-display);
+}
+
+main.stage .chat-center > li {
+  display: flex;
+  justify-content: center;
+}
+
+main.stage .chat-roll__out {
+  background: color-mix(in srgb, var(--success) 25%, var(--panel));
+  color: var(--text);
+}
+
+main.stage .chat-roll[data-outcome='failure'] .chat-roll__out,
+main.stage .chat-roll[data-outcome='critical_failure'] .chat-roll__out {
+  background: color-mix(in srgb, var(--danger) 22%, var(--panel));
+}
+
+main.stage .chat-item:has(> .chat-center > li) {
+  padding: 6px;
+  border: var(--line-w) solid color-mix(in srgb, var(--ornament) 75%, var(--panel));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 70%, var(--panel2));
+}
+
+main.stage .chat-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: color-mix(in srgb, var(--danger) 22%, var(--panel));
+  color: var(--text);
+}
+
+main.stage .chat-status[data-kind='buff'] {
+  background: color-mix(in srgb, var(--success) 25%, var(--panel));
+}
+
+main.stage .chat-status img {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+main.stage .npc-chat--inline {
+  align-self: stretch;
+  max-width: none;
+  text-align: left;
+}
+
+/* ---------- the NPC on the right: the picture and the gold plate ---------- */
+main.stage .stage-npc {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  min-height: 0;
+  pointer-events: none;
+}
+
+main.stage .stage-sprite {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 10px 13px color-mix(in srgb, var(--stage-scrim) 40%, transparent));
+}
+
+main.stage .stage-plate {
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 380px);
+  padding: 9px 12px 9px 17px;
+  transform: translateX(-50%);
+  border: 3px double var(--stage-plate-border);
+  border-radius: 4px 6px 5px 4px;
+  color: var(--stage-plate-ink);
+  background:
+    radial-gradient(ellipse at 10% 88%, color-mix(in srgb, var(--stage-plate-border) 24%, transparent), transparent 38%),
+    radial-gradient(ellipse at 86% 9%, color-mix(in srgb, var(--stage-plate-border) 25%, transparent), transparent 41%),
+    repeating-linear-gradient(4deg, color-mix(in srgb, var(--stage-plate-shadow) 4%, transparent) 0 1px, transparent 1px 5px),
+    linear-gradient(95deg, var(--plate), var(--plate-hi) 18%, color-mix(in srgb, var(--plate-hi) 90%, var(--plate)) 74%, var(--plate));
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--stage-plate-border) 33%, transparent), 0 5px 18px color-mix(in srgb, var(--stage-scrim) 63%, transparent);
+  text-shadow: none;
+  pointer-events: auto;
+}
+
+main.stage .stage-plate__text {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+main.stage .stage-plate__text h3 {
+  margin: 0;
+  color: var(--stage-plate-ink);
+  font: 700 clamp(20px, 2.3vw, 29px) / 1.2 var(--font-display);
+}
+
+main.stage .stage-plate__text p {
+  margin: 0;
+  color: var(--stage-plate-sub);
+  font: 400 clamp(12px, 1.25vw, 15px) / 1.4 var(--font-body);
+}
+
+main.stage .stage-plate__end {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: var(--line-w) solid color-mix(in srgb, var(--stage-plate-border) 80%, var(--plate));
+  border-radius: 6px;
+  background: var(--plate);
+  color: var(--stage-plate-ink);
+  cursor: pointer;
+}
+
+main.stage .stage-plate__end:hover {
+  background: var(--plate-hi);
+}
+
+main.stage .stage-plate__end:focus-visible {
+  outline-color: var(--stage-plate-ink);
+}
+
+main.stage .stage-plate__end .stage-icon {
+  width: 15px;
+  height: 15px;
+}

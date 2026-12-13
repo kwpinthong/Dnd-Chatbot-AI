@@ -114,8 +114,8 @@ describe('ISK-135 tokens', () => {
       expect(readFileSync(f, 'utf8').match(/#[0-9a-fA-F]{3,8}\b/g), f).toBeNull();
     }
     const tokens = readFileSync(join(SRC, 'tokens.css'), 'utf8');
-    for (const t of ['--bg: #0F1A2B', '--panel: #16243A', '--highlight: #F0B44C', '--ornament: #C9A45C']) expect(tokens).toContain(t);
-    for (const t of ['--line-strong: #4A6280', '--accent-hover: #5BE0D3', '--placeholder: #8597AC']) expect(tokens).toContain(t);
+    for (const t of ['--bg: #101613', '--panel: #161E19', '--highlight: #EBCB95', '--ornament: #B8935C']) expect(tokens).toContain(t);
+    for (const t of ['--line-strong: #5C6A5A', '--accent-hover: #EBCB95', '--placeholder: #8F9787']) expect(tokens).toContain(t);
   });
 
   it('ISK-135_C6_bundle_check_still_flags_the_gallery', () => {

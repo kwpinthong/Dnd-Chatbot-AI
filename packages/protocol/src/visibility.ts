@@ -28,6 +28,9 @@ export const OtherCharacterView = z.strictObject({
 });
 export type OtherCharacterView = z.infer<typeof OtherCharacterView>;
 
+/** The number of an NPC's picture set (`npc-03`): never a name or the scenario id. Absent for an NPC without a picture. */
+export const NpcArt = z.string().regex(/^npc-\d{2}$/);
+
 /**
  * An NPC at the viewer's place: its alias until `nameRevealed` for this viewer, then its real name.
  * `ref` is an opaque handle per game (not the scenario id, which can give the role away); the player
@@ -37,6 +40,7 @@ export const NpcView = z.strictObject({
   ref: z.string(),
   name: z.string(),
   nameRevealed: z.boolean(),
+  art: NpcArt.optional(),
 });
 export type NpcView = z.infer<typeof NpcView>;
 
@@ -46,6 +50,8 @@ export type PlaceView = z.infer<typeof PlaceView>;
 
 /** A timed curse as the Human GM sees it (GEN-095): its source, d20 change and turns left (this turn included). */
 export const GmCurseView = z.strictObject({
+  /** ISK-238: `${holderKind}:${holderId}:${source}`, what POST /api/game/gm/curse/remove takes. */
+  id: z.string(),
   label: z.string(),
   source: z.string(),
   value: z.number().int(),

@@ -83,6 +83,14 @@ export function entryLook(entry: Pick<RoomEntry, 'kind' | 'npc' | 'actor' | 'clu
   }
 }
 
+/** ISK-250: today's morning news (a line each) and the clues we found, for the stage's two buttons and the place tab. */
+export function placeNotes(entries: readonly RoomEntry[], day: number): { news: string[]; clues: string[] } {
+  return {
+    news: entries.filter((e) => e.kind === 'news' && e.day === day).flatMap((e) => e.text.split('\n')),
+    clues: entries.filter((e) => entryLook(e) === 'clue').map((e) => e.text),
+  };
+}
+
 /**
  * ISK-012: what a typed or pasted text becomes in a box that holds `PLAYER_TEXT_MAX` (counted like the server).
  * Over it, the text is cut at a grapheme edge, so a Thai tone mark never stays without its consonant.

@@ -12,7 +12,7 @@ import {
   fallbackIcon,
   type IconRef,
 } from '@isekai/protocol';
-import { skillArt, statusArt } from '../ui/gen-art.ts';
+import { itemArt, skillArt, statusArt } from '../ui/gen-art.ts';
 
 /**
  * ISK-122: a data set as a table + a form. A set is only a list of fields (what the form shows) and columns (what the
@@ -140,7 +140,7 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     sub: alignmentSide,
     blank: { rank: 'F', alignment: 'Neutral', category: '', name: '', nameEn: '', buffType: '', effect: '', synergy: '', description: '', triggerType: 'Passive', dailyLimit: 0, matchVerbTags: [], matchTargetTags: [], effects: [], note: '' },
     fallback: byTrigger,
-    art: (row) => skillArt(nameOf(row)),
+    art: (row) => itemArt(nameOf(row)),
   },
   Status: {
     fields: [

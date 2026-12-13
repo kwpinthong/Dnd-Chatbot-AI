@@ -38,15 +38,15 @@ describe('ISK-202', () => {
     const head = await banner();
     expect(head.getByText('HP 28/40')).toBeTruthy();
     expect(head.getByText('ST 14/30')).toBeTruthy();
-    expect(head.getByText('วัน 3 · ค่ำ')).toBeTruthy();
+    expect(head.getByText('วัน 3 · ดึก')).toBeTruthy();
     // the phone frame is what rendered (☰ in the header), so "no meter" means something
     expect(head.getByRole('button', { name: 'เมนู' })).toBeTruthy();
     expect(head.getByRole('button', { name: 'รายละเอียดตัวละคร' })).toBeTruthy();
     expect(head.queryByRole('meter')).toBeNull();
     const row = await chipRow();
     expect(row.getByRole('button', { name: 'หวาดกลัว' })).toBeTruthy();
-    expect(row.getByRole('button', { name: 'อวยพร' })).toBeTruthy();
-    expect(row.getByText('ตา 2/2 · ส่งแล้ว 2/4')).toBeTruthy();
+    expect(row.queryByRole('button', { name: 'อวยพร' })).toBeNull();
+    expect(row.getByText('ตา 2/2 · ส่งแล้ว 3/4')).toBeTruthy();
     // the chips are under the header, not in it
     expect(head.queryByRole('button', { name: 'หวาดกลัว' })).toBeNull();
     expect(row.getByText(/^เปิดเผย/)).toBeTruthy();
@@ -100,7 +100,7 @@ describe('ISK-202', () => {
     expect(sheet.getAttribute('data-design')).toBe('status-sheet');
     expect(within(sheet).getByRole('heading', { name: 'หวาดกลัว' })).toBeTruthy();
     expect(within(sheet).getByText('คำสาป')).toBeTruthy();
-    expect(within(sheet).getByText('ใช้สกิลฝ่ายดีไม่ได้ และทอยทุกครั้งแย่ลง หายเองเมื่อถึงยามเช้า')).toBeTruthy();
+    expect(within(sheet).getByText('ใช้สกิลฝ่ายดีไม่ได้ และทอยทุกครั้งแย่ลง')).toBeTruthy();
     expect(within(sheet).queryByText(/^มาจาก:/)).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'ปิด' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'หวาดกลัว' })).toBeNull());

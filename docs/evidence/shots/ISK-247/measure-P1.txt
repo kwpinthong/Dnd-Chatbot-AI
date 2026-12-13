@@ -1,0 +1,5 @@
+UI-P1.html 1366 900 {'small': [['icon-button', 43, 43], ['icon-button', 43, 43], ['icon-button', 43, 43], ['icon-button', 43, 43], ['icon-button status', 43, 43], ['icon-button', 43, 43], ['rail-button', 100, 40], ['rail-button', 96, 40], ['npc-button', 54, 29], ['close-npc', 36, 36], ['quick main', 75, 31], ['quick main', 107, 31], ['quick', 73, 31], ['quick', 105, 31], ['quick', 64, 31], ['quick', 80, 31], ['INPUT', 1253, 42], ['primary send', 66, 42]], 'tiny': {}, 'hdr': 82, 'dock': 125, 'hscroll': False, 'h': ['H1:Isekai Chron', 'H2:โบสถ์แห่งรุ่', 'H2:ตา 2/2', 'H3:เลดี้เซเรน่า']}
+SUMMARY button min height: 29px (19 visible buttons; <44px: 18)
+SUMMARY smallest visible font: 12px (<12px: 0 kinds: none)
+SUMMARY horizontal scroll: no
+SUMMARY masthead height: 82px  dock height: 125px

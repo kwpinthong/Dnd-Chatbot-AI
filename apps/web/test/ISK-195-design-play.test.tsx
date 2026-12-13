@@ -1,5 +1,5 @@
 // ISK-195: the 'design-play' mock scenario carries the content of the design boards UI-P1 / UI-M1 / UI-P2 / UI-M2.
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installMock, MOCK_TOKEN, mockBaseUrl } from '../src/mock/install.ts';
 import { scenarioById } from '../src/mock/scenarios.ts';
@@ -29,10 +29,11 @@ describe('ISK-195', () => {
     for (const name of ['ไค', 'มิน', 'ต้น', 'เมย์']) expect((await screen.findAllByText(name)).length).toBeGreaterThan(0);
     expect((await screen.findAllByText('28/40')).length).toBeGreaterThan(0);
     expect((await screen.findAllByText('14/30')).length).toBeGreaterThan(0);
-    expect((await screen.findAllByText('หวาดกลัว')).length).toBeGreaterThan(0);
-    // the six skills, in this order
-    const grid = await screen.findByRole('group', { name: 'สกิล' });
-    expect(within(grid).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(SKILLS);
+    expect((await screen.findAllByText(/หวาดกลัว/)).length).toBeGreaterThan(0);
+    // the six skills, in this order (ISK-250: the right column is gone, they are in the dialog of the masthead's button)
+    fireEvent.click(await screen.findByRole('button', { name: 'สกิล' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getAllByRole('button').filter((b) => SKILLS.includes(b.getAttribute('aria-label') ?? '')).map((b) => b.getAttribute('aria-label'))).toEqual(SKILLS);
     expect(npc.compareDocumentPosition(mine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -40,11 +41,11 @@ describe('ISK-195', () => {
     const { room } = scenarioById('design-play');
     const s = room.state;
     expect(scenarioById('design-play').id).toBe('design-play');
-    expect([s.day, s.phase, s.turn]).toEqual([3, 'HESPERION', 2]);
-    expect(s.weather).toEqual({ weather: 'Clear Night', disaster: false });
+    expect([s.day, s.phase, s.turn]).toEqual([3, 'NOCTHERION', 2]);
+    expect(s.weather).toEqual({ weather: 'Rain', disaster: false });
     expect(s.members.map((m) => m.name)).toEqual(['ไค', 'มิน', 'ต้น', 'เมย์']);
     expect(s.members.every((m) => m.online)).toBe(true);
-    expect(s.submittedCount).toBe(2);
+    expect(s.submittedCount).toBe(3);
     expect(s.you.drowsy).toBe(false);
     expect(room.entries.length).toBeGreaterThan(0);
     expect(room.entries.every((e) => !('myVote' in e))).toBe(true);

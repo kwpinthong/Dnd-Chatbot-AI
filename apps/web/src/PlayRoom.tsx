@@ -1,5 +1,5 @@
 import { PHASE_LABEL, actionTextProblem, type Member, type RoomEntry, type RoomState } from '@isekai/protocol';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GameClosure } from './GameClosed.tsx';
 import { GameSummaryPage } from './GameHistory.tsx';
 import { GmConsole } from './GmConsole.tsx';
@@ -8,12 +8,15 @@ import { ActionBar, ActionChips, EMPTY_DRAFT, type ActionDraft } from './play/ch
 import { ChatFeed } from './play/chat/ChatFeed.tsx';
 import { DesktopLayout } from './play/chat/DesktopLayout.tsx';
 import { HitPin } from './play/chat/HitPin.tsx';
-import { CharacterCard } from './play/chat/CharacterCard.tsx';
+import { placeNotes } from './play/chat/chat-model.ts';
 import { CompactHudBar, CompactStatusRow, HudBar } from './play/chat/Hud.tsx';
-import { SkillGrid } from './play/chat/SkillGrid.tsx';
 import { PartyColumn } from './play/chat/PartyColumn.tsx';
-import { InfoPanel, InfoTabBody, type InfoData } from './play/chat/InfoPanel.tsx';
+import { InfoTabBody, InfoTabs, type InfoData } from './play/chat/InfoPanel.tsx';
+import { Stage, type StageNotes } from './play/chat/Stage.tsx';
 import { MobileLayout } from './play/chat/MobileLayout.tsx';
+import { SkillDialog } from './play/chat/SkillDialog.tsx';
+import { useInfoSheet } from './play/chat/useInfoSheet.ts';
+import { SceneStage } from './play/chat/SceneStage.tsx';
 import { TurnBar } from './play/chat/TurnBar.tsx';
 import { NpcChatBox, httpNpcChatApi } from './play/chat/NpcChat.tsx';
 import { useCompact } from './play/chat/useCompact.ts';
@@ -23,7 +26,7 @@ import { hitAcknowledged, rememberHitAcknowledged } from './play/hit-ack.ts';
 import { changeCompanion, usePlayData } from './play/play-api.ts';
 import { MapPanel } from './play/map/MapPanel.tsx';
 import { PrivateColumn } from './play/PrivateColumn.tsx';
-import { RoomMenu } from './play/TopBar.tsx';
+import { RoomMenu, TopBar } from './play/TopBar.tsx';
 import { getGame } from './game-api.ts';
 import { connectRoom, type RoomConnection, type RoomConnectionStatus } from './room-api.ts';
 import { secretQuota } from './screen-models.ts';
@@ -32,6 +35,7 @@ import { Button, Skeleton, playText } from './ui/index.ts';
 import './play/play.css';
 import './play/chat/chat.css';
 import './play/chat/art.css';
+import './play/chat/stage.css';
 
 const t = playText;
 
@@ -54,7 +58,10 @@ export function PlayRoom({
   onClosed,
   onEnterRound,
   startWithMap = false,
+  mock,
 }: {
+  /** ISK-248: the gallery's start state of a mock scenario (who we talk to, the text in the box); the app never sets it. */
+  mock?: { talkingTo?: string | undefined; draft?: string | undefined; /** ISK-250: short names, lines and counts the server does not send yet. */ scene?: StageNotes | undefined };
   /** ISK-156: open with the map showing (the dev gallery's map screens). */
   startWithMap?: boolean;
   apiBaseUrl: string;
@@ -74,7 +81,7 @@ export function PlayRoom({
   const [room, setRoom] = useState<RoomState>();
   const [entries, setEntries] = useState<RoomEntry[]>([]);
   const [fatal, setFatal] = useState<string>();
-  const [draft, setDraft] = useState<ActionDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<ActionDraft>({ ...EMPTY_DRAFT, text: mock?.draft ?? '' });
   const [problem, setProblem] = useState<string>();
   const [waitingReply, setWaitingReply] = useState(false);
   const [whisperText, setWhisperText] = useState('');
@@ -89,13 +96,38 @@ export function PlayRoom({
   const [menuOpen, setMenuOpen] = useState(false);
   /** ISK-178: the phone's [☰], where the menu sheet gives the focus back. */
   const menuBtn = useRef<HTMLButtonElement>(null);
+  /** ISK-249: the desktop masthead's buttons: the info sheet, the skill dialog, and the button the focus goes back to. */
+  const sheet = useInfoSheet();
+  const [skillsOpen, setSkillsOpen] = useState(false);
+  const mastFrom = useRef<HTMLElement | null>(null);
+  const { tab: sheetTab, close: sheetClose } = sheet;
+  const closeSheet = () => {
+    sheetClose();
+    mastFrom.current?.focus();
+  };
+  useEffect(() => {
+    if (!sheetTab) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      sheetClose();
+      mastFrom.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [sheetTab, sheetClose]);
   const [historyOpen, setHistoryOpen] = useState(false);
   /** ISK-011: the report box, opened from the menu; mounted here so a draft outlives the menu and the layout. */
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [companionTick, setCompanionTick] = useState(0);
   const [companionProblem, setCompanionProblem] = useState<string>();
   /** GEN-149: the NPC whose chat box is open. */
-  const [chatWith, setChatWith] = useState<{ ref: string; name: string } | null>(null);
+  const [chatWith, setChatWith] = useState<{ ref: string; name: string } | null>(mock?.talkingTo ? { ref: mock.talkingTo, name: '' } : null);
+  /** ISK-250: on the desktop stage, whether the talk's answers and its text box are in the feed (the mock starts talking without them). */
+  const [talkOpen, setTalkOpen] = useState(false);
+  const talk = (npc: { ref: string; name: string } | null) => {
+    setChatWith(npc);
+    setTalkOpen(npc !== null);
+  };
   const chatApi = useMemo(() => httpNpcChatApi(apiBaseUrl, token), [apiBaseUrl, token]);
   const compact = useCompact();
   const votes = useEntryVotes(apiBaseUrl, token);
@@ -258,6 +290,11 @@ export function PlayRoom({
             setMenuOpen(false);
             setHistoryOpen(true);
           }}
+          onSelf={() => {
+            setMenuOpen(false);
+            mastFrom.current = root.current?.querySelector<HTMLElement>('[data-menu-trigger]') ?? null;
+            sheet.show('self');
+          }}
         />
       )}
       <p role="status" aria-label={t.connectionLabel} data-connection={connection} className={online ? 'sr-only' : 'play-conn'}>
@@ -298,10 +335,11 @@ export function PlayRoom({
       )}
 
       {room && you && isPlayer && (() => {
-        const feed = (
+        const chatFeed = (extra: { core: boolean; tail?: ReactNode }) => (
+          <ChatFeed entries={entries} day={room.day} placeId={you.place?.id ?? null} placeName={you.place?.name} astral={Boolean(you.astral)} acknowledged={acked} ownAction={you.action} self={data.character ?? undefined} voting={voting} live={live.current} {...extra} />
+        );
+        const sheets = (
           <>
-            <HitPin pinned={pinned} onAcknowledge={acknowledge} />
-            <ChatFeed entries={entries} day={room.day} placeId={you.place?.id ?? null} placeName={you.place?.name} astral={Boolean(you.astral)} acknowledged={acked} ownAction={you.action} self={data.character ?? undefined} voting={voting} live={live.current} />
             {travelOpen && (
               <TravelSheet
                 apiBaseUrl={apiBaseUrl}
@@ -325,7 +363,7 @@ export function PlayRoom({
                 onTalk={() => {
                   setMapOpen(false);
                   const npc = data.npcs[0];
-                  if (data.npcs.length === 1 && npc) setChatWith({ ref: npc.ref, name: npc.name ?? '' });
+                  if (data.npcs.length === 1 && npc) talk({ ref: npc.ref, name: npc.name ?? '' });
                 }}
                 onClose={() => {
                   setMapOpen(false);
@@ -333,8 +371,18 @@ export function PlayRoom({
                 }}
               />
             )}
-            {/* C5: the NPC left (a new turn or a move reloads who is here): the box closes with it. */}
-            {chatWith && data.npcs.some((n) => n.ref === chatWith.ref) && <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => setChatWith(null)} />}
+          </>
+        );
+        // C5: the NPC left (a new turn or a move reloads who is here): the talk closes with it.
+        const talkNpc = chatWith && data.npcs.find((n) => n.ref === chatWith.ref);
+        const notes = placeNotes(entries, room.day);
+        const feed = (
+          <>
+            {you.place && !you.astral && <SceneStage place={you.place} phase={room.phase} npcs={data.npcs} companions={data.companions} entries={entries} talkingTo={chatWith?.ref} />}
+            <HitPin pinned={pinned} onAcknowledge={acknowledge} />
+            {chatFeed({ core: false })}
+            {sheets}
+            {chatWith && talkNpc && <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => talk(null)} />}
           </>
         );
         const info: InfoData = {
@@ -351,7 +399,7 @@ export function PlayRoom({
           whisper: { text: whisperText, setText: setWhisperText },
           whisperProblem,
           onWhisper: sendWhisper,
-          onChat: you.astral ? null : setChatWith,
+          onChat: you.astral ? null : talk,
         };
         const actions = you.astral ? (
           <OmenBox
@@ -399,22 +447,76 @@ export function PlayRoom({
               />
             ) : (
               <DesktopLayout
-                hud={<HudBar room={room} gameName={gameName} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
+                hud={
+                  <TopBar
+                    room={room}
+                    character={data.character}
+                    gameName={gameName}
+                    menuOpen={menuOpen}
+                    onMenu={() => setMenuOpen((v) => !v)}
+                    onPick={(kind, from) => {
+                      mastFrom.current = from;
+                      if (kind === 'skills') setSkillsOpen(true);
+                      else if (kind === 'map') info.onMap?.();
+                      else sheet.show(kind);
+                    }}
+                  />
+                }
                 notices={notices}
-                party={<PartyColumn room={room} character={data.character} selfAvatarId={data.character?.avatarId} />}
-                turn={<TurnBar room={room} selfAvatarId={data.character?.avatarId} />}
-                feed={feed}
-                side={
-                  <>
-                    <CharacterCard character={data.character} info={info} />
-                    <SkillGrid inventory={data.inventory} onUse={info.onUse} />
-                    <InfoPanel {...info} />
-                  </>
+                stage={
+                  <Stage
+                    place={you.astral ? null : (you.place ?? null)}
+                    phase={room.phase}
+                    npcs={data.npcs}
+                    companions={data.companions}
+                    entries={entries}
+                    talkingTo={chatWith?.ref}
+                    notes={mock?.scene}
+                    counts={{ news: notes.news.length, clues: notes.clues.length }}
+                    onNews={() => sheet.show('place')}
+                    onClues={() => sheet.show('place')}
+                    onTalk={talk}
+                    story={
+                      <>
+                        <TurnBar room={room} />
+                        <HitPin pinned={pinned} onAcknowledge={acknowledge} />
+                        {chatFeed({
+                          core: true,
+                          tail: talkOpen && talkNpc && chatWith ? <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => talk(null)} inline={{ self: data.character ?? undefined }} /> : undefined,
+                        })}
+                      </>
+                    }
+                    overlay={sheets}
+                    lock={you.astral && !sheet.tab ? you.lock?.message : undefined} // the info sheet's place tab says it too: once
+                  />
                 }
                 actions={actions}
               />
             )}
           </div>
+          {!compact && (
+            <>
+              <SkillDialog open={skillsOpen} onClose={() => setSkillsOpen(false)} returnTo={mastFrom} skills={data.inventory?.skills ?? []} onUse={info.onUse} />
+              {/* ISK-249: what the right panel holds opens as the phone's sheet, from the masthead's buttons */}
+              {sheet.tab && (
+                <div className="v3m-sheet v3d-sheet" role="dialog" aria-modal="true" aria-label={t.chat.panel.label}>
+                  <div className="v3m-sheet__head">
+                    <button type="button" className="v3m-sheet__close" onClick={closeSheet}>
+                      {t.chat.bar.close}
+                    </button>
+                  </div>
+                  <InfoTabs tab={sheet.tab} onPick={sheet.show}>
+                    <InfoTabBody
+                      tab={sheet.tab}
+                      {...info}
+                      onTravel={info.onTravel && (() => { sheet.close(); info.onTravel?.(); })}
+                      onChat={info.onChat ? (npc) => { sheet.close(); info.onChat?.(npc); } : null}
+                    />
+                  </InfoTabs>
+                </div>
+              )}
+            </>
+          )}
           {history}
         </>
         );

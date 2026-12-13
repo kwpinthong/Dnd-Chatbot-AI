@@ -31,32 +31,31 @@ describe('ISK-174', () => {
   it('ISK-174_C1_thin_bar_game_name_and_pill', async () => {
     playRoom('normal');
     const el = await banner();
-    await pill(el, 'วันที่ 3 · ยามบ่าย · ตา 1/2');
+    await pill(el, 'วันที่ 3 · ตา 1/2');
     const bar = within(el);
-    expect(await bar.findByText(GAME_NAME)).toBeTruthy();
+    expect(await bar.findByText(`ห้อง · ${GAME_NAME}`)).toBeTruthy();
     expect(bar.getByRole('button', { name: 'เมนู' })).toBeTruthy();
-    // ISK-196: the weather icon of the date chip is the only picture
-    expect(bar.getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['ฝนตก']);
-    expect(bar.queryAllByRole('meter')).toHaveLength(0);
-    expect(bar.queryByText('HP')).toBeNull();
-    expect(bar.queryByText(/แรง|เหรียญ/)).toBeNull();
-    // the character did load (the values live in the right column now), so the empty bar is not an empty page
-    // (ISK-197: the party column has our HP too, so ask the character column)
-    expect(await within(await screen.findByRole('region', { name: 'ตัวละคร' })).findByText('HP')).toBeTruthy();
+    // ISK-249: the masthead holds our HP and Stamina, but not the coins
+    expect(await bar.findByText('Stamina')).toBeTruthy();
+    expect(bar.queryByText(/เหรียญ/)).toBeNull();
+    expect(await bar.findByText('HP')).toBeTruthy(); // ISK-250: no character column any more, the bar has the gauges
   });
 
   it('ISK-174_C2_three_regions_story_holds_feed_and_form', async () => {
     playRoom('normal');
-    const party = await screen.findByRole('region', { name: 'ปาร์ตี้' });
+    // ISK-249: the party is in the masthead (a group), so two regions are left
+    const party = await screen.findByRole('group', { name: 'ปาร์ตี้' });
     const story = await screen.findByRole('region', { name: 'เนื้อเรื่อง' });
-    const character = await screen.findByRole('region', { name: 'ตัวละคร' });
-    expect(screen.getAllByRole('region', { name: /^(ปาร์ตี้|เนื้อเรื่อง|ตัวละคร)$/ })).toHaveLength(3);
+    // ISK-250: the stage holds the story; the form is the dock under it; the character column is gone
+    expect(screen.getAllByRole('region', { name: /^(ปาร์ตี้|เนื้อเรื่อง|ตัวละคร)$/ })).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: 'ตัวละคร' })).toBeNull();
     expect(within(story).getByRole('region', { name: 'เหตุการณ์ที่นี่' })).toBeTruthy();
-    expect(within(story).getByRole('form', { name: 'ส่ง action' })).toBeTruthy();
+    const form = screen.getByRole('form', { name: 'ส่ง action' });
+    expect(within(story).queryByRole('form', { name: 'ส่ง action' })).toBeNull();
+    expect(story.closest('main')!.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(party).queryByRole('form', { name: 'ส่ง action' })).toBeNull();
-    expect(within(character).queryByRole('form', { name: 'ส่ง action' })).toBeNull();
-    expect(within(party).getAllByRole('listitem').length).toBeGreaterThan(0);
-    expect(within(character).getByRole('tablist')).toBeTruthy();
+    expect(party.querySelectorAll('[data-design=party-card]').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
 
   it('ISK-174_C3_menu_has_history_and_escape_returns_focus', async () => {
@@ -88,9 +87,10 @@ describe('ISK-174', () => {
     uninstall = installMock({ timeScale: 0.5, latencyMs: 0 });
     playRoom('period-change');
     const bar = await banner();
-    await pill(bar, 'วันที่ 3 · ยามบ่าย · ตา 1/2');
-    await pill(bar, 'วันที่ 3 · ยามค่ำ · ตา 1/2', 5000);
-    expect(within(bar).queryByText('วันที่ 3 · ยามบ่าย · ตา 1/2')).toBeNull();
+    const line2 = (word: string) => new RegExp(`^ยาม${word} · `);
+    await waitFor(() => expect(within(bar).getByText(line2('บ่าย'))).toBeTruthy());
+    await waitFor(() => expect(within(bar).getByText(line2('ค่ำ'))).toBeTruthy(), { timeout: 5000 });
+    expect(within(bar).queryByText(line2('บ่าย'))).toBeNull();
   });
 
   it('ISK-174_C5_gm_keeps_console_alert_and_menu_history', async () => {
