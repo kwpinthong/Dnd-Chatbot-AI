@@ -1,8 +1,8 @@
-import type { JoinStyleFields, PlayerStyleView } from '@isekai/protocol';
+import { styleTagLabel, type JoinStyleFields, type PlayerStyleView } from '@isekai/protocol';
 import { and, eq, sql } from 'drizzle-orm';
 import { createHmac, randomBytes } from 'node:crypto';
 import type { DbOrTx } from '../db/client.ts';
-import { appMeta, characterPresence, game, learningEntry, memberStyle, playerStylePref } from '../db/schema.ts';
+import { appMeta, characterPresence, game, learningEntry, memberStyle, playerStyleItemPref, playerStylePref } from '../db/schema.ts';
 import { activeMembers } from '../game/service.ts';
 import { playerToken } from '../gm/context.ts';
 import { gameEnded, rulingsOf } from '../rating/store.ts';
@@ -18,6 +18,7 @@ import { actionTags } from './tags.ts';
 
 const SECRET_KEY = 'learning_key_secret';
 const TOP_VERBS = 3;
+const MAX_ITEMS = 10;
 
 function secretOf(db: DbOrTx): string {
   const fromEnv = process.env.LEARNING_KEY_SECRET?.trim();
@@ -103,26 +104,47 @@ function topVerbs(counts: Record<string, number>): PlayerStyleView['verbs'] {
     .map(([verb, count]) => ({ verb, count }));
 }
 
-/** The profile over every ended game of the code; null = nothing stored. */
+/**
+ * The profile over every ended game of the code; null = nothing stored. ISK-235: a deleted verb is left out everywhere;
+ * a switched-off one stays in `items` but not in `verbs` / `summary` (the line the AI gets).
+ */
 export function profileOf(db: DbOrTx, key: string): PlayerStyleView | null {
   const rows = db.select().from(learningEntry).where(and(byKey(key), eq(learningEntry.status, 'active'))).all();
   if (rows.length === 0) return null;
+  const prefs = new Map(db.select().from(playerStyleItemPref).where(eq(playerStyleItemPref.playerKey, key)).all().map((p) => [p.verb, p]));
   const counts: Record<string, number> = {};
+  const games = new Map<string, Set<string>>();
   let actions = 0;
   let secret = 0;
   for (const r of rows) {
     const d = JSON.parse(r.detail) as StyleDetail;
-    for (const [v, n] of Object.entries(d.verbCounts)) counts[v] = (counts[v] ?? 0) + n;
+    for (const [v, n] of Object.entries(d.verbCounts)) {
+      const pref = prefs.get(v);
+      if (pref?.deletedAt != null) continue;
+      games.set(v, (games.get(v) ?? new Set()).add(r.sourceGameId));
+      if (pref?.enabled !== false) counts[v] = (counts[v] ?? 0) + n;
+    }
     actions += d.actions;
     secret += d.secret;
   }
   const verbs = topVerbs(counts);
-  return { verbs, summary: toneLine(verbs.map((v) => v.verb), actions === 0 ? 0 : secret / actions, actions, rows.length) };
+  const items = [...games]
+    .sort((a, b) => b[1].size - a[1].size || (a[0] < b[0] ? -1 : 1))
+    .slice(0, MAX_ITEMS)
+    .map(([verb, g]) => ({ verb, label: styleTagLabel(verb), games: g.size, enabled: prefs.get(verb)?.enabled ?? true }));
+  return { verbs, summary: toneLine(verbs.map((v) => v.verb), actions === 0 ? 0 : secret / actions, actions, rows.length), items };
 }
 
-/** The player deletes their own profile (hard delete: no undo). */
+/** ISK-235: switch one item on/off (`enabled`) or delete it for good (`enabled` undefined); the caller checked it is in `items`. */
+export function setStyleItem(db: DbOrTx, key: string, verb: string, enabled: boolean | undefined, now: number): void {
+  const set = enabled === undefined ? { enabled: false, deletedAt: now, updatedAt: now } : { enabled, updatedAt: now };
+  db.insert(playerStyleItemPref).values({ playerKey: key, verb, ...set }).onConflictDoUpdate({ target: [playerStyleItemPref.playerKey, playerStyleItemPref.verb], set }).run();
+}
+
+/** The player deletes their own profile and its item settings (hard delete: no undo). */
 export function deleteStyle(db: DbOrTx, key: string): void {
   db.delete(learningEntry).where(byKey(key)).run();
+  db.delete(playerStyleItemPref).where(eq(playerStyleItemPref.playerKey, key)).run();
 }
 
 /**

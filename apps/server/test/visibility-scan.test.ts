@@ -109,6 +109,8 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'POST /api/style': { method: 'POST', path: '/api/style', body: { playerCode: 'pc-scan' } },
     'PUT /api/style/opt-out': { method: 'PUT', path: '/api/style/opt-out', body: { playerCode: 'pc-scan', optOut: true } },
     'POST /api/style/delete': { method: 'POST', path: '/api/style/delete', body: { playerCode: 'pc-scan' } },
+    'PUT /api/style/item': { method: 'PUT', path: '/api/style/item', body: { playerCode: 'pc-scan', verb: 'observe', enabled: false } },
+    'POST /api/style/item/delete': { method: 'POST', path: '/api/style/item/delete', body: { playerCode: 'pc-scan', verb: 'observe' } },
     // GEN-083: the create form's source games by player code (unknown here: 403).
     'POST /api/memory/sources': { method: 'POST', path: '/api/memory/sources', body: { playerCode: 'pc-scan' } },
     // ISK-161: the create form's default scenario needs the create code; a player's session alone is 400.

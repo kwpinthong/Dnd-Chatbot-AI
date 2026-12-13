@@ -216,5 +216,7 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('entry_not_found'), message: z.string() }),
   /** 404 (ISK-238): no curse with this id works now (none, or removed already). */
   z.object({ code: z.literal('curse_not_found'), message: z.string() }),
+  /** 404 (ISK-235): no such style item for this player code (unknown code, no profile, or verb not in its items). */
+  z.object({ code: z.literal('style_item_not_found'), message: z.string() }),
 ]);
 export type ApiError = z.infer<typeof ApiError>;

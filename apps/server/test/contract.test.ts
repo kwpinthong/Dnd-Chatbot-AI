@@ -397,6 +397,13 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await hit(call, 'POST /api/style', { body: { playerCode: 'pc-contract' } });
     await hit(call, 'POST /api/style', { body: { playerCode: 'pc-unknown' } });
     await hit(call, 'PUT /api/style/opt-out', { body: { playerCode: 'pc-contract', optOut: true } });
+    // ISK-235: a stored style with 'observe': switch it off, delete it, then it is not there (404).
+    server!.db
+      .prepare("insert into learning_entry (type, source_game_id, source_game_name, source_ref, content, detail, created_at) values ('style', ?, 'x', 'member-contract', 'x', ?, 0)")
+      .run(tableGame, JSON.stringify({ playerKey: playerKeyOf(server!.orm, 'pc-contract'), verbCounts: { observe: 1 }, actions: 1, secret: 0 }));
+    await hit(call, 'PUT /api/style/item', { body: { playerCode: 'pc-contract', verb: 'observe', enabled: false } });
+    await hit(call, 'POST /api/style/item/delete', { body: { playerCode: 'pc-contract', verb: 'observe' } });
+    await hit(call, 'PUT /api/style/item', { body: { playerCode: 'pc-contract', verb: 'observe', enabled: true } });
     await hit(call, 'POST /api/style/delete', { body: { playerCode: 'pc-contract' } });
     // GEN-083: the ended games of that code (none ended here: an empty list); unknown = 403.
     await hit(call, 'POST /api/memory/sources', { body: { playerCode: 'pc-contract' } });

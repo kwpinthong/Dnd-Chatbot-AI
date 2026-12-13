@@ -82,6 +82,16 @@ export const WHISPER_ENTRY = ENTRIES.find((e) => e.kind === 'whisper')!;
 const LOBBY_GAME = GameView.parse(F.GameView[0]);
 const STARTED_GAME = GameView.parse(F.GameView[1]);
 const ME = BASE_ROOM.you.memberId;
+// ISK-235: a style with per-item lines ("จาก n เกม", on/off).
+const MY_STYLE = {
+  verbs: [{ verb: 'OBSERVE', count: 14 }, { verb: 'PERSUADE', count: 6 }, { verb: 'SNEAK', count: 4 }],
+  summary: 'ชอบสังเกตก่อนลงมือ',
+  items: [
+    { verb: 'observe', label: 'ชอบสังเกต', games: 3, enabled: true },
+    { verb: 'persuade', label: 'ชอบโน้มน้าว', games: 2, enabled: true },
+    { verb: 'stealth', label: 'ชอบซ่อนตัว', games: 1, enabled: false },
+  ],
+};
 
 const waitingRoom: RoomState = {
   ...BASE_ROOM,
@@ -479,7 +489,7 @@ export const SCENARIOS: readonly MockScenario[] = [
     note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: เห็นคำที่ใช้บ่อย + โทน',
     session: 'player',
     screens: ['my-style'],
-    http: { 'POST /api/style': ok({ style: { verbs: [{ verb: 'OBSERVE', count: 14 }, { verb: 'PERSUADE', count: 6 }, { verb: 'SNEAK', count: 4 }], summary: 'ชอบสังเกตก่อนลงมือ' }, optOut: false }) },
+    http: { 'POST /api/style': ok({ style: MY_STYLE, optOut: false }), 'PUT /api/style/item': ok({ style: MY_STYLE, optOut: false }), 'POST /api/style/item/delete': ok({ style: MY_STYLE, optOut: false }) },
     room: room(BASE_ROOM),
   },
   { id: 'my-style-empty', title: 'สไตล์ของฉัน ยังไม่มี', note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: ขึ้นสถานะว่าง', session: 'player', screens: ['my-style'], http: { 'POST /api/style': ok({ style: null, optOut: false }) }, room: room(BASE_ROOM) },

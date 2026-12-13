@@ -833,7 +833,23 @@ export const CONTRACT_FIXTURES: Fixtures = {
     { status: 'failed', message: 'สกัดไม่สำเร็จ', lore: 0, feedback: 0 },
   ],
   PlayerStyleRequest: [{ playerCode: 'nok-2026' }, { playerCode: 'nok-2026', optOut: true }],
-  PlayerStyleResponse: [{ style: { verbs: [{ verb: 'OBSERVE', count: 14 }, { verb: 'PERSUADE', count: 6 }], summary: 'ชอบสังเกตก่อนลงมือ' }, optOut: false }, { style: null, optOut: false }],
+  PlayerStyleResponse: [
+    {
+      style: {
+        verbs: [{ verb: 'observe', count: 14 }],
+        summary: 'ลงมือเปิดเผยเสมอ ถนัด observe (จาก 20 การกระทำใน 3 เกม)',
+        items: [
+          { verb: 'observe', label: 'ชอบสังเกต', games: 3, enabled: true },
+          { verb: 'persuade', label: 'ชอบโน้มน้าว', games: 1, enabled: false },
+        ],
+      },
+      optOut: false,
+    },
+    { style: null, optOut: false },
+  ],
+  // ISK-235: one style item on/off, or deleted
+  PlayerStyleItemRequest: [{ playerCode: 'nok-2026', verb: 'persuade', enabled: false }],
+  PlayerStyleItemDeleteRequest: [{ playerCode: 'nok-2026', verb: 'persuade' }],
   // GEN-168: the server owner's 👎 review
   AdminDownvotesResponse: [
     {

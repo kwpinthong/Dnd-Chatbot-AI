@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const STYLE = { verbs: [{ verb: 'OBSERVE', count: 14 }], summary: 'ชอบสังเกตก่อนลงมือ' };
+const STYLE = { verbs: [{ verb: 'OBSERVE', count: 14 }], summary: 'ชอบสังเกตก่อนลงมือ', items: [] };
 
 function stub(reply: () => Response) {
   vi.stubGlobal('fetch', vi.fn(async () => reply()));
