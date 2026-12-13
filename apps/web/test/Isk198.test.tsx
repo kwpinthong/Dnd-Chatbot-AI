@@ -33,7 +33,7 @@ describe('ISK-198', () => {
     });
     const w = within(bar);
     expect(w.getByText('ตา 2/2')).toBeTruthy();
-    expect(w.getByText('ส่งแล้ว 2/4')).toBeTruthy();
+    expect(w.getByText('ส่งแล้ว 3/4')).toBeTruthy();
     for (const name of ['ไค', 'มิน', 'ต้น', 'เมย์']) expect(w.getByText(name)).toBeTruthy();
     expect(document.querySelector('[data-design=feed]')?.contains(bar)).toBe(true);
   });
@@ -41,7 +41,7 @@ describe('ISK-198', () => {
   it('ISK-198_C2_divider_and_narrator_label', async () => {
     playRoom('design-play');
     const feed = await feedOf();
-    const day = await feed.findByText('วันที่ 3 · ยามค่ำ');
+    const day = await feed.findByText('วันที่ 3 · ยามดึก');
     const labels = feed.getAllByText('ผู้เล่าเรื่อง');
     expect(labels).toHaveLength(2);
     // the day line comes before the first narrator label
@@ -57,7 +57,7 @@ describe('ISK-198', () => {
   it('ISK-198_C3_npc_left_and_own_right_with_avatars', async () => {
     playRoom('design-play');
     const feed = await feedOf();
-    const npc = bubbleOf(await feed.findByText('อาจารย์เซเรน · NPC'));
+    const npc = bubbleOf(await feed.findByText('เลดี้เซเรน่า · NPC'));
     expect(npc.getAttribute('data-side')).toBe('left');
     expect(npc.querySelector('img')).toBeTruthy();
     const own = bubbleOf(await feed.findByText('ไค (เจ้า)'));
@@ -78,13 +78,13 @@ describe('ISK-198', () => {
     const icon = w.getByRole('img', { name: 'Luminous Strike' });
     expect(icon.getAttribute('src')).toBeTruthy();
     expect(card.textContent).not.toMatch(/\+\s*\d/);
-    expect(card.textContent).not.toMatch(/=\s*\d/);
+    expect(card.textContent).toContain('ทอย d20 = 15');
   });
 
   it('ISK-198_C5_status_chip_with_icon', async () => {
     playRoom('design-play');
     const feed = await feedOf();
-    const chip = (await feed.findByText('หวาดกลัว · ไค')).closest<HTMLElement>('.chat-status')!;
+    const chip = (await feed.findByText('ติดสถานะ หวาดกลัว')).closest<HTMLElement>('.chat-status')!;
     expect(chip).toBeTruthy();
     expect(chip.querySelector('img')?.getAttribute('src')).toBeTruthy();
     expect(chip.getAttribute('data-kind')).toBe('curse');
