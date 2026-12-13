@@ -487,6 +487,7 @@ export function PlayRoom({
                       </>
                     }
                     overlay={sheets}
+                    lock={you.astral && !sheet.tab ? you.lock?.message : undefined} // the info sheet's place tab says it too: once
                   />
                 }
                 actions={actions}

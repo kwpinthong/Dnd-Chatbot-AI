@@ -47,6 +47,7 @@ export function Stage({
   onTalk,
   story,
   overlay,
+  lock,
 }: {
   place: PlaceView | null;
   phase: Phase;
@@ -62,6 +63,8 @@ export function Stage({
   onTalk: (npc: { ref: string; name: string } | null) => void;
   story: ReactNode;
   overlay?: ReactNode;
+  /** An Astral Spirit has no place: the lock message (why) shows where the place row would be. */
+  lock?: string | undefined;
 }) {
   const art = place ? placeArt(place.id, phase) : null;
   const on = npcOnStage(npcs, entries, talkingTo);
@@ -108,6 +111,7 @@ export function Stage({
               </nav>
             </div>
           )}
+          {!place && lock && <p className="muted stage-lock">{lock}</p>}
           <section className="stage-log" aria-label={playText.chat.cols.story} data-design="feed">
             {story}
           </section>
