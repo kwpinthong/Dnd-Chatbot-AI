@@ -40,11 +40,11 @@ describe('ISK-195', () => {
     const { room } = scenarioById('design-play');
     const s = room.state;
     expect(scenarioById('design-play').id).toBe('design-play');
-    expect([s.day, s.phase, s.turn]).toEqual([3, 'HESPERION', 2]);
-    expect(s.weather).toEqual({ weather: 'Clear Night', disaster: false });
+    expect([s.day, s.phase, s.turn]).toEqual([3, 'NOCTHERION', 2]);
+    expect(s.weather).toEqual({ weather: 'Rain', disaster: false });
     expect(s.members.map((m) => m.name)).toEqual(['ไค', 'มิน', 'ต้น', 'เมย์']);
     expect(s.members.every((m) => m.online)).toBe(true);
-    expect(s.submittedCount).toBe(2);
+    expect(s.submittedCount).toBe(3);
     expect(s.you.drowsy).toBe(false);
     expect(room.entries.length).toBeGreaterThan(0);
     expect(room.entries.every((e) => !('myVote' in e))).toBe(true);

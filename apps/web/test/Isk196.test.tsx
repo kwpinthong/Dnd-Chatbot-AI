@@ -26,8 +26,8 @@ describe('ISK-196', () => {
     playRoom('design-play');
     const bar = await banner();
     expect(await bar.findByText('Isekai Chronicles')).toBeTruthy();
-    expect(await bar.findByText('หุบเขาเถ้าถ่าน')).toBeTruthy();
-    expect(await bar.findByText('วันที่ 3 · ยามค่ำ · ตา 2/2')).toBeTruthy();
+    expect(await bar.findByText('เงาใต้โบสถ์')).toBeTruthy();
+    expect(await bar.findByText('วันที่ 3 · ยามดึก · ตา 2/2')).toBeTruthy();
     expect(bar.queryByText(/ส่งแล้ว/)).toBeNull();
   });
 

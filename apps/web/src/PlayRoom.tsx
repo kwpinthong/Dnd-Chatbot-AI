@@ -55,7 +55,10 @@ export function PlayRoom({
   onClosed,
   onEnterRound,
   startWithMap = false,
+  mock,
 }: {
+  /** ISK-248: the gallery's start state of a mock scenario (who we talk to, the text in the box); the app never sets it. */
+  mock?: { talkingTo?: string | undefined; draft?: string | undefined };
   /** ISK-156: open with the map showing (the dev gallery's map screens). */
   startWithMap?: boolean;
   apiBaseUrl: string;
@@ -75,7 +78,7 @@ export function PlayRoom({
   const [room, setRoom] = useState<RoomState>();
   const [entries, setEntries] = useState<RoomEntry[]>([]);
   const [fatal, setFatal] = useState<string>();
-  const [draft, setDraft] = useState<ActionDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<ActionDraft>({ ...EMPTY_DRAFT, text: mock?.draft ?? '' });
   const [problem, setProblem] = useState<string>();
   const [waitingReply, setWaitingReply] = useState(false);
   const [whisperText, setWhisperText] = useState('');
@@ -96,7 +99,7 @@ export function PlayRoom({
   const [companionTick, setCompanionTick] = useState(0);
   const [companionProblem, setCompanionProblem] = useState<string>();
   /** GEN-149: the NPC whose chat box is open. */
-  const [chatWith, setChatWith] = useState<{ ref: string; name: string } | null>(null);
+  const [chatWith, setChatWith] = useState<{ ref: string; name: string } | null>(mock?.talkingTo ? { ref: mock.talkingTo, name: '' } : null);
   const chatApi = useMemo(() => httpNpcChatApi(apiBaseUrl, token), [apiBaseUrl, token]);
   const compact = useCompact();
   const votes = useEntryVotes(apiBaseUrl, token);

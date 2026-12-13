@@ -76,6 +76,6 @@ describe('ISK-199', () => {
     playRoom('design-play');
     const other = await bar();
     expect(within(other).getByText(/^เปิดเผย/)).toBeTruthy();
-    expect(within(other).queryByText(/ง่วงซึม/)).toBeNull();
+    expect(within(other).queryByText(/ง่วงซึมทั้งวัน/)).toBeNull();
   });
 });

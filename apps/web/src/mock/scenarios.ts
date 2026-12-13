@@ -50,6 +50,10 @@ export interface MockScenario {
   byToken?: Readonly<Record<string, Readonly<Record<string, MockReply>>>>;
   /** ISK-022: the rows of เกมของฉัน (boot.tsx stores them; the gallery's home frame lists them). */
   myGames?: readonly KnownSession[];
+  /** ISK-248: the NPC the play room starts talking with (`ref`); only the gallery's play frame reads it. */
+  talkingTo?: string;
+  /** ISK-248: what the play room's text box starts with; only the gallery's play frame reads it. */
+  draft?: string;
 }
 
 const ok = (body: unknown): MockReply => ({ status: 200, body });
@@ -136,11 +140,11 @@ const FILLED_DRAFT: CreateDraft = {
 /** The skills of the boards, from apps/server/assets/ability.json (rank B, the full description); Passive ones have no limit. */
 const DESIGN_SKILLS = [
   { name: 'Blessing of Hearth', alignment: 'Good', category: 'Buff', triggerType: 'Passive', dailyLimit: 0, description: 'ฟื้นฟู HP +8 และลดการใช้ Stamina ลง 2 หน่วยในการกระทำช่วยเหลือผู้อื่น' },
-  { name: 'Luminous Strike', alignment: 'Good', category: 'Offensive', triggerType: 'Active', dailyLimit: 3, description: 'อัดพลังแสงลงในอาวุธหรือการโจมตี สร้างความเสียหายเพิ่มเติมและทำให้เป้าหมายตาพร่า (ลดความแม่นยำการโจมตี)' },
-  { name: 'Ward of Light', alignment: 'Good', category: 'Defensive', triggerType: 'Passive', dailyLimit: 0, description: 'สร้างม่านแสงบาง ๆ ลดความเสียหายกายภาพและเวทมนตร์ 1 ครั้ง (ป้องกัน HP ลดได้สูงสุด 8 หน่วย)' },
-  { name: 'Glare of Truth', alignment: 'Good', category: 'Debuff', triggerType: 'Active', dailyLimit: 1, usesLeft: 0, description: 'เปิดโปงเจตนาร้าย ทำให้เป้าหมายไม่สามารถใช้ Secret Action ในช่วงเวลาถัดไปได้ (d20)' },
-  { name: 'Clear Horizon', alignment: 'Neutral', category: 'Buff', triggerType: 'Passive', dailyLimit: 0, description: 'รักษาสมดุลร่างกาย ฟื้นฟู Stamina +4 เมื่อจบช่วงเวลาหากไม่ได้กระทำการใดที่เปลี่ยนแปลงค่ากรรม' },
-  { name: 'Calculated Blow', alignment: 'Neutral', category: 'Offensive', triggerType: 'Active', dailyLimit: 3, description: 'โจมตีจุดอ่อนทางกายภาพอย่างแม่นยำ สร้างความเสียหายคงที่โดยไม่พึ่งพาพลังธาตุหรือคำสาป' },
+  { name: 'Luminous Strike', alignment: 'Good', category: 'Offensive', triggerType: 'Active', dailyLimit: 3, description: 'อัดพลังแสงลงในอาวุธหรือการโจมตี สร้างความเสียหายเพิ่มเติม' },
+  { name: 'Ward of Light', alignment: 'Good', category: 'Defensive', triggerType: 'Passive', dailyLimit: 0, description: 'สร้างม่านแสงบาง ๆ ลดความเสียหายกายภาพและเวทมนตร์ 1 ครั้ง' },
+  { name: 'Glare of Truth', alignment: 'Good', category: 'Debuff', triggerType: 'Active', dailyLimit: 1, usesLeft: 0, description: 'เปิดโปงเจตนาร้าย เป้าหมายใช้ Secret Action ไม่ได้ในช่วงเวลานี้' },
+  { name: 'Clear Horizon', alignment: 'Neutral', category: 'Buff', triggerType: 'Passive', dailyLimit: 0, description: 'รักษาสมดุลร่างกาย ฟื้นฟู Stamina +4 เมื่อจบช่วงเวลา' },
+  { name: 'Calculated Blow', alignment: 'Neutral', category: 'Offensive', triggerType: 'Active', dailyLimit: 3, description: 'โจมตีจุดอ่อนทางกายภาพอย่างแม่นยำ สร้างความเสียหายคงที่' },
 ] as const;
 const DESIGN_INVENTORY = {
   inventory: {
@@ -161,50 +165,60 @@ const DESIGN_INVENTORY = {
   },
 };
 const DESIGN_ME = { kind: 'builtin', name: 'fx-fear' } as const;
-const DESIGN_CHARACTER: CharacterView = {
+export const DESIGN_CHARACTER: CharacterView = {
   ...F.CharacterResponse[0]!.character!,
   name: 'ไค',
   avatarId: 'avatar-01',
   hp: { current: 28, max: 40 },
   stamina: { current: 14, max: 30 },
   coins: 18,
-  conduct: 'ฝ่ายดี',
-  statuses: [
-    { label: 'หวาดกลัว', kind: 'debuff', description: 'ใช้สกิลฝ่ายดีไม่ได้ และทอยทุกครั้งแย่ลง หายเองเมื่อถึงยามเช้า', icon: DESIGN_ME },
-    { label: 'อวยพร', kind: 'buff', description: 'โชคเข้าข้างเล็กน้อย', icon: { kind: 'builtin', name: 'fx-blessing' } },
-  ],
+  conduct: 'ใจดี',
+  statuses: [{ label: 'หวาดกลัว', kind: 'debuff', description: 'ใช้สกิลฝ่ายดีไม่ได้ และทอยทุกครั้งแย่ลง', icon: DESIGN_ME }],
 };
-const DESIGN_AT = { day: 3, phase: 'HESPERION', turn: 2 } as const;
-const DESIGN_ROOM: RoomState = {
+const DESIGN_AT = { day: 3, phase: 'NOCTHERION', turn: 2 } as const;
+const DESIGN_PLACE = { id: 'dawn-church', name: 'โบสถ์แห่งรุ่งอรุณ', zone: { id: 'north-plain', name: 'โซนที่ราบทิศเหนือ' } };
+export const DESIGN_ROOM: RoomState = {
   ...BASE_ROOM,
   ...DESIGN_AT,
-  weather: { weather: 'Clear Night', disaster: false },
+  weather: { weather: 'Rain', disaster: false },
   members: [
     { memberId: ME, name: 'ไค', role: 'player', online: true, submitted: false },
     { memberId: 'm-bell', name: 'มิน', role: 'player', online: true },
     { memberId: 'm-ton', name: 'ต้น', role: 'player', online: true },
     { memberId: 'm-may', name: 'เมย์', role: 'player', online: true },
   ],
-  submittedCount: 2,
-  you: { ...BASE_ROOM.you, drowsy: false },
+  submittedCount: 3,
+  you: { ...BASE_ROOM.you, drowsy: false, place: DESIGN_PLACE },
 };
-const DESIGN_ENTRIES: RoomEntry[] = [
-  { seq: 1, kind: 'time', ...DESIGN_AT, turn: 1, place: null, text: 'วันที่ 3 · ยามค่ำ' },
-  { seq: 2, kind: 'narration', ...DESIGN_AT, place: null, text: 'ประตูหินเปิดออกช้าๆ ฝุ่นละอองลอยวนในแสงคบเพลิง กลิ่นกำมะถันโชยขึ้นมาจากโถงเบื้องล่าง เสียงระฆังดังขึ้นหนึ่งครั้งจากที่ไหนสักแห่ง' },
-  { seq: 3, kind: 'npc', ...DESIGN_AT, place: null, text: 'อย่าเพิ่งเข้าไป ข้าได้ยินเสียงบางอย่างขยับอยู่ในความมืด', npc: { ref: 'n-seren', name: 'อาจารย์เซเรน', kind: 'dialogue' } },
+const SERENA = { ref: 'n-serena', name: 'เลดี้เซเรน่า' } as const;
+export const DESIGN_ENTRIES: RoomEntry[] = [
+  { seq: 1, kind: 'time', ...DESIGN_AT, turn: 1, place: null, text: 'วันที่ 3 · ยามดึก' },
+  { seq: 2, kind: 'narration', ...DESIGN_AT, place: null, text: 'ประตูหินเปิดออกช้าๆ ฝุ่นละอองลอยวนในแสงคบเพลิง กลิ่นกำมะถันโชยขึ้นมาจากโถงเบื้องล่าง' },
+  { seq: 3, kind: 'npc', ...DESIGN_AT, place: null, text: 'อย่าเพิ่งเข้าไป ข้าได้ยินเสียงบางอย่างขยับอยู่ในความมืด', npc: { ...SERENA, art: 'npc-09', kind: 'dialogue' } },
+  { seq: 4, kind: 'npc', ...DESIGN_AT, place: null, text: 'เซเรน่ายกตะเกียงขึ้นขวางทาง', npc: { ...SERENA, art: 'npc-09', kind: 'reaction' } },
   // our own action, in feed order (the real server sends it as the turn's record; the boards show it here)
-  { seq: 4, kind: 'player', ...DESIGN_AT, place: null, text: 'ข้าจะใช้ Luminous Strike ส่องทาง แล้วค่อยๆ เดินลงไป', actor: { name: 'ไค', avatarId: 'avatar-01' } },
+  { seq: 5, kind: 'player', ...DESIGN_AT, place: null, text: 'ข้าจะใช้ Luminous Strike ส่องทาง แล้วค่อยๆ เดินลงไป', actor: { name: 'ไค', avatarId: 'avatar-01' } },
   {
-    seq: 5,
+    seq: 6,
     kind: 'narration',
     ...DESIGN_AT,
     place: null,
-    text: 'แสงจากดาบสว่างวาบ เผยให้เห็นงูยักษ์ขดตัวอยู่บนกองกระดูก มันหรี่ตาเพราะแสงจ้า แล้วพ่นไอดำใส่เจ้า',
+    text: 'แสงจากดาบสว่างวาบ เผยให้เห็นงูยักษ์ขดตัวอยู่บนกองกระดูก มันพ่นไอดำใส่เจ้า',
     roll: { d20: 15, difficulty: 'ปานกลาง', outcome: 'success', factors: [{ label: 'Luminous Strike', kind: 'skill', dir: 'up' }] },
   },
   // protocol sends our own changes only: the boards' "ตาพร่า · งูยักษ์" chip (someone else's status) cannot be shown
-  { seq: 6, kind: 'changes', ...DESIGN_AT, place: null, text: 'ไค', changes: [{ stat: 'status_gained', name: 'หวาดกลัว', reason: 'งูยักษ์พ่นไอดำใส่' }] },
+  { seq: 7, kind: 'changes', ...DESIGN_AT, place: null, text: 'ไค', changes: [{ stat: 'status_gained', name: 'หวาดกลัว', reason: 'งูยักษ์พ่นไอดำใส่' }] },
 ];
+const DESIGN_GAME = ok({ ...STARTED_GAME, name: 'เงาใต้โบสถ์' });
+const designSurroundings = (npcs: { ref: string; name: string; nameRevealed: boolean; art: string }[]) =>
+  ok({ ...SurroundingsResponse.parse(F.SurroundingsResponse[0]), you: DESIGN_CHARACTER, place: DESIGN_PLACE, people: [], npcs });
+const DESIGN_HTTP = (npcs: Parameters<typeof designSurroundings>[0]): Record<string, MockReply> => ({
+  'GET /api/game': DESIGN_GAME,
+  'GET /api/game/surroundings': designSurroundings(npcs),
+  'GET /api/game/character': ok({ character: DESIGN_CHARACTER }),
+  'GET /api/game/inventory': ok(DESIGN_INVENTORY),
+});
+const SERENA_PRESENT =[{ ref: 'n-serena', name: 'เลดี้เซเรน่า', nameRevealed: true, art: 'npc-09' }];
 
 // --- GEN-090: the pages before the game starts ---
 /** A newcomer for the lobby's member list (`lobby-join`). */
@@ -756,16 +770,31 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'design-play',
     title: 'ห้องเล่นตามดีไซน์',
-    note: 'เนื้อหาเดียวกับบอร์ด UI-P1/M1/P2/M2: หุบเขาเถ้าถ่าน วันที่ 3 ยามค่ำ ไค HP 28/40 มีสกิล 6 อย่าง',
+    note: 'เนื้อหาเดียวกับบอร์ด UI-P1/M1/P2/M2: โบสถ์แห่งรุ่งอรุณ วันที่ 3 ยามดึก ไค HP 28/40 คุยกับเลดี้เซเรน่า มีสกิล 6 อย่าง',
     session: 'player',
     screens: ['play-action'],
-    http: {
-      'GET /api/game': ok({ ...STARTED_GAME, name: 'หุบเขาเถ้าถ่าน' }),
-      'GET /api/game/surroundings': ok({ ...SurroundingsResponse.parse(F.SurroundingsResponse[0]), you: DESIGN_CHARACTER, people: [], npcs: [{ ref: 'n-seren', name: 'อาจารย์เซเรน', nameRevealed: true }] }),
-      'GET /api/game/character': ok({ character: DESIGN_CHARACTER }),
-      'GET /api/game/inventory': ok(DESIGN_INVENTORY),
-    },
+    http: DESIGN_HTTP(SERENA_PRESENT),
     room: room(DESIGN_ROOM, [], DESIGN_ENTRIES),
+    talkingTo: 'n-serena',
+    draft: 'ข้าจะยืนบังมินไว้ แล้วฟัน Luminous Strike',
+  },
+  {
+    id: 'design-play-no-npc',
+    title: 'ห้องเล่นตามดีไซน์: ไม่มี NPC',
+    note: 'เหมือน design-play แต่ในฉากไม่มี NPC และไม่มีบรรทัดของ NPC',
+    session: 'player',
+    screens: ['play-action'],
+    http: DESIGN_HTTP([]),
+    room: room(DESIGN_ROOM, [], DESIGN_ENTRIES.filter((e) => e.kind !== 'npc')),
+  },
+  {
+    id: 'design-play-npc-swap',
+    title: 'ห้องเล่นตามดีไซน์: NPC เปลี่ยนคน',
+    note: 'เหมือน design-play แต่ไม่ได้คุยกับใคร และบรรทัดสุดท้ายเป็นคำพูดของโนอา',
+    session: 'player',
+    screens: ['play-action'],
+    http: DESIGN_HTTP([...SERENA_PRESENT, { ref: 'n-npc01', name: 'โนอา', nameRevealed: true, art: 'npc-01' }]),
+    room: room(DESIGN_ROOM, [], [...DESIGN_ENTRIES, { seq: 8, kind: 'npc', ...DESIGN_AT, place: null, text: 'ข้าก็ได้ยินเหมือนกัน ระวังตัวด้วย', npc: { ref: 'n-npc01', name: 'โนอา', art: 'npc-01', kind: 'dialogue' } }]),
   },
   {
     id: 'no-skills',
