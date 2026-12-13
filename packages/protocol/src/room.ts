@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MemberRole } from './game.ts';
 import { StatusView } from './icon.ts';
 import { Phase } from './scenario.ts';
-import { PlaceView } from './visibility.ts';
+import { NpcArt, PlaceView } from './visibility.ts';
 import { PeriodWeather } from './weather.ts';
 import { AstralView, HitView, PlaceActionId, PlaceActionView, RollView, RoomOmen, TurnChange, RoomOmenAccepted, RoomOmenRejected } from './view-models.ts';
 
@@ -233,6 +233,7 @@ export const NpcLineView = z.strictObject({
   ref: z.string(),
   name: z.string(),
   grade: z.enum(['F', 'B', 'A', 'S', 'SS']).optional(),
+  art: NpcArt.optional(),
   kind: z.enum(['dialogue', 'reaction']),
   private: z.literal(true).optional(),
 });

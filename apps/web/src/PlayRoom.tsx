@@ -14,6 +14,7 @@ import { SkillGrid } from './play/chat/SkillGrid.tsx';
 import { PartyColumn } from './play/chat/PartyColumn.tsx';
 import { InfoPanel, InfoTabBody, type InfoData } from './play/chat/InfoPanel.tsx';
 import { MobileLayout } from './play/chat/MobileLayout.tsx';
+import { SceneStage } from './play/chat/SceneStage.tsx';
 import { TurnBar } from './play/chat/TurnBar.tsx';
 import { NpcChatBox, httpNpcChatApi } from './play/chat/NpcChat.tsx';
 import { useCompact } from './play/chat/useCompact.ts';
@@ -300,6 +301,7 @@ export function PlayRoom({
       {room && you && isPlayer && (() => {
         const feed = (
           <>
+            {you.place && !you.astral && <SceneStage place={you.place} phase={room.phase} npcs={data.npcs} companions={data.companions} entries={entries} talkingTo={chatWith?.ref} />}
             <HitPin pinned={pinned} onAcknowledge={acknowledge} />
             <ChatFeed entries={entries} day={room.day} placeId={you.place?.id ?? null} placeName={you.place?.name} astral={Boolean(you.astral)} acknowledged={acked} ownAction={you.action} self={data.character ?? undefined} voting={voting} live={live.current} />
             {travelOpen && (

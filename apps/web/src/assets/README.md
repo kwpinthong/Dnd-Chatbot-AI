@@ -15,6 +15,8 @@
 | `skills/` | ภาพไอคอนสกิล (ภาพวาด) 33 สกิลจาก ability.json + ช่องสำรอง 3 ช่อง ชื่อ `skill-<ชื่ออังกฤษแบบ slug>.webp` ดูคู่ชื่อใน `gen-v1-index.json` | WebP 256 px |
 | `statuses/` | ภาพไอคอนสถานะ (ภาพวาด) 9 สถานะ `status-<key>.webp` คนละชุดกับ `icons/status-*.svg` | WebP 256 px |
 | `place-cards/` | ภาพการ์ดสถานที่ชุด GEN v1 ภาพเดียวต่อที่ (ไม่แยกช่วงเวลา) `<id>.webp` 15 ที่ ไม่รวม astral-rift (ที่ลับ) | WebP 800 px |
+| `npcs/` | ภาพ NPC ครึ่งตัวจากชุด Core `npc-NN-{calm,warm,curious,guarded}.webp` 15 ชุด ชุดละ 4 สีหน้า ใช้เลขแทนชื่อเพื่อไม่บอกชื่อจริงหรือร่างลับ คู่เลขกับ NPC อยู่ฝั่ง server ที่เดียว (`apps/server/src/companions/npc-art.ts`) | WebP 640 px พื้นใส |
+| `items/` | ไอคอนไอเทมจากชุด Core 28 ชิ้น คู่ชื่อไอเทมอยู่ใน `items-index.json` | WebP 256 px พื้นใส |
 | `avatars/v2/` | รูปตัวละครชุดใหม่ 12 รูปจาก UI v1 ยังไม่ได้แทน `avatars/avatar-NN.webp` เดิม | WebP 256 px |
 | `fonts/` | ใช้เฉพาะถ้า Q-190 เลือก self-host font | WOFF2 เท่านั้น |
 
@@ -39,7 +41,7 @@
   - ภาพในการ์ด / ภาพ NPC / ภาพสถานที่: 800 px ด้านยาว
   - ถ้าใช้บนจอความละเอียดสูงด้วย ให้ทำ 2 ขนาด: `ชื่อ.webp` (1x) และ `ชื่อ@2x.webp` (2x)
 - ไฟล์ละไม่เกิน 300 KB (ภาพเต็มหน้าไม่เกิน 500 KB)
-- พื้นหลังเข้ากับ navy ของ theme (ไม่ใช่ขาวล้วน) หรือใช้พื้นใส (WebP รองรับ)
+- พื้นหลังเข้ากับเขียวเข้มของ theme (`--bg` ไม่ใช่ขาวล้วน) หรือใช้พื้นใส (WebP รองรับ)
 - ห้ามมีข้อความภาษาไทยหรืออังกฤษฝังในภาพ ข้อความให้ใส่ใน HTML (อ่านง่าย, แปลได้, screen reader อ่านได้)
 
 ### พื้นผิว (`textures/`)
@@ -81,10 +83,18 @@ import rainIcon from './assets/icons/weather-rain.svg';
 |---|---|---|
 | `favicon.svg` | ไอคอนบน tab ของ browser | SVG สี่เหลี่ยมจัตุรัส viewBox `0 0 32 32` อ่านออกที่ขนาด 16 px |
 | `favicon.png` | สำรองสำหรับ browser ที่ไม่รองรับ SVG | PNG 32×32 |
-| `apple-touch-icon.png` | ไอคอนตอนเพิ่มไว้หน้าจอมือถือ | PNG 180×180 พื้นไม่ใส (ใช้ navy ของ theme) |
+| `apple-touch-icon.png` | ไอคอนตอนเพิ่มไว้หน้าจอมือถือ | PNG 180×180 พื้นไม่ใส (ใช้ `--bg` ของ theme) |
 | `og-image.png` | รูปตอนแชร์ลิงก์เกมใน LINE / Discord / Facebook | PNG หรือ JPG 1200×630 ไม่เกิน 300 KB ไม่มีความลับของเกม |
 
 ชื่อไฟล์ต้องตรงตามตารางนี้ (`index.html` จะอ้างชื่อเหล่านี้) ถ้าจะเพิ่มไฟล์ชื่อคงที่อื่นให้บอก Claude ก่อน
+
+## ชุด Core (2026-12-13)
+
+ธีมของเกมคือชุด Core ที่ Nok ให้มา (`isekai-chronicles-ui-v01`): เขียวป่าเข้ม สีกระดาษ ทองด้าน
+- มาจาก Core โดยตรง: `illustrations/place-*` (ยกเว้น temple), `place-cards/*` (12 ที่), `npcs/`, `items/`, ฟอนต์ Noto Serif Thai
+- Core มีภาพแค่บางช่วงเวลาในที่ร่ม ช่วงที่เหลืออบแสงจากภาพ solarion / noctherion ของ Core
+- ภาพเดิมที่ Core ไม่มี (temple, community, church-crypt, แผนที่, home-keyart, hero-char, อากาศ, avatars, skills, statuses, frames, ดาว) ปรับสีให้เข้าชุด ภาพก่อนปรับดูใน git
+- ภาพใหม่ควรเทียบกับ `illustrations/place-fountain-solarion.webp`: สีหม่น เส้นหมึก แสงอุ่น
 
 ## ชุด GEN v1 (2026-12-06)
 

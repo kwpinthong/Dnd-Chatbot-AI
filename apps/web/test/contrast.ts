@@ -73,6 +73,8 @@ export const textPairs: readonly Pair[] = [
   ['--text', '--page', 'ISK-198 การ์ดทอยและแถบตา บนพื้นหลังสุด'],
   ['--clue', '--panel', 'กล่องเบาะแส (พื้นกล่อง)'],
   ['--clue', '--bg', 'กล่องเบาะแส บนพื้น feed'],
+  ['--plate-text', '--plate', 'ป้ายชื่อทองของ NPC บนฉาก (ขอบป้าย)'],
+  ['--plate-text', '--plate-hi', 'ป้ายชื่อทองของ NPC บนฉาก (กลางป้าย)'],
 ];
 
 // Non-text UI parts (WCAG 1.4.11, >= 3:1).

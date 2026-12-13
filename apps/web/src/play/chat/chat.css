@@ -337,10 +337,10 @@
   width: var(--fill, 0%);
   height: 100%;
   border-radius: 99px;
-  background: var(--accent);
+  background: var(--success);
 }
 
-/* P1: HP is always the red of --debuff (= --danger), Stamina the accent */
+/* P1: HP is always the red of --debuff (= --danger), Stamina the green of the Core UI */
 .vital__bar--hp .vital__fill {
   background: var(--danger);
 }
@@ -561,7 +561,7 @@
 
 .v3m-hud {
   flex: none;
-  background: color-mix(in srgb, var(--on-accent) 85%, transparent);
+  background: var(--panel-deep);
   border-bottom: var(--line-w) solid var(--line);
 }
 
@@ -790,7 +790,7 @@
 .v3 > .v3-hud {
   height: 64px;
   padding: 0 28px;
-  background: color-mix(in srgb, var(--on-accent) 85%, transparent);
+  background: var(--panel-deep);
   position: relative;
   z-index: 2;
 }
@@ -1709,7 +1709,7 @@
 }
 
 .hud-m1__st {
-  color: var(--accent);
+  color: var(--success);
 }
 
 .hud-m1__date {

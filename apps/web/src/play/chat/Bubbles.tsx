@@ -4,6 +4,7 @@ import { GameIcon } from '../../ui/GameIcon.tsx';
 import { skillArt, statusArt, statusKind } from '../../ui/gen-art.ts';
 import { playText } from '../../ui/strings.ts';
 import kitDivider from '../../assets/frames/kit-divider.webp';
+import { npcArt, type Feeling } from '../npc-art.ts';
 import { avatarArt, RING_ART, ringFor } from '../ring-art.ts';
 import type { BadgeTone } from './chat-model.ts';
 import { splitBubbles } from './stream.ts';
@@ -46,13 +47,15 @@ export type Grade = NonNullable<NpcLineView['grade']>;
  * player, anyone else (another player, a grade we are not told) = the neutral B ring. Inside: the preset picture of
  * `avatarId` (ISK-007), or the first letter when there is none (a character made before ISK-006) or it does not load.
  */
-export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId, alt }: { name: string; grade?: Grade | undefined; size?: 'md' | 'lg'; own?: boolean; slot?: number | undefined; avatarId?: string | null | undefined; /** ISK-138: read out (a list of faces); left out = decoration. */ alt?: string | undefined }) {
+export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId, art: npc, feeling, alt }: { name: string; grade?: Grade | undefined; size?: 'sm' | 'md' | 'lg'; own?: boolean; slot?: number | undefined; avatarId?: string | null | undefined; /** An NPC's picture set (`npc-03`) and the face it makes. */ art?: string | undefined; feeling?: Feeling | undefined; /** ISK-138: read out (a list of faces); left out = decoration. */ alt?: string | undefined }) {
   const ring = ringFor({ own, grade });
   const [broken, setBroken] = useState<string>();
-  const art = broken === avatarId ? null : avatarArt(avatarId);
+  const id = npc ?? avatarId;
+  const face = npc ? npcArt(npc, feeling) : null;
+  const art = broken === id ? null : face ? { src: face, srcSet: undefined } : avatarArt(avatarId);
   return (
     <span className={`chat-avatar chat-avatar--${size} chat-avatar--${grade ? `g-${grade.toLowerCase()}` : 'plain'}${slot ? ` chat-avatar--npc-${slot}` : ''}`} data-ring={ring} {...(alt && art ? {} : { 'aria-hidden': true })}>
-      {art ? <img className="chat-avatar__face" src={art.src} srcSet={art.srcSet} alt={alt ?? ''}onError={() => setBroken(avatarId ?? undefined)} /> : ([...name][0] ?? '?')}
+      {art ? <img className={`chat-avatar__face${face ? ' chat-avatar__face--npc' : ''}`} src={art.src} srcSet={art.srcSet} alt={alt ?? ''} onError={() => setBroken(id ?? undefined)} /> : ([...name][0] ?? '?')}
       <img className="chat-avatar__ring" src={RING_ART[ring]} alt="" />
     </span>
   );
@@ -90,9 +93,11 @@ export function NpcBubble({
   slot,
   lines = splitBubbles(text),
   privateLine = false,
+  art,
   children,
 }: {
   name: string;
+  art?: string | undefined;
   grade?: Grade | undefined;
   text: string;
   slot?: number | undefined;
@@ -104,7 +109,7 @@ export function NpcBubble({
     <Bubble side="left" className="chat-row chat-row--left">
       {(active) => (
         <>
-      <Avatar name={name} grade={grade} slot={slot} />
+      <Avatar name={name} grade={grade} slot={slot} art={art} />
       <div className="chat-col">
         <div className="chat-bubble chat-bubble--npc">
           <span className={`chat-who chat-who--npc${slot ? ` chat-npc-${slot}` : ''}`}>
@@ -126,11 +131,11 @@ export function NpcBubble({
 }
 
 /** "กำลังพิมพ์…": at the NPC's avatar once its line is here, or a plain one while the dialogue stage may still write. */
-export function TypingBubble({ name, grade, slot }: { name?: string | undefined; grade?: Grade | undefined; slot?: number | undefined }) {
+export function TypingBubble({ name, grade, slot, art }: { name?: string | undefined; art?: string | undefined; grade?: Grade | undefined; slot?: number | undefined }) {
   const label = name ? `${name} ${playText.chat.typing}` : playText.chat.typing;
   return (
     <div className="chat-row chat-row--left" data-side="left" role="status" aria-label={label}>
-      <Avatar name={name ?? '…'} grade={grade} slot={slot} />
+      <Avatar name={name ?? '…'} grade={grade} slot={slot} art={art} />
       <div className="chat-col">
         <div className="chat-bubble chat-bubble--npc">
           {name && <span className={`chat-who chat-who--npc${slot ? ` chat-npc-${slot}` : ''}`}>{name}</span>}

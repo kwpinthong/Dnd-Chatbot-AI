@@ -197,12 +197,12 @@ describe('NPC companions from the sheet NPC tab (GEN-054)', { timeout: 60_000 },
     const seen = async () => (await npcsSeenBy(t, t.a)).find((n) => n.ref === r.elena);
 
     raiseAffinity(t.a, 'elena', 8);
-    expect(await seen()).toEqual({ ref: r.elena, name: 'แม่ชีผู้เหนื่อยล้าแห่งโบสถ์เก่า', nameRevealed: false });
+    expect(await seen()).toEqual({ ref: r.elena, name: 'แม่ชีผู้เหนื่อยล้าแห่งโบสถ์เก่า', nameRevealed: false, art: 'npc-03' });
     expect(rewardRows(t.a)).toEqual([]);
 
     const ninth = changeNpcAffinity(server!.orm, server!.assets, t.a.memberId, 'elena', 1, at(2));
     expect(ninth).toMatchObject({ ok: true, after: 9, nameRevealed: true });
-    expect(await seen()).toEqual({ ref: r.elena, name: 'ซิสเตอร์เอเลน่า', nameRevealed: true });
+    expect(await seen()).toEqual({ ref: r.elena, name: 'ซิสเตอร์เอเลน่า', nameRevealed: true, art: 'npc-03' });
     await save(t, t.a, r.elena!);
     expect((await companions(t, t.a))[0]).toMatchObject({ name: 'ซิสเตอร์เอเลน่า', nameRevealed: true });
     expect(rewardRows(t.a)).toEqual(['elena:item:Blessed Loaf of Dawn', 'elena:item:Silver Rosary of Hearth']);
@@ -220,8 +220,8 @@ describe('NPC companions from the sheet NPC tab (GEN-054)', { timeout: 60_000 },
     const t = await table();
     const r = await refs(t, t.a);
     const byRef = new Map((await npcsSeenBy(t, t.a)).map((n) => [n.ref, n]));
-    expect(byRef.get(r.noa!)).toEqual({ ref: r.noa, name: 'เด็กขอทานตาบอดข้างหนึ่ง', nameRevealed: false });
-    expect(byRef.get(r.lucia!)).toEqual({ ref: r.lucia, name: 'หญิงสาวผู้พกนาฬิกาพกตาย', nameRevealed: false });
+    expect(byRef.get(r.noa!)).toEqual({ ref: r.noa, name: 'เด็กขอทานตาบอดข้างหนึ่ง', nameRevealed: false, art: 'npc-01' });
+    expect(byRef.get(r.lucia!)).toEqual({ ref: r.lucia, name: 'หญิงสาวผู้พกนาฬิกาพกตาย', nameRevealed: false, art: 'npc-02' });
     expect(byRef.get(r.julian!)).toMatchObject({ nameRevealed: false });
     expect(byRef.get(r.serena!)).toMatchObject({ nameRevealed: false });
     expect(byRef.get(r.garrett!)).toMatchObject({ name: 'ทหารยามหน้าตาบึ้งตึง', nameRevealed: false });
@@ -238,7 +238,7 @@ describe('NPC companions from the sheet NPC tab (GEN-054)', { timeout: 60_000 },
     changeNpcAffinity(server!.orm, server!.assets, t.a.memberId, 'noa', 1, at(1));
     expect((await npcsSeenBy(t, t.a)).find((n) => n.ref === r.noa)).toMatchObject({ nameRevealed: false });
     meetNpc(server!.orm, server!.assets, t.a.memberId, 'noa', CLOCK);
-    expect((await npcsSeenBy(t, t.a)).find((n) => n.ref === r.noa)).toEqual({ ref: r.noa, name: 'โนอา', nameRevealed: true });
+    expect((await npcsSeenBy(t, t.a)).find((n) => n.ref === r.noa)).toEqual({ ref: r.noa, name: 'โนอา', nameRevealed: true, art: 'npc-01' });
     const rB = await refs(t, t.b);
     expect((await npcsSeenBy(t, t.b)).find((n) => n.ref === rB.noa)).toMatchObject({ name: 'เด็กขอทานตาบอดข้างหนึ่ง', nameRevealed: false });
     expect((await saveRaw(t, t.b, rB.noa!)).status).toBe(403);
@@ -261,9 +261,9 @@ describe('NPC companions from the sheet NPC tab (GEN-054)', { timeout: 60_000 },
     const t = await table();
     const r = await refs(t, t.a);
     const seen = async (who: Seat, ref: string) => (await npcsSeenBy(t, who)).find((n) => n.ref === ref);
-    expect(await seen(t.a, r.aurelia!)).toEqual({ ref: r.aurelia, name: 'ภูตแห่งแสงในแท่นบูชา', nameRevealed: false });
-    expect(await seen(t.a, r.noctis!)).toEqual({ ref: r.noctis, name: 'เงาในรอยแยกใต้แท่นพิธี', nameRevealed: false });
-    expect(await seen(t.a, r.astra!)).toEqual({ ref: r.astra, name: 'ผู้เฝ้ามองเส้นขอบฟ้า', nameRevealed: false });
+    expect(await seen(t.a, r.aurelia!)).toEqual({ ref: r.aurelia, name: 'ภูตแห่งแสงในแท่นบูชา', nameRevealed: false, art: 'npc-10' });
+    expect(await seen(t.a, r.noctis!)).toEqual({ ref: r.noctis, name: 'เงาในรอยแยกใต้แท่นพิธี', nameRevealed: false, art: 'npc-11' });
+    expect(await seen(t.a, r.astra!)).toEqual({ ref: r.astra, name: 'ผู้เฝ้ามองเส้นขอบฟ้า', nameRevealed: false, art: 'npc-12' });
     expect(state(t.a, 'aurelia')).toMatchObject({ name: 'ภูตแห่งแสงในแท่นบูชา', nameRevealed: false });
     // Affinity alone (the grade B rule) does not reveal a grade S name.
     raiseAffinity(t.a, 'astra', 20);
@@ -274,10 +274,10 @@ describe('NPC companions from the sheet NPC tab (GEN-054)', { timeout: 60_000 },
     setKarma(t.a, 50);
     setNpcFlag(server!.orm, server!.assets, t.a.memberId, 'aurelia', 'prayed_at_secret_altar', at(3));
     expect(state(t.a, 'aurelia')).toMatchObject({ evolved: true });
-    expect(await seen(t.a, r.aurelia!)).toEqual({ ref: r.aurelia, name: 'ออเรเลีย', nameRevealed: true });
+    expect(await seen(t.a, r.aurelia!)).toEqual({ ref: r.aurelia, name: 'ออเรเลีย', nameRevealed: true, art: 'npc-10' });
     expect(npcBondsOf(server!.orm, t.a.memberId).find((b) => b.npcId === 'aurelia')?.nameRevealed).toBe(true);
     const rB = await refs(t, t.b);
-    expect(await seen(t.b, rB.aurelia!)).toEqual({ ref: rB.aurelia, name: 'ภูตแห่งแสงในแท่นบูชา', nameRevealed: false });
+    expect(await seen(t.b, rB.aurelia!)).toEqual({ ref: rB.aurelia, name: 'ภูตแห่งแสงในแท่นบูชา', nameRevealed: false, art: 'npc-10' });
   });
 
   it('C4: Noa at +70 with karma +70 becomes Seraphiel (SS), karma -70 Malakor; +69 on either stays F', async () => {
