@@ -252,7 +252,7 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
       return badges.length === 0 ? null : (
         <ul className="chat-center" aria-label={t.changes.label}>
           {badges.map((b, i) => (
-            <li key={i}>{b.status ? <StatusChip label={b.status} who={e.text} /> : <ResultBadge tone={b.tone}>{b.text}</ResultBadge>}</li>
+            <li key={i}>{b.status ? <StatusChip label={b.status} /> : <ResultBadge tone={b.tone}>{b.text}</ResultBadge>}</li>
           ))}
         </ul>
       );

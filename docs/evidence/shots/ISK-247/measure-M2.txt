@@ -1,0 +1,5 @@
+UI-M2.html 390 844 {'small': [], 'tiny': {}, 'hdr': 113, 'dock': 116, 'hscroll': False, 'h': ['H1:Isekai Chron', 'H2:โบสถ์แห่งรุ่', 'H2:ตา 2/2', 'H3:เลดี้เซเรน่า', 'H2:สกิลของไค']}
+SUMMARY button min height: 44px (18 visible buttons; <44px: 0)
+SUMMARY smallest visible font: 12px (<12px: 0 kinds: none)
+SUMMARY horizontal scroll: no
+SUMMARY masthead height: 113px  dock height: 116px

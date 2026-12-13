@@ -35,7 +35,7 @@ function slowScripts() {
   uninstall();
   uninstall = installMock({ timeScale: 0.5, latencyMs: 0 });
 }
-const topBar = () => screen.getByRole('group', { name: 'เวลาและสถานะเกม' });
+const topBar = () => screen.getByRole('banner'); // ISK-249: the masthead
 const region = (name: string | RegExp) => screen.findByRole('region', { name });
 const tab = async (name: string) => fireEvent.click(await screen.findByRole('tab', { name }));
 const feedRegion = async () => within(await region('เหตุการณ์ที่นี่'));
@@ -134,14 +134,14 @@ describe('C2 the dial follows the period', () => {
     playRoom('period-change');
     await region('ห้องเล่น');
     const bar = await waitFor(topBar);
-    expect(within(bar).getByText('วันที่ 3 · ยามบ่าย · ตา 1/2')).toBeTruthy();
-    expect(within(bar).getByLabelText('ฝนตก')).toBeTruthy();
-    // ISK-174: no sun dial / weather painting on the bar any more; the words carry it
+    expect(within(bar).getByText('วันที่ 3 · ตา 1/2')).toBeTruthy();
+    expect(within(bar).getByText('ยามบ่าย · ฝนตก')).toBeTruthy();
+    // ISK-249: the clock's two lines carry the day, the turn, the period and the weather
 
-    await waitFor(() => expect(within(bar).getByText('วันที่ 3 · ยามบ่าย · ตา 2/2')).toBeTruthy(), { timeout: 3000 });
-    await waitFor(() => expect(within(bar).getByText('วันที่ 3 · ยามค่ำ · ตา 1/2')).toBeTruthy(), { timeout: 3000 });
-    expect(within(bar).queryByLabelText('ฝนตก')).toBeNull();
-    expect(within(bar).getByLabelText('หมอกจัด')).toBeTruthy();
+    await waitFor(() => expect(within(bar).getByText('วันที่ 3 · ตา 2/2')).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(within(bar).getByText('ยามค่ำ · หมอกจัด')).toBeTruthy(), { timeout: 3000 });
+    expect(within(bar).getByText('วันที่ 3 · ตา 1/2')).toBeTruthy();
+    expect(within(bar).queryByText(/ฝนตก/)).toBeNull();
   });
 
   it('from day 5 the disaster is named next to the weather', async () => {
@@ -150,7 +150,7 @@ describe('C2 the dial follows the period', () => {
     const server = mockRoom(baseUrl);
     for (let i = 0; i < 14; i++) server.nextTurn();
     await waitFor(() => expect(within(bar).getByText(/^วันที่ 5 · /)).toBeTruthy());
-    expect(within(bar).getByLabelText(/· ภัยพิบัติ$/)).toBeTruthy();
+    expect(within(bar).getByText(/· ภัยพิบัติ$/)).toBeTruthy();
   });
 
   it('the character card names the character with HP, Stamina and coins, and the others\' view opens in the details (ISK-200)', async () => {
@@ -255,7 +255,7 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     slowScripts();
     playRoom('waiting');
     const bar = await waitFor(topBar);
-    const partyList = within(await screen.findByRole('region', { name: 'ปาร์ตี้' }));
+    const partyList = within(await screen.findByRole('group', { name: 'ปาร์ตี้' }));
     // ISK-196 / ISK-197: the count is not in the top bar nor in the party column (the eye bar of ISK-198 will carry it)
     expect(within(bar).queryByText(/ส่งแล้ว/)).toBeNull();
     expect(await partyList.findByText('เบล')).toBeTruthy();
@@ -292,10 +292,10 @@ describe('C7 / C8 layout, contrast and tap targets (measured in Chrome too; jsdo
   const chat = css('chat/chat.css');
   const play = css('play.css');
 
-  it('feed at most 900 wide centred, party 280 / character 300, the texture on the whole middle area', () => {
+  it('feed at most 900 wide centred, character 300 (the party is in the masthead), the texture on the whole middle area', () => {
     expect(rule(play, '.play')).not.toMatch(/position:\s*fixed/);
     expect(rule(play, '.play')).toMatch(/height:\s*100dvh/);
-    expect(rule(chat, '.v3-main')).toMatch(/grid-template-columns:\s*280px\s+minmax\(0,\s*1fr\)\s+300px/);
+    expect(rule(chat, '.v3-main')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+300px/);
     expect(rule(chat, '.chat-feed')).toMatch(/max-width:\s*900px/);
     expect(rule(chat, '.chat-feed')).toMatch(/margin:\s*0 auto/);
     expect(rule(chat, '.v3-feed')).toMatch(/radial-gradient/);
@@ -481,7 +481,7 @@ describe('the hit card, the socket, travel and skills', () => {
     expect(card.textContent).toContain('ไม่รู้ว่าใครทำ');
     expect(card.closest('.play-pin')!.compareDocumentPosition(screen.getByRole('region', { name: 'เหตุการณ์ที่นี่' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     mockRoom(baseUrl).nextTurn();
-    await waitFor(() => expect(within(topBar()).getByText('วันที่ 3 · ยามบ่าย · ตา 2/2')).toBeTruthy());
+    await waitFor(() => expect(within(topBar()).getByText('วันที่ 3 · ตา 2/2')).toBeTruthy());
     expect(screen.getByRole('heading', { name: 'เกิดกับคุณ' })).toBeTruthy();
     fireEvent.click(within(card).getByRole('button', { name: 'รับทราบ' }));
     expect(screen.queryByRole('heading', { name: 'เกิดกับคุณ' })).toBeNull();

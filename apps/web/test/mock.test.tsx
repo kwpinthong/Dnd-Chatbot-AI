@@ -177,7 +177,7 @@ describe('C2 every scenario shows its state', () => {
     slowScripts();
     playRoom('period-change');
     expect(await screen.findByRole('heading', { name: /SOLARION.*เทิร์น 1\/2/ })).toBeTruthy();
-    const weather = () => document.querySelector('[role=banner] svg[role=img]')!.getAttribute('aria-label');
+    const weather = () => document.querySelector('[data-design=clock-line2]')!.textContent; // ISK-249: line 2 of the masthead's clock
     const rain = weather();
     expect(rain).toContain('ฝนตก');
     expect(await screen.findByRole('heading', { name: /HESPERION.*เทิร์น 1\/2/ }, { timeout: 3000 })).toBeTruthy();

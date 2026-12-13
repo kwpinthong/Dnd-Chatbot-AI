@@ -30,7 +30,7 @@ describe('ISK-200', () => {
     playRoom('design-play');
     const top = within(await region('self-top'));
     expect(await top.findByText('ไค')).toBeTruthy();
-    expect(top.getByText('ฝ่ายดี')).toBeTruthy();
+    expect(top.getByText('ใจดี')).toBeTruthy();
     const hp = await top.findByRole('meter', { name: 'HP' });
     expect(hp.getAttribute('aria-valuenow')).toBe('28');
     expect(hp.getAttribute('aria-valuemax')).toBe('40');
@@ -52,11 +52,9 @@ describe('ISK-200', () => {
     const status = within(await region('self-status'));
     expect(await status.findByRole('heading', { name: 'สถานะ' })).toBeTruthy();
     const fear = (await status.findByText('หวาดกลัว')).closest('li') as HTMLElement;
-    expect(within(fear).getByText('ใช้สกิลฝ่ายดีไม่ได้ และทอยทุกครั้งแย่ลง หายเองเมื่อถึงยามเช้า')).toBeTruthy();
+    expect(within(fear).getByText('ใช้สกิลฝ่ายดีไม่ได้ และทอยทุกครั้งแย่ลง')).toBeTruthy();
     expect(within(fear).getByRole('img')).toBeTruthy();
-    const blessed = status.getByText('อวยพร').closest('li') as HTMLElement;
-    expect(blessed).not.toBe(fear);
-    expect(within(blessed).getByRole('img')).toBeTruthy();
+    expect(status.queryByText('อวยพร')).toBeNull();
   });
 
   it('ISK-200_C3_skill_grid', async () => {

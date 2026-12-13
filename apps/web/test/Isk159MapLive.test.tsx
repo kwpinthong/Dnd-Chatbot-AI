@@ -42,7 +42,7 @@ const mapImage = (map: HTMLElement) => within(map).getByRole('img', { name: /แ
 describe('ISK-159', () => {
   it('ISK159_C2_reload_on_phase', async () => {
     const baseUrl = playRoom('map-player-day');
-    fireEvent.click(await screen.findByRole('button', { name: 'แผนที่' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'แผนที่' }))[0]!);
     const map = await screen.findByRole('dialog', { name: 'แผนที่' });
     await waitFor(() => expect(mapImage(map)).toContain('map-city-day'));
     expect(mapCalls).toBe(1);
@@ -57,7 +57,7 @@ describe('ISK-159', () => {
 
   it('ISK159_C2_closed_no_reload', async () => {
     const baseUrl = playRoom('map-player-day');
-    await screen.findByRole('button', { name: 'แผนที่' });
+    (await screen.findAllByRole('button', { name: 'แผนที่' }))[0]!;
     mockRoom(baseUrl).nextTurn();
     await screen.findAllByText(/เทิร์น 2\/2/);
     mockRoom(baseUrl).nextTurn();
@@ -67,7 +67,7 @@ describe('ISK-159', () => {
 
   it('ISK159_C5_map_500_room_still_works', async () => {
     playRoom('map-error');
-    fireEvent.click(await screen.findByRole('button', { name: 'แผนที่' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'แผนที่' }))[0]!);
     const map = await screen.findByRole('dialog', { name: 'แผนที่' });
     await within(map).findByRole('alert');
     const boxes = screen.getAllByRole('textbox').filter((el) => !map.contains(el));

@@ -25,12 +25,12 @@ function slowScripts() {
   uninstall();
   uninstall = installMock({ timeScale: 0.5, latencyMs: 0 });
 }
-const party = () => screen.findByRole('region', { name: 'ปาร์ตี้' });
+const party = () => screen.findByRole('group', { name: 'ปาร์ตี้' }); // ISK-249: the cards of the masthead
 const character = () => screen.findByRole('region', { name: 'ตัวละคร' });
 const skills = async () => within(await screen.findByRole('region', { name: 'สกิล' }));
 const row = async (name: string) => {
   const box = within(await party());
-  return (await box.findByText(name)).closest('li') as HTMLElement;
+  return (await box.findByText(name)).closest('[data-design=party-card]') as HTMLElement;
 };
 
 describe('ISK-175', () => {
@@ -38,14 +38,14 @@ describe('ISK-175', () => {
     playRoom('normal');
     const list = within(await party());
     for (const name of ['นก', 'เบล', 'ต้น']) expect(await list.findByText(name)).toBeTruthy();
-    // ISK-197: the tag on the right: "เจ้า" on yours, online / offline as a word on the others; HP is only on your row
-    expect(within(await row('ต้น')).getByText('ออฟไลน์')).toBeTruthy();
-    expect(within(await row('เบล')).getByText('ออนไลน์')).toBeTruthy();
+    // ISK-249: "เจ้า" on yours, an offline card is dimmed (class off); the HP bar is only on your card
+    expect((await row('ต้น')).classList.contains('off')).toBe(true);
+    expect((await row('เบล')).classList.contains('off')).toBe(false);
     expect(within(await row('นก')).getByText('เจ้า')).toBeTruthy();
     expect(within(await row('เบล')).queryByText('เจ้า')).toBeNull();
-    expect(within(await row('เบล')).queryAllByRole('meter')).toHaveLength(0);
-    await waitFor(() => expect(list.getAllByRole('meter')).toHaveLength(1));
-    expect(within(await row('นก')).getAllByRole('meter')).toHaveLength(1);
+    expect(within(await row('เบล')).queryAllByRole('progressbar')).toHaveLength(0);
+    await waitFor(() => expect(list.getAllByRole('progressbar')).toHaveLength(1));
+    expect(within(await row('นก')).getAllByRole('progressbar')).toHaveLength(1);
     // ISK-197: the "ส่งแล้ว x/y" line is not under the list any more (the eye bar of ISK-198 carries it)
     expect(list.queryByText(/ส่งแล้ว/)).toBeNull();
   });
@@ -60,7 +60,9 @@ describe('ISK-175', () => {
       expect(li.textContent).not.toMatch(/ส่งแล้ว|ยังไม่ส่ง/);
     }
     // the rows of everyone: no sent / not-sent word anywhere
-    expect(list.getAllByRole('listitem').every((li) => !/ส่งแล้ว|ยังไม่ส่ง/.test(li.textContent ?? ''))).toBe(true);
+    expect(document.querySelectorAll('[data-design=party-card]')).toHaveLength(3);
+    expect([...document.querySelectorAll('[data-design=party-card]')].every((li) => !/ส่งแล้ว|ยังไม่ส่ง/.test(li.textContent ?? ''))).toBe(true);
+    expect(list.queryByText(/ส่งแล้ว/)).toBeNull();
   });
 
   it('ISK-175_C3_character_card_meters_and_chips', async () => {

@@ -12,8 +12,10 @@ import { CharacterCard } from './play/chat/CharacterCard.tsx';
 import { CompactHudBar, CompactStatusRow, HudBar } from './play/chat/Hud.tsx';
 import { SkillGrid } from './play/chat/SkillGrid.tsx';
 import { PartyColumn } from './play/chat/PartyColumn.tsx';
-import { InfoPanel, InfoTabBody, type InfoData } from './play/chat/InfoPanel.tsx';
+import { InfoPanel, InfoTabBody, InfoTabs, type InfoData } from './play/chat/InfoPanel.tsx';
 import { MobileLayout } from './play/chat/MobileLayout.tsx';
+import { SkillDialog } from './play/chat/SkillDialog.tsx';
+import { useInfoSheet } from './play/chat/useInfoSheet.ts';
 import { SceneStage } from './play/chat/SceneStage.tsx';
 import { TurnBar } from './play/chat/TurnBar.tsx';
 import { NpcChatBox, httpNpcChatApi } from './play/chat/NpcChat.tsx';
@@ -24,7 +26,7 @@ import { hitAcknowledged, rememberHitAcknowledged } from './play/hit-ack.ts';
 import { changeCompanion, usePlayData } from './play/play-api.ts';
 import { MapPanel } from './play/map/MapPanel.tsx';
 import { PrivateColumn } from './play/PrivateColumn.tsx';
-import { RoomMenu } from './play/TopBar.tsx';
+import { RoomMenu, TopBar } from './play/TopBar.tsx';
 import { getGame } from './game-api.ts';
 import { connectRoom, type RoomConnection, type RoomConnectionStatus } from './room-api.ts';
 import { secretQuota } from './screen-models.ts';
@@ -55,7 +57,10 @@ export function PlayRoom({
   onClosed,
   onEnterRound,
   startWithMap = false,
+  mock,
 }: {
+  /** ISK-248: the gallery's start state of a mock scenario (who we talk to, the text in the box); the app never sets it. */
+  mock?: { talkingTo?: string | undefined; draft?: string | undefined };
   /** ISK-156: open with the map showing (the dev gallery's map screens). */
   startWithMap?: boolean;
   apiBaseUrl: string;
@@ -75,7 +80,7 @@ export function PlayRoom({
   const [room, setRoom] = useState<RoomState>();
   const [entries, setEntries] = useState<RoomEntry[]>([]);
   const [fatal, setFatal] = useState<string>();
-  const [draft, setDraft] = useState<ActionDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<ActionDraft>({ ...EMPTY_DRAFT, text: mock?.draft ?? '' });
   const [problem, setProblem] = useState<string>();
   const [waitingReply, setWaitingReply] = useState(false);
   const [whisperText, setWhisperText] = useState('');
@@ -90,13 +95,32 @@ export function PlayRoom({
   const [menuOpen, setMenuOpen] = useState(false);
   /** ISK-178: the phone's [☰], where the menu sheet gives the focus back. */
   const menuBtn = useRef<HTMLButtonElement>(null);
+  /** ISK-249: the desktop masthead's buttons: the info sheet, the skill dialog, and the button the focus goes back to. */
+  const sheet = useInfoSheet();
+  const [skillsOpen, setSkillsOpen] = useState(false);
+  const mastFrom = useRef<HTMLElement | null>(null);
+  const { tab: sheetTab, close: sheetClose } = sheet;
+  const closeSheet = () => {
+    sheetClose();
+    mastFrom.current?.focus();
+  };
+  useEffect(() => {
+    if (!sheetTab) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      sheetClose();
+      mastFrom.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [sheetTab, sheetClose]);
   const [historyOpen, setHistoryOpen] = useState(false);
   /** ISK-011: the report box, opened from the menu; mounted here so a draft outlives the menu and the layout. */
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [companionTick, setCompanionTick] = useState(0);
   const [companionProblem, setCompanionProblem] = useState<string>();
   /** GEN-149: the NPC whose chat box is open. */
-  const [chatWith, setChatWith] = useState<{ ref: string; name: string } | null>(null);
+  const [chatWith, setChatWith] = useState<{ ref: string; name: string } | null>(mock?.talkingTo ? { ref: mock.talkingTo, name: '' } : null);
   const chatApi = useMemo(() => httpNpcChatApi(apiBaseUrl, token), [apiBaseUrl, token]);
   const compact = useCompact();
   const votes = useEntryVotes(apiBaseUrl, token);
@@ -259,6 +283,11 @@ export function PlayRoom({
             setMenuOpen(false);
             setHistoryOpen(true);
           }}
+          onSelf={() => {
+            setMenuOpen(false);
+            mastFrom.current = root.current?.querySelector<HTMLElement>('[data-menu-trigger]') ?? null;
+            sheet.show('self');
+          }}
         />
       )}
       <p role="status" aria-label={t.connectionLabel} data-connection={connection} className={online ? 'sr-only' : 'play-conn'}>
@@ -401,9 +430,22 @@ export function PlayRoom({
               />
             ) : (
               <DesktopLayout
-                hud={<HudBar room={room} gameName={gameName} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
+                hud={
+                  <TopBar
+                    room={room}
+                    character={data.character}
+                    gameName={gameName}
+                    menuOpen={menuOpen}
+                    onMenu={() => setMenuOpen((v) => !v)}
+                    onPick={(kind, from) => {
+                      mastFrom.current = from;
+                      if (kind === 'skills') setSkillsOpen(true);
+                      else if (kind === 'map') info.onMap?.();
+                      else sheet.show(kind);
+                    }}
+                  />
+                }
                 notices={notices}
-                party={<PartyColumn room={room} character={data.character} selfAvatarId={data.character?.avatarId} />}
                 turn={<TurnBar room={room} selfAvatarId={data.character?.avatarId} />}
                 feed={feed}
                 side={
@@ -417,6 +459,29 @@ export function PlayRoom({
               />
             )}
           </div>
+          {!compact && (
+            <>
+              <SkillDialog open={skillsOpen} onClose={() => setSkillsOpen(false)} returnTo={mastFrom} skills={data.inventory?.skills ?? []} onUse={info.onUse} />
+              {/* ISK-249: what the right panel holds opens as the phone's sheet, from the masthead's buttons */}
+              {sheet.tab && (
+                <div className="v3m-sheet v3d-sheet" role="dialog" aria-modal="true" aria-label={t.chat.panel.label}>
+                  <div className="v3m-sheet__head">
+                    <button type="button" className="v3m-sheet__close" onClick={closeSheet}>
+                      {t.chat.bar.close}
+                    </button>
+                  </div>
+                  <InfoTabs tab={sheet.tab} onPick={sheet.show}>
+                    <InfoTabBody
+                      tab={sheet.tab}
+                      {...info}
+                      onTravel={info.onTravel && (() => { sheet.close(); info.onTravel?.(); })}
+                      onChat={info.onChat ? (npc) => { sheet.close(); info.onChat?.(npc); } : null}
+                    />
+                  </InfoTabs>
+                </div>
+              )}
+            </>
+          )}
           {history}
         </>
         );

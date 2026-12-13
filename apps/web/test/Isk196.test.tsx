@@ -26,21 +26,19 @@ describe('ISK-196', () => {
     playRoom('design-play');
     const bar = await banner();
     expect(await bar.findByText('Isekai Chronicles')).toBeTruthy();
-    expect(await bar.findByText('หุบเขาเถ้าถ่าน')).toBeTruthy();
-    expect(await bar.findByText('วันที่ 3 · ยามค่ำ · ตา 2/2')).toBeTruthy();
+    expect(await bar.findByText('ห้อง · เงาใต้โบสถ์')).toBeTruthy();
+    expect(await bar.findByText('วันที่ 3 · ตา 2/2')).toBeTruthy();
     expect(bar.queryByText(/ส่งแล้ว/)).toBeNull();
   });
 
   it('ISK-196_C2_weather_icon_in_chip', async () => {
     playRoom('normal');
     const bar = await banner();
-    const icon = await bar.findByLabelText('ฝนตก');
-    const chip = icon.closest('.hud-chip');
-    expect(chip).toBeTruthy();
-    expect(chip!.textContent).toMatch(/^วันที่ 3 · ยามบ่าย · ตา 1\/2$/);
+    // ISK-249: the masthead's clock: line 1 day + turn, line 2 period + weather (no icon chip any more)
+    expect((await bar.findByText('ยามบ่าย · ฝนตก')).textContent).toBe('ยามบ่าย · ฝนตก');
+    expect(bar.getByText('วันที่ 3 · ตา 1/2')).toBeTruthy();
     await waitFor(() => expect(bar.getAllByText(/ตา \d\/2/)).toHaveLength(1));
     const text = (document.querySelector('[role=banner]') as HTMLElement).textContent ?? '';
-    expect(text).not.toContain('ฝนตก');
     expect(text).not.toContain('เทิร์น');
     expect(text).not.toContain('/12');
   });

@@ -205,8 +205,11 @@ export function RollBadge({ roll }: { roll: RollView }) {
         <svg className="chat-roll__die" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 2l9 5v10l-9 5-9-5V7z M12 2v20 M3 7l9 5 9-5" />
         </svg>
-        <span className="chat-roll__label">{playText.chat.rollD20}</span>
-        <span className="chat-roll__face">{roll.d20}</span>
+        <span style={{ display: 'contents' }}>
+          <span className="chat-roll__label">{playText.chat.rollD20}</span>
+          {' = '}
+          <span className="chat-roll__face">{roll.d20}</span>
+        </span>
         <span className="chat-roll__hard">{roll.difficulty}</span>
         <span className="chat-roll__out">{playText.outcome[roll.outcome]}</span>
       </div>
@@ -228,13 +231,13 @@ export function RollBadge({ roll }: { roll: RollView }) {
  * A status we gained, as a chip with its picture ("หวาดกลัว · ไค"). The colour follows the kind of the status in
  * gen-v1-index.json (buff green, debuff red, curse purple with a dashed line); the word says it too.
  */
-export function StatusChip({ label, who }: { label: string; who: string }) {
+export function StatusChip({ label }: { label: string }) {
   const kind = statusKind(label);
   const art = statusArt(label);
   return (
     <span className="chat-status" data-kind={kind ?? 'plain'}>
       {art ? <img src={art} alt="" width="22" height="22" /> : <span aria-hidden="true"><GameIcon icon={null} label="" size={18} fallback={{ kind: 'builtin', name: kind === 'buff' ? 'fx-buff' : 'fx-debuff' }} /></span>}
-      {`${label} · ${who}`}
+      {`${playText.changes.stat.status_gained} ${label}`}
     </span>
   );
 }
