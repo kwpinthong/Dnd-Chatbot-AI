@@ -4,6 +4,7 @@ import publicIcon from '../assets/icons/visibility-public.svg';
 import { omenBlocked, turnGroups } from '../screen-models.ts';
 import { Button, MaskIcon, Skeleton, playText } from '../ui/index.ts';
 import { mapText } from './map/map-text.ts';
+import { Avatar } from './chat/Bubbles.tsx';
 import { fetchTravel, type PlayData } from './play-api.ts';
 
 const t = playText;
@@ -18,6 +19,7 @@ interface HereChip {
   text: string;
   npc?: string;
   chat?: string;
+  art?: string;
 }
 
 function hereChips(data: PlayData, allies: RoomState['you']['allies']): HereChip[] {
@@ -28,7 +30,7 @@ function hereChips(data: PlayData, allies: RoomState['you']['allies']): HereChip
       .filter((s, i, all): s is string => Boolean(s) && all.indexOf(s) === i)
       .join(' · '),
   }));
-  return [...people, ...data.npcs.map((n) => ({ text: n.name, npc: n.nameRevealed ? n.ref : undefined, chat: n.ref }))];
+  return [...people, ...data.npcs.map((n) => ({ text: n.name, npc: n.nameRevealed ? n.ref : undefined, chat: n.ref, art: n.art }))];
 }
 
 /** The place's name, zone, who sees it and [เดินทาง] (the "สถานที่" tab). */
@@ -83,6 +85,7 @@ export function HereList({
     <ul className="play-here" aria-label={t.place.here}>
       {chips.slice(0, MAX_CHIPS).map((chip, i) => (
         <li key={i} className="chip">
+          {chip.art && <Avatar name={chip.text} art={chip.art} size="sm" />}
           {chip.text}
           {canSave && chip.npc && !mine.has(chip.npc) && (
             <Button aria-label={t.companions.saveName(chip.text)} onClick={() => onSave(chip.npc!)}>

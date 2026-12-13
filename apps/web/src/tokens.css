@@ -1,32 +1,32 @@
-/* Isekai Chronicles — UI tone v2: N2 Amber Tide (GEN-085, Q-187)
-   Q-188 ปรับแล้ว: --bg/--panel/--line เขียวขึ้นนิด (navy อม teal), --highlight อำพัน → ทองอ่อน,
-   เพิ่ม --ornament = เส้นทองบาง 1px ตกแต่งมุมแผง (ไม่ใช้ภาพพื้นหลัง)
-   contrast-check (vault: wiki/brainstorm/Isekai Chronicles - UI Tone v2/) ผ่าน 33/33 คู่ ต่ำสุด 6.06:1 (--danger บน --hit-bg)
-   Nok 2026-11-23: ทุกหน้าใช้พาเลตต์ของ Claude design (docs/design/ui-v3-chat) = ค่า Amber Tide เดิมก่อน Q-188:
-   --bg #0F1A2B, --panel #16243A, --line #2B3F5A, --muted #9FB0C3, --highlight #F0B44C, --bubble-npc #1D2C45
-   (ค่า v2 ที่ปรับตาม Q-188: --bg #0D1C27, --panel #142A37, --line #28465A, --muted #A3B1C4, --highlight #E8C878) */
+/* Isekai Chronicles — UI tone: Core (Nok 2026-12-13: ใช้ asset ชุด Core ทั้งหมด และปรับส่วนที่ Core ไม่มีให้เข้าชุด)
+   ค่าสีมาจาก UI ต้นแบบของ Core (isekai-chronicles-ui-v01): พื้นเขียวป่าเข้ม, ตัวหนังสือสีกระดาษ, ทองด้าน
+   สีที่ Core ไม่มี (ลับ, เบาะแส, สีประจำ NPC, โดนโจมตี) ปรับให้อุ่นและหม่นลงเข้าชุดเดียวกัน
+   ทุกคู่สีตัวหนังสือ/พื้นตรวจใน test/contrast.ts (ตัวหนังสือ >= 4.5:1, ชิ้นส่วน >= 3:1)
+   ก่อนหน้านี้: N2 Amber Tide (GEN-085, Q-187/Q-188) พื้น navy + เขียวน้ำทะเล — ดูใน git */
 @font-face { font-family: "Anuphan"; src: url("./assets/fonts/woff2/Anuphan-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Anuphan"; src: url("./assets/fonts/woff2/Anuphan-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Anuphan"; src: url("./assets/fonts/woff2/Anuphan-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Noto Serif Thai"; src: url("./assets/fonts/woff2/NotoSerifThai-400.woff2") format("woff2"); font-weight: 400; font-display: swap; } /* ฟอนต์หัวเรื่องของ Core: มีเฉพาะอักษรไทย น้ำหนักเดียว */
 @font-face { font-family: "Trirong"; src: url("./assets/fonts/woff2/Trirong-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Trirong"; src: url("./assets/fonts/woff2/Trirong-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 
 :root {
-  --bg: #0F1A2B;  --panel: #16243A;  --line: #2B3F5A;
-  --text: #E8EEF5;  --muted: #9FB0C3;
-  --accent: #3CCFC0;  --on-accent: #0B1422;  --highlight: #F0B44C;
-  --ornament: #C9A45C; /* เส้นทอง 1px มุมแผง/หัวคอลัมน์/เส้นรูน (ตกแต่ง ไม่ใช้กับตัวหนังสือ) */
-  --danger: #F4877A;  --success: #8FD18B;  --secret: #C3B1F5;
-  --private-bg: #211C36;  --hit-bg: #3D1F22;
-  --card-bg: #EDE6D6;  --card-text: #142A37;
-  --bubble-own: #3A2E14;  --bubble-npc: #1D2C45;  --text-soft: #C8D4E1;  --star: #E8EEF5; /* GEN-122 หน้า Play แบบแชต: กล่องของเรา / กล่อง NPC / ตัวเอียงบรรยาย / จุดดาวบนพื้น (ใช้กับ color-mix ให้จาง) */
-  --page: #0B1422;  --panel-deep: #13203A;  --line-input: #3A4E68; /* GEN-132 ของ mockup ที่ไม่เคยมี token: พื้นหลังหลังดาว / แผงข้อมูลขวา / ขอบช่องพิมพ์ */
-  --npc-1: #F2B35E;  --npc-2: #7CC8F2;  --npc-3: #F29CC0;  --npc-4: #9FD67A;  --npc-5: #F5A37A;  --npc-6: #D9A8EE; /* GEN-148 สีประจำ NPC ตามลำดับที่พูดใน feed: ชื่อบนพื้น feed/กล่อง และพื้น avatar ใต้ตัวอักษร --on-accent (>= 4.5:1 ทุกคู่) */
-  --clue: #C9B6F2; /* ISK-013 กล่องเบาะแส (ขอบ + ตัวอักษร) ม่วงอ่อน: 10.4:1 บน --page, 8.8:1 บน --panel */
-  --panel2: #1D2C45;  --line-strong: #4A6280;  --accent-hover: #5BE0D3;  --placeholder: #8597AC; /* ISK-135 ค่า mockup UI v1 ที่ยังไม่มี token: เส้นเด่น / ปุ่ม primary ตอน hover / placeholder */
-  --off: #F3A55B; /* ISK-201 ป้ายชนิดสกิล "โจมตี" ตาม UI-P2 */
-  --own: #2E2A1C; /* ISK-198 พื้นกล่องข้อความของเรา ตาม UI-P1 (ชนะ --bubble-own) */
-  --font-display: "Trirong", serif;
+  --bg: #101613;  --panel: #161E19;  --line: #39443A;
+  --text: #F3EAD8;  --muted: #A9B0A0;
+  --accent: #DBB780;  --on-accent: #17150E;  --highlight: #EBCB95;
+  --ornament: #B8935C; /* เส้นทอง 1px มุมแผง/หัวคอลัมน์/เส้นรูน (ตกแต่ง ไม่ใช้กับตัวหนังสือ) */
+  --danger: #F0958A;  --success: #9ACBA9;  --secret: #CDB9E8;
+  --private-bg: #211C2A;  --hit-bg: #3A201D;
+  --card-bg: #EFE3CB;  --card-text: #1D2620;
+  --bubble-own: #332A18;  --bubble-npc: #1C2A24;  --text-soft: #D6D2BF;  --star: #F3EAD8; /* GEN-122 หน้า Play แบบแชต: กล่องของเรา / กล่อง NPC / ตัวเอียงบรรยาย / จุดดาวบนพื้น (ใช้กับ color-mix ให้จาง) */
+  --page: #0C110E;  --panel-deep: #131A16;  --line-input: #485747; /* GEN-132 พื้นหลังหลังดาว / แผงข้อมูลขวา / ขอบช่องพิมพ์ */
+  --npc-1: #F2C07E;  --npc-2: #8FCBD8;  --npc-3: #EBA3B4;  --npc-4: #A9D089;  --npc-5: #EFA583;  --npc-6: #D3B0E0; /* GEN-148 สีประจำ NPC ตามลำดับที่พูดใน feed: ชื่อบนพื้น feed/กล่อง และพื้น avatar ใต้ตัวอักษร --on-accent (>= 4.5:1 ทุกคู่) */
+  --clue: #CDB9E8; /* ISK-013 กล่องเบาะแส (ขอบ + ตัวอักษร) */
+  --panel2: #202922;  --line-strong: #5C6A5A;  --accent-hover: #EBCB95;  --placeholder: #8F9787; /* ISK-135 เส้นเด่น / ปุ่ม primary ตอน hover / placeholder */
+  --off: #F0AA68; /* ISK-201 ป้ายชนิดสกิล "โจมตี" */
+  --own: #2B2718; /* ISK-198 พื้นกล่องข้อความของเรา (ชนะ --bubble-own) */
+  --plate-hi: #EBCF98;  --plate: #CFA76B;  --plate-text: #2A2013; /* ป้ายชื่อทองของ NPC บนฉาก */
+  --font-display: Georgia, "Noto Serif Thai", "Trirong", serif; /* Georgia ไม่มีอักษรไทย อักษรไทยจึงตกไปที่ Noto Serif Thai */
   --font-body: "Anuphan", sans-serif;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
   --radius-sm: 4px; --radius-md: 8px; --radius-pill: 999px;

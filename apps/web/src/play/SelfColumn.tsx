@@ -2,7 +2,9 @@ import { fallbackIcon, type CharacterView, type CompanionView, type InventoryEnt
 import { useRef, useState, type ReactNode } from 'react';
 import { bondBar, injuryWord, staminaWord } from '../screen-models.ts';
 import { Banner, BottomSheet, Button, GameIcon, Meter, Panel, Skeleton, StepBar, playText } from '../ui/index.ts';
-import { skillArt, statusArt } from '../ui/gen-art.ts';
+import { itemArt, skillArt, statusArt } from '../ui/gen-art.ts';
+import { Avatar } from './chat/Bubbles.tsx';
+import { npcFeeling } from './npc-art.ts';
 import { useCompact } from './chat/useCompact.ts';
 import type { PlayData } from './play-api.ts';
 
@@ -116,6 +118,7 @@ export function Companions({ companions, onRelease, problem }: { companions: Com
         <ul className="play-list">
           {companions.map((c) => (
             <li key={c.ref} className="play-companion">
+              {c.art && <Avatar name={c.name} art={c.art} feeling={npcFeeling(c.art, c.bond)} />}
               <span className="play-companion__name">{c.name}</span>
               {c.role === 'main' && <span className="chip">{t.companions.main}</span>}
               {onRelease && (
@@ -143,7 +146,7 @@ export const isActive = (e: InventoryEntry) => /active/i.test(e.triggerType ?? '
 export function Entry({ entry, onUse }: { entry: InventoryEntry; onUse: ((name: string) => void) | null }) {
   return (
     <li className="play-skill" title={entry.description}>
-      <GameIcon icon={entry.icon} label={entry.name} size={20} fallback={fallbackIcon(entry)} art={skillArt(entry.name) ?? undefined} />
+      <GameIcon icon={entry.icon} label={entry.name} size={32} fallback={fallbackIcon(entry)} art={skillArt(entry.name) ?? itemArt(entry.name) ?? undefined} />
       <span className="play-skill__name">{entry.name}</span>
       <span className="play-skill__meta">
         {[entry.rank ? t.inventory.rank(entry.rank) : null, entry.triggerType, entry.usesLeftToday != null ? t.inventory.usesLeft(entry.usesLeftToday) : null]
