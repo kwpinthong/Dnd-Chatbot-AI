@@ -203,8 +203,8 @@ describe('ISK-119 on the server', { timeout: 60_000 }, () => {
     const fear: IconRef = { kind: 'builtin', name: 'fx-fear' };
     const view = GmConsoleResponse.parse((await call('GET', '/api/game/gm/console', { token: t.gm!.token })).body);
     const mine = view.characters.find((c) => c.memberId === t.b.memberId)!.curses;
-    expect(mine).toEqual([{ label: FEAR, source: 'Venom of Despair', value: -3, turnsLeft: 4, icon: fear }]);
-    expect(view.npcs![0]!.curses).toEqual([{ label: FEAR, source: 'Venom of Despair', value: -3, turnsLeft: 4, icon: fear }]);
+    expect(mine).toEqual([{ id: `player:${t.b.memberId}:Venom of Despair`, label: FEAR, source: 'Venom of Despair', value: -3, turnsLeft: 4, icon: fear }]);
+    expect(view.npcs![0]!.curses).toEqual([{ id: `npc:${npc.id}:Venom of Despair`, label: FEAR, source: 'Venom of Despair', value: -3, turnsLeft: 4, icon: fear }]);
 
     const skill = InventoryResponse.parse((await call('GET', '/api/game/inventory', { token: t.a.token })).body).inventory.skills[0]!;
     const abilities = (await getSet(token, 'Ability')).value;

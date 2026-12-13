@@ -50,6 +50,8 @@ export type PlaceView = z.infer<typeof PlaceView>;
 
 /** A timed curse as the Human GM sees it (GEN-095): its source, d20 change and turns left (this turn included). */
 export const GmCurseView = z.strictObject({
+  /** ISK-238: `${holderKind}:${holderId}:${source}`, what POST /api/game/gm/curse/remove takes. */
+  id: z.string(),
   label: z.string(),
   source: z.string(),
   value: z.number().int(),

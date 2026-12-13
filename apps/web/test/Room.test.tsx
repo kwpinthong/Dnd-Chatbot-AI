@@ -540,8 +540,9 @@ describe('GEN-058 Human GM console in the play room (web)', () => {
       actions: [],
       events: [],
       legendaries: [],
-      pending: pending ? { at: { day: 1, phase: 'EOSORIA', turn: 1 }, entries: [{ index: 0, kind: 'narration', memberId: 'm-bee', locationId: null, text: 'ฉบับเดิม', edited: false }], results: [] } : null,
+      pending: pending ? { at: { day: 1, phase: 'EOSORIA', turn: 1 }, entries: [{ index: 0, kind: 'narration', memberId: 'm-bee', locationId: null, text: 'ฉบับเดิม', edited: false, released: false, replyTo: null }], results: [] } : null,
       fallbacks: [],
+      aiBudget: { usedPct: 0, month: '2026-11' },
     });
     loggedIn(gmGame, {
       'GET /api/game/gm/console': () => Response.json(view(++consoleCalls > 1)),

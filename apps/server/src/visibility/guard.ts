@@ -13,6 +13,8 @@ export const PLAYER_FORBIDDEN_KEYS: ReadonlySet<string> = new Set([
   'loreEn',
   'descriptionEn',
   'effectEn',
+  // ISK-237: the game's AI budget is for the Human GM console only.
+  'aiBudget',
 ]);
 
 /** Dotted paths (`people.0.karma`) of every forbidden key anywhere in `payload`; empty = safe for a player. */

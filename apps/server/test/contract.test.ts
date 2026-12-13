@@ -190,6 +190,11 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await hit(call, 'GET /api/game/gm/console', { token: t.a.token });
     await hit(call, 'POST /api/game/gm/adjust', { token: tgm, body: { field: 'hp', memberId: t.a.memberId, value: 20, reason: 'ทดสอบสัญญา' } });
     await hit(call, 'POST /api/game/gm/events', { token: tgm, body: { day: 6, phase: 'EOSORIA', title: 'ไฟไหม้ตลาด', reason: 'ทดสอบสัญญา' } });
+    // ISK-238: a curse working on the current turn, removed by the GM.
+    server!.db
+      .prepare("insert into game_status (game_id, holder_kind, holder_id, source, label, value, from_turn, until_turn, cast_by, updated_at) select game_id, 'player', id, 'Venom of Despair', 'หวาดกลัว', -3, 0, 3, null, ? from member where id = ?")
+      .run(CLOCK, t.a.memberId);
+    await hit(call, 'POST /api/game/gm/curse/remove', { token: tgm, body: { id: `player:${t.a.memberId}:Venom of Despair` } });
 
     // --- The play room: one turn held for the GM, edited and approved ---
     moveCharacter(server!.orm, t.a.memberId, FOUNTAIN, CLOCK);
@@ -223,6 +228,8 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await a.waitFor((m) => m.type === 'entry' && m.entry.kind === 'narration');
     // GEN-128: the turn's NPC lines wait in the console too; the GM approves them as they are.
     expect((await heldTurn(call, tgm)).dialogue).toBe(true);
+    // ISK-237: the first line goes out on its own; the approve sends the rest (409 when that one was the only line).
+    await hit(call, 'POST /api/game/gm/turn/approve-entry', { token: tgm, body: { index: 0 } });
     await hit(call, 'POST /api/game/gm/turn/approve', { token: tgm });
     await Promise.race([a, b, c].map((x) => x.waitFor((m) => m.type === 'entry' && m.entry.kind === 'npc')));
     await hit(call, 'GET /api/game/gm/log', { token: tgm });

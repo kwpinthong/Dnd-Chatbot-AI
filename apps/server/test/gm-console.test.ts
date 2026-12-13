@@ -156,8 +156,17 @@ describe('GEN-058 Human GM console', { timeout: 60_000 }, () => {
     const held = await heldTurn(t.call, t.gm!.token);
     expect(held.at).toEqual({ day: 1, phase: 'EOSORIA', turn: 1 });
     expect(held.entries).toEqual([
-      { index: 0, kind: 'feed', memberId: null, locationId: 'inn', text: FEED, edited: false },
-      { index: 1, kind: 'narration', memberId: t.a.memberId, locationId: null, text: ORIGINAL_A, edited: false },
+      { index: 0, kind: 'feed', memberId: null, locationId: 'inn', text: FEED, edited: false, released: false, replyTo: null },
+      {
+        index: 1,
+        kind: 'narration',
+        memberId: t.a.memberId,
+        locationId: null,
+        text: ORIGINAL_A,
+        edited: false,
+        released: false,
+        replyTo: { memberId: t.a.memberId, name: 'ลิน', text: 'เดินสำรวจตลาด' },
+      },
     ]);
     expect(held.results.find((r) => r.memberId === t.a.memberId)).toEqual({
       memberId: t.a.memberId,
