@@ -1,6 +1,8 @@
 // ISK-250: the stage of the desktop Play room (mockup UI-P1 main.stage): what is in it, what is gone, and the colours.
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { installMock, MOCK_TOKEN, mockBaseUrl } from '../src/mock/install.ts';
 import { scenarioById } from '../src/mock/scenarios.ts';
@@ -63,8 +65,10 @@ describe('ISK-250', () => {
   });
 
   it('ISK-250_C7_contrast', () => {
-    const tokens = readFileSync('src/tokens.css', 'utf8');
-    const css = readFileSync('src/play/chat/stage.css', 'utf8');
+    // paths from this file, not the cwd (other tests may change it in the same worker)
+    const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
+    const tokens = readFileSync(join(src, 'tokens.css'), 'utf8');
+    const css = readFileSync(join(src, 'play/chat/stage.css'), 'utf8');
     const value = (name: string): string => {
       const hit = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(tokens);
       expect(hit, name).toBeTruthy();
