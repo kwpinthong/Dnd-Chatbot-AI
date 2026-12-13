@@ -321,6 +321,7 @@ const gameLog: In<typeof p.GameLogResponse> = {
 const origin: In<typeof p.OriginView> = {
   kind: 'standard',
   tierLabel: 'จุดเกิดมาตรฐาน',
+  rarity: { label: 'จุดเกิดทั่วไป', oneIn: null },
   spawnLabel: 'ลูกมือล้างจานประจำร้าน',
   location: { id: 'inn', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง' },
   initialTitle: 'ลูกมือผู้ขยันขันแข็ง',
@@ -460,6 +461,8 @@ export const CONTRACT_FIXTURES: Fixtures = {
   AppearanceOptionsResponse: [
     {
       categories: {
+        sex: [{ id: 'female', label: 'หญิง' }, { id: 'unspecified', label: 'ไม่ระบุ' }],
+        age: [{ id: 'adult', label: 'ผู้ใหญ่' }],
         hairColor: [{ id: 'black', label: 'ดำ' }, { id: 'red', label: 'แดง' }],
         hairStyle: [{ id: 'long', label: 'ยาว' }, { id: 'shaved', label: 'โกน' }],
         eyes: [{ id: 'blue', label: 'ฟ้า' }, { id: 'heterochromia', label: 'สองสี' }],
@@ -471,6 +474,8 @@ export const CONTRACT_FIXTURES: Fixtures = {
     // ISK-007: the whole seed list (apps/server/assets/appearance-options.json), so every preset's default chips are offered
     {
       categories: {
+        sex: [{ id: 'male', label: 'ชาย' }, { id: 'female', label: 'หญิง' }, { id: 'unspecified', label: 'ไม่ระบุ' }],
+        age: [{ id: 'teen', label: 'วัยรุ่น' }, { id: 'adult', label: 'ผู้ใหญ่' }, { id: 'middle-aged', label: 'วัยกลางคน' }],
         hairColor: [{ id: 'black', label: 'ดำ' }, { id: 'brown', label: 'น้ำตาล' }, { id: 'blond', label: 'ทอง' }, { id: 'silver', label: 'เงิน' }, { id: 'red', label: 'แดง' }, { id: 'white', label: 'ขาว' }],
         hairStyle: [{ id: 'short', label: 'สั้น' }, { id: 'long', label: 'ยาว' }, { id: 'ponytail', label: 'มัดหาง' }, { id: 'braid', label: 'ถักเปีย' }, { id: 'wavy', label: 'หยักศก' }, { id: 'shaved', label: 'โกน' }],
         eyes: [{ id: 'black', label: 'ดำ' }, { id: 'brown', label: 'น้ำตาล' }, { id: 'blue', label: 'ฟ้า' }, { id: 'green', label: 'เขียว' }, { id: 'gold', label: 'ทอง' }, { id: 'heterochromia', label: 'สองสี' }],

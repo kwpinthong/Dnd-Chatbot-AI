@@ -12,6 +12,8 @@ import {
 // ISK-006: the appearance sentence is built from chips (+ a short free text) by one function the server and web share.
 
 const MAPS: Record<keyof AppearanceLabels, Record<string, string>> = {
+  sex: { male: 'ชาย', female: 'หญิง', unspecified: 'ไม่ระบุ' },
+  age: { teen: 'วัยรุ่น', adult: 'ผู้ใหญ่', 'middle-aged': 'วัยกลางคน' },
   hairColor: { black: 'ดำ', brown: 'น้ำตาล', blond: 'ทอง', silver: 'เงิน', red: 'แดง', white: 'ขาว' },
   hairStyle: { short: 'สั้น', long: 'ยาว', ponytail: 'มัดหาง', braid: 'ถักเปีย', wavy: 'หยักศก', shaved: 'โกน' },
   eyes: { black: 'ดำ', brown: 'น้ำตาล', blue: 'ฟ้า', green: 'เขียว', gold: 'ทอง', heterochromia: 'สองสี' },

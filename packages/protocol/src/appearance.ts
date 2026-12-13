@@ -6,17 +6,26 @@ import presets from './avatar-presets.json' with { type: 'json' };
  * builds the sentence once at creation (`composeAppearance`) and stores it; the chip list is the game data set
  * Appearance_Options (admin editable: ids stay, labels change, values are added or hidden).
  */
-export const APPEARANCE_CATEGORIES = ['hairColor', 'hairStyle', 'eyes', 'build', 'outfit', 'feature'] as const;
+export const APPEARANCE_CHIP_CATEGORIES = ['hairColor', 'hairStyle', 'eyes', 'build', 'outfit', 'feature'] as const;
+export type AppearanceChipCategory = (typeof APPEARANCE_CHIP_CATEGORIES)[number];
+/** ISK-234: sex (male / female / unspecified) and age (teen / adult / middle-aged); optional on a character (old ones have neither). */
+export const APPEARANCE_WHO_CATEGORIES = ['sex', 'age'] as const;
+export type AppearanceWhoCategory = (typeof APPEARANCE_WHO_CATEGORIES)[number];
+export const APPEARANCE_CATEGORIES = [...APPEARANCE_WHO_CATEGORIES, ...APPEARANCE_CHIP_CATEGORIES] as const;
 export type AppearanceCategory = (typeof APPEARANCE_CATEGORIES)[number];
 export const APPEARANCE_EXTRA_MAX_LENGTH = 80;
+/** The sex value that is left out of the sentence. */
+export const SEX_UNSPECIFIED = 'unspecified';
 
 /** The preset avatars (packages/protocol/src/avatar-presets.json): `alt` for the picture, the default chip per category. */
-export type AvatarPreset = { id: string; alt: string } & Record<AppearanceCategory, string>;
+export type AvatarPreset = { id: string; alt: string } & Record<AppearanceChipCategory, string>;
 export const AVATAR_PRESETS: readonly AvatarPreset[] = presets;
 export const AVATAR_IDS: readonly string[] = presets.map((p) => p.id);
 
 /** The chips a character was made with (ids; `extra` already normalised). */
 export const AppearanceTraits = z.strictObject({
+  sex: z.string().optional(),
+  age: z.string().optional(),
   hairColor: z.string(),
   hairStyle: z.string(),
   eyes: z.string(),
@@ -61,7 +70,7 @@ export type AppearanceLabels = AppearanceOptionsResponse['categories'];
 /** The data set grouped per category in its order: the values offered now, or every value (`withHidden`, to build a sentence). */
 export function appearanceLabels(options: readonly AppearanceOption[], withHidden = false): AppearanceLabels {
   const of = (category: AppearanceCategory) => options.filter((o) => o.category === category && (withHidden || !o.hidden)).map(({ id, label }) => ({ id, label }));
-  return { hairColor: of('hairColor'), hairStyle: of('hairStyle'), eyes: of('eyes'), build: of('build'), outfit: of('outfit'), feature: of('feature') };
+  return { sex: of('sex'), age: of('age'), hairColor: of('hairColor'), hairStyle: of('hairStyle'), eyes: of('eyes'), build: of('build'), outfit: of('outfit'), feature: of('feature') };
 }
 
 /** NFC, trimmed, every run of whitespace (line breaks included) one space. Plain text: tags are kept (escaped when shown). */
@@ -69,8 +78,15 @@ export const normalizeAppearanceExtra = (raw: string): string => raw.normalize('
 
 /** The chip parts of the sentence: hair, eyes, build, outfit, feature (none = left out). ISK-008 matches each one alone. */
 export function appearanceParts(traits: AppearanceTraits, labels: AppearanceLabels): string[] {
-  const label = (c: AppearanceCategory) => labels[c].find((o) => o.id === traits[c])?.label ?? traits[c];
+  const label = (c: AppearanceChipCategory) => labels[c].find((o) => o.id === traits[c])?.label ?? traits[c];
+  const who = (c: AppearanceWhoCategory) => {
+    const id = traits[c];
+    if (id === undefined || (c === 'sex' && id === SEX_UNSPECIFIED)) return [];
+    return [labels[c].find((o) => o.id === id)?.label ?? id];
+  };
   return [
+    ...who('sex'),
+    ...who('age'),
     traits.hairStyle === 'shaved' ? 'ศีรษะโกนเกลี้ยง' : `ผม${label('hairStyle')}สี${label('hairColor')}`,
     traits.eyes === 'heterochromia' ? 'ดวงตาสองสี' : `ดวงตาสี${label('eyes')}`,
     `รูปร่าง${label('build')}`,

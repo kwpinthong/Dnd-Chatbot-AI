@@ -233,10 +233,10 @@ describe('character avatar + appearance chips (ISK-006)', { timeout: 120_000 }, 
     expect(t.a.appearance).toBe(withLooks({ appearance: 'หญิงผ้าคลุมเทา แผลเป็นที่คาง' }).appearance);
   });
 
-  it('C10: GET /api/appearance-options needs no login and lists 6 categories with id + label; the old create contract still works', async () => {
+  it('C10: GET /api/appearance-options needs no login and lists 8 categories (ISK-234: + sex, age) with id + label; the old create contract still works', async () => {
     await boot();
     const list = await options();
-    expect(Object.keys(list.categories)).toEqual(['hairColor', 'hairStyle', 'eyes', 'build', 'outfit', 'feature']);
+    expect(Object.keys(list.categories)).toEqual(['sex', 'age', 'hairColor', 'hairStyle', 'eyes', 'build', 'outfit', 'feature']);
     expect(list.categories.hairColor).toEqual([
       { id: 'black', label: 'ดำ' },
       { id: 'brown', label: 'น้ำตาล' },

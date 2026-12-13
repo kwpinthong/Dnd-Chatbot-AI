@@ -1,5 +1,6 @@
 import {
   APPEARANCE_CATEGORIES,
+  APPEARANCE_CHIP_CATEGORIES,
   AVATAR_PRESETS,
   CHARACTER_NAME_MAX_LENGTH,
   characterFieldErrors,
@@ -255,7 +256,7 @@ export function CharacterScreen({
   const preset = AVATAR_PRESETS.find((p) => p.id === looks.avatarId);
   const pickedAvatar = preset && { alt: preset.alt, art: avatarArt(preset.id) };
   /** The chip the player picked in each category, in words. */
-  const chipLabels = APPEARANCE_CATEGORIES.map((c) => [CATEGORY_WORD[c], labels?.[c].find((o) => o.id === looks.traits[c])?.label ?? '-'] as const);
+  const chipLabels = APPEARANCE_CHIP_CATEGORIES.map((c) => [CATEGORY_WORD[c], labels?.[c].find((o) => o.id === looks.traits[c])?.label ?? '-'] as const);
 
   const summaryRows:[string, ReactNode][] = [
     ['ชื่อจริง', values.name.trim() || '-'],

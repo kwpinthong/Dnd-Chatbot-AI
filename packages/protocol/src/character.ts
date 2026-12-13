@@ -66,6 +66,8 @@ export const CharacterRequest = z.object({
   avatarId: z.string().optional(),
   appearanceTraits: z
     .object({
+      sex: z.string().optional(),
+      age: z.string().optional(),
       hairColor: z.string().optional(),
       hairStyle: z.string().optional(),
       eyes: z.string().optional(),

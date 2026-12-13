@@ -224,7 +224,7 @@ const LOOT_EMPTY = { loot: { ...LOOT_OFFER.loot, offer: null } };
 const LOOT_KEPT = { loot: { ...F.LootResponse[1]!.loot, canReroll: true } };
 const ORIGIN = OriginResponse.parse(F.OriginResponse[0]);
 /** A rare start whose crossing story the AI is still writing. */
-const RARE_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? { ...ORIGIN.origin, kind: 'special', tierLabel: 'จุดเกิดพิเศษ', narration: null } : null;
+const RARE_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? { ...ORIGIN.origin, kind: 'special', tierLabel: 'จุดเกิดพิเศษ', rarity: { label: 'จุดเกิดหายาก', oneIn: 3 }, narration: null } : null;
 /** Saving in the character steps answers like before the start (the default fixture is a started game's). */
 const DRAFT_SAVES = {
   'POST /api/game/character': ok(DRAFT_CHARACTER),

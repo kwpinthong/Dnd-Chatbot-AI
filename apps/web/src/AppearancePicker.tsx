@@ -1,5 +1,5 @@
 import {
-  APPEARANCE_CATEGORIES,
+  APPEARANCE_CHIP_CATEGORIES,
   APPEARANCE_EXTRA_MAX_LENGTH,
   AVATAR_PRESETS,
   composeAppearance,
@@ -16,7 +16,7 @@ import { Button, ErrorState, Field, Skeleton, VisibilityBadge } from './ui/index
 /** ISK-007: what the player has picked so far (nothing yet = null / missing key). */
 export interface Looks {
   avatarId: string | null;
-  traits: Partial<Record<AppearanceCategory, string>>;
+  traits: Partial<Record<AppearanceCategory, string | undefined>>;
   extra: string;
 }
 export const NO_LOOKS: Looks = { avatarId: null, traits: {}, extra: '' };
@@ -24,14 +24,14 @@ export const NO_LOOKS: Looks = { avatarId: null, traits: {}, extra: '' };
 /** The chip list of GET /api/appearance-options as the page holds it. */
 export type LooksOptions = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ok'; labels: AppearanceLabels };
 
-export const CATEGORY_WORD: Record<AppearanceCategory, string> = { hairColor: 'สีผม', hairStyle: 'ทรงผม', eyes: 'ดวงตา', build: 'รูปร่าง', outfit: 'ชุด', feature: 'จุดเด่น' };
+export const CATEGORY_WORD: Record<AppearanceCategory, string> = { sex: 'เพศ', age: 'อายุ', hairColor: 'สีผม', hairStyle: 'ทรงผม', eyes: 'ดวงตา', build: 'รูปร่าง', outfit: 'ชุด', feature: 'จุดเด่น' };
 const AVATAR_WORD = 'รูป avatar';
 
 /** Picking an avatar puts its default chip in every category (over what was there) and leaves the free text alone. */
 export function withAvatar(looks: Looks, avatarId: string): Looks {
   const preset = AVATAR_PRESETS.find((p) => p.id === avatarId);
   if (!preset) return looks;
-  return { ...looks, avatarId, traits: Object.fromEntries(APPEARANCE_CATEGORIES.map((c) => [c, preset[c]])) };
+  return { ...looks, avatarId, traits: Object.fromEntries(APPEARANCE_CHIP_CATEGORIES.map((c) => [c, preset[c]])) };
 }
 
 const pick = <T,>(list: readonly T[], random: () => number): T => list[Math.floor(random() * list.length)]!;
@@ -41,14 +41,14 @@ export function randomLooks(looks: Looks, labels: AppearanceLabels, random: () =
   return {
     ...looks,
     avatarId: pick(AVATAR_PRESETS, random).id,
-    traits: Object.fromEntries(APPEARANCE_CATEGORIES.map((c) => [c, pick(labels[c], random).id])),
+    traits: Object.fromEntries(APPEARANCE_CHIP_CATEGORIES.map((c) => [c, pick(labels[c], random).id])),
   };
 }
 
 /** The words of every part not chosen yet; a chip that is not offered (any more) counts as not chosen once the list is in. */
 export function missingLooks(looks: Looks, labels: AppearanceLabels | undefined): string[] {
   const missing = looks.avatarId && AVATAR_PRESETS.some((p) => p.id === looks.avatarId) ? [] : [AVATAR_WORD];
-  for (const c of APPEARANCE_CATEGORIES) {
+  for (const c of APPEARANCE_CHIP_CATEGORIES) {
     const id = looks.traits[c];
     if (!id || (labels && !labels[c].some((o) => o.id === id))) missing.push(CATEGORY_WORD[c]);
   }
@@ -160,7 +160,7 @@ export function AppearancePicker({
         </>
       )}
       {labels &&
-        APPEARANCE_CATEGORIES.map((c) => (
+        APPEARANCE_CHIP_CATEGORIES.map((c) => (
           <div key={c} role="group" aria-label={CATEGORY_WORD[c]} className="looks__group" onKeyDown={moveFocus}>
             <p className="looks__label">{CATEGORY_WORD[c]}</p>
             <div className="looks__chips">
