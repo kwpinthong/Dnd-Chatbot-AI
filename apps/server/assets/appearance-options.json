@@ -1,4 +1,10 @@
 [
+  { "category": "sex", "id": "male", "label": "ชาย" },
+  { "category": "sex", "id": "female", "label": "หญิง" },
+  { "category": "sex", "id": "unspecified", "label": "ไม่ระบุ" },
+  { "category": "age", "id": "teen", "label": "วัยรุ่น" },
+  { "category": "age", "id": "adult", "label": "ผู้ใหญ่" },
+  { "category": "age", "id": "middle-aged", "label": "วัยกลางคน" },
   { "category": "hairColor", "id": "black", "label": "ดำ" },
   { "category": "hairColor", "id": "brown", "label": "น้ำตาล" },
   { "category": "hairColor", "id": "blond", "label": "ทอง" },

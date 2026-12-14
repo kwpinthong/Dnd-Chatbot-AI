@@ -385,9 +385,21 @@ export type JoinStyleFields = z.input<typeof JoinStyleFields>;
 export const PlayerStyleRequest = z.object({ playerCode: z.string().trim().min(1, 'ใส่รหัสผู้เล่น'), optOut: z.boolean().optional() });
 export type PlayerStyleRequest = z.input<typeof PlayerStyleRequest>;
 
+/** ISK-235: PUT /api/style/item switches one style item on/off; POST /api/style/item/delete (no `enabled`) deletes it for good. */
+export const PlayerStyleItemRequest = z.object({
+  playerCode: z.string().trim().min(1, 'ใส่รหัสผู้เล่น'),
+  verb: z.string().trim().min(1).max(64),
+  enabled: z.boolean(),
+});
+export type PlayerStyleItemRequest = z.input<typeof PlayerStyleItemRequest>;
+export const PlayerStyleItemDeleteRequest = PlayerStyleItemRequest.omit({ enabled: true });
+export type PlayerStyleItemDeleteRequest = z.input<typeof PlayerStyleItemDeleteRequest>;
+
 export const PlayerStyleView = z.strictObject({
   verbs: z.array(z.strictObject({ verb: z.string(), count: z.number().int().min(1) })),
   summary: z.string(),
+  /** ISK-235: every verb not deleted, most games first, at most 10; `games` = distinct ended games it was tagged in. */
+  items: z.array(z.strictObject({ verb: z.string(), label: z.string(), games: z.number().int().min(1), enabled: z.boolean() })).max(10),
 });
 export type PlayerStyleView = z.infer<typeof PlayerStyleView>;
 

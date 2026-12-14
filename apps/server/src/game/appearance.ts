@@ -42,6 +42,8 @@ export function checkLooks(db: DbOrTx, gameId: string, assets: GameAssets, input
   const chips = {} as Record<AppearanceCategory, string>;
   for (const category of APPEARANCE_CATEGORIES) {
     const id = picked[category];
+    // ISK-234: sex and age are optional (old characters and old clients have none); when given they must be offered.
+    if (id === undefined && (category === 'sex' || category === 'age')) continue;
     if (id === undefined || !offered[category].some((o) => o.id === id)) {
       return { ok: false, problem: { code: 'invalid_trait', message: 'กรุณาเลือกลักษณะภายนอกให้ครบทุกหมวด', field: category } };
     }

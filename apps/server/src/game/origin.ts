@@ -406,6 +406,13 @@ export async function narrateOrigins(
   await Promise.allSettled(missing.map((r) => narrateOne(db, ai, assets, r.memberId, now)));
 }
 
+/** ISK-234: how rare a start is, from its kind and the tier's percent: special = 1 in round(100 / percent), secret = 1 in 100. */
+export function rarityOf(kind: OriginKind, tierPercent: number | undefined): OriginView['rarity'] {
+  if (kind === 'secret') return { label: 'จุดเกิดลับ', oneIn: 100 };
+  if (kind === 'special') return { label: 'จุดเกิดหายาก', oneIn: tierPercent ? Math.max(1, Math.round(100 / tierPercent)) : null };
+  return { label: 'จุดเกิดทั่วไป', oneIn: null };
+}
+
 function toView(scenario: Scenario | null, assets: GameAssets, row: OriginRow, characterName: string, around: (text: string) => string): OriginView {
   const tier = scenario?.origins.find((o) => o.id === row.tierId);
   const record = recordOf(assets, row);
@@ -414,6 +421,7 @@ function toView(scenario: Scenario | null, assets: GameAssets, row: OriginRow, c
   return {
     kind: row.kind,
     tierLabel: tier?.label ?? row.tierId,
+    rarity: rarityOf(row.kind, tier?.weight),
     spawnLabel: record?.name ?? row.spawnPointId,
     location: { id: row.locationId, name: placeName(scenario, row.locationId) },
     initialTitle: record?.initialTitle ?? '',

@@ -1,4 +1,4 @@
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { member } from './schema.ts';
 
 /**
@@ -53,6 +53,19 @@ export const playerStylePref = sqliteTable('player_style_pref', {
   optOut: integer('opt_out', { mode: 'boolean' }).notNull(),
   updatedAt: integer('updated_at').notNull(),
 });
+
+/** ISK-235: one style item (verb) of a player key switched off (`enabled` false) or deleted (`deleted_at`, never shown again). No row = on. */
+export const playerStyleItemPref = sqliteTable(
+  'player_style_item_pref',
+  {
+    playerKey: text('player_key').notNull(),
+    verb: text('verb').notNull(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull(),
+    deletedAt: integer('deleted_at'),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.playerKey, t.verb] })],
+);
 
 /** GEN-080: one row per game once the lore / feedback extract ran: `done` (never again) or `failed` (the owner may retry). */
 export const learningExtract = sqliteTable('learning_extract', {

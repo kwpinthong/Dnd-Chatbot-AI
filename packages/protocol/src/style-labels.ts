@@ -1,0 +1,56 @@
+/**
+ * ISK-235: the Thai label of each verb tag the game data uses (ability / item / NPC / day-10 matchVerbTags, start
+ * scenario passive.verbTags, location weather boosts), shown as one line of "สไตล์ของฉัน". Keys are lower case, as the
+ * style profile stores them.
+ */
+export const STYLE_TAG_LABELS: Readonly<Record<string, string>> = {
+  attack: 'ชอบบุกโจมตี',
+  barrier: 'ชอบตั้งเกราะป้องกัน',
+  cleanse: 'ชอบชำระล้าง',
+  command: 'ชอบออกคำสั่ง',
+  corrupt: 'ชอบทำให้แปดเปื้อน',
+  counter: 'ชอบโต้กลับ',
+  curse: 'ชอบสาปแช่ง',
+  debate: 'ชอบโต้วาที',
+  deceive: 'ชอบหลอกล่อ',
+  defend: 'ชอบตั้งรับ',
+  dominate: 'ชอบข่มให้ยอม',
+  drain: 'ชอบดูดพลัง',
+  endure: 'ชอบอดทนรับมือ',
+  escape: 'ชอบหลบหนี',
+  expose: 'ชอบเปิดโปง',
+  gather: 'ชอบเก็บรวบรวม',
+  heal: 'ชอบรักษา',
+  infiltrate: 'ชอบแทรกซึม',
+  instigate: 'ชอบยุยง',
+  interrogate: 'ชอบสอบสวน',
+  intervene: 'ชอบเข้าขวาง',
+  intimidate: 'ชอบข่มขู่',
+  investigate: 'ชอบสืบหา',
+  meditate: 'ชอบทำสมาธิ',
+  mind_control: 'ชอบควบคุมจิตใจ',
+  miracle: 'ชอบพึ่งปาฏิหาริย์',
+  negotiate: 'ชอบเจรจาต่อรอง',
+  nullify: 'ชอบลบล้างพลัง',
+  observe: 'ชอบสังเกต',
+  persuade: 'ชอบโน้มน้าว',
+  poison: 'ชอบใช้ยาพิษ',
+  pray: 'ชอบสวดภาวนา',
+  protect: 'ชอบปกป้องคนอื่น',
+  purge: 'ชอบกวาดล้าง',
+  rest: 'ชอบพักฟื้น',
+  ritual: 'ชอบทำพิธีกรรม',
+  sabotage: 'ชอบก่อวินาศกรรม',
+  share: 'ชอบแบ่งปัน',
+  slander: 'ชอบใส่ร้าย',
+  steal: 'ชอบขโมย',
+  stealth: 'ชอบซ่อนตัว',
+  support: 'ชอบช่วยเหลือ',
+  trade: 'ชอบค้าขาย',
+  train: 'ชอบฝึกฝน',
+  trap: 'ชอบวางกับดัก',
+  travel: 'ชอบเดินทาง',
+};
+
+/** The label of a verb; a verb not in the table is shown as itself. */
+export const styleTagLabel = (verb: string): string => (Object.hasOwn(STYLE_TAG_LABELS, verb) ? STYLE_TAG_LABELS[verb]! : verb);

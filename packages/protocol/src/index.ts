@@ -36,6 +36,8 @@ export * from './inventory.ts';
 export * from './history.ts';
 // ISK-001: the server owner's game list + early close.
 export * from './admin-games.ts';
+// ISK-235: Thai labels of the style verb tags.
+export * from './style-labels.ts';
 
 // GEN-099: view-models of Screens and Flows v2 the server does not send yet (see docs/contract.md).
 // The registry + fixtures are `@isekai/protocol/contract`.

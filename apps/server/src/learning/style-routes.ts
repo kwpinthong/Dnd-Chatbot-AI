@@ -1,4 +1,4 @@
-import { PlayerStyleRequest, type MemorySourcesResponse, type PlayerStyleResponse } from '@isekai/protocol';
+import { PlayerStyleItemDeleteRequest, PlayerStyleItemRequest, PlayerStyleRequest, type MemorySourcesResponse, type PlayerStyleResponse } from '@isekai/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { clientIp } from '../auth/client-ip.ts';
 import { memberRowForToken, type Clock } from '../auth/join.ts';
@@ -7,10 +7,12 @@ import type { Db } from '../db/client.ts';
 import { memberStyle } from '../db/schema.ts';
 import { eq } from 'drizzle-orm';
 import { memorySources } from './memory.ts';
-import { deleteStyle, knownKey, optedOut, playerKeyOf, profileOf, setOptOut } from './style.ts';
+import { deleteStyle, knownKey, optedOut, playerKeyOf, profileOf, setOptOut, setStyleItem } from './style.ts';
 
 /** Unknown player codes per client IP: 5 in 10 minutes lock it out for 10 minutes (ADR §4, like the PIN). */
 const LIMIT = { maxFailures: 5, windowMs: 10 * 60_000 };
+
+const notFound = (reply: FastifyReply) => sendError(reply, 404, { code: 'style_item_not_found', message: 'ไม่พบสไตล์ข้อนี้' });
 
 /**
  * GEN-082: "สไตล์ของฉัน". The player code in the body (never a URL or header) is the key: look up, switch off
@@ -21,7 +23,7 @@ export function registerPlayerStyleRoutes(app: FastifyInstance, db: Db, now: Clo
   const failures = new Map<string, number[]>();
 
   /** The request's player key, or the error already sent (undefined). */
-  function keyFor(request: FastifyRequest, reply: FastifyReply): { key: string; optOut: boolean | undefined } | undefined {
+  function keyFor(request: FastifyRequest, reply: FastifyReply, unknownIs404 = false): { key: string; optOut: boolean | undefined } | undefined {
     const parsed = PlayerStyleRequest.safeParse(request.body ?? {});
     if (!parsed.success) {
       void sendError(reply, 400, { code: 'invalid_input', message: 'ใส่รหัสผู้เล่น', fields: { playerCode: 'ใส่รหัสผู้เล่น' } });
@@ -39,7 +41,7 @@ export function registerPlayerStyleRoutes(app: FastifyInstance, db: Db, now: Clo
     const key = playerKeyOf(db, parsed.data.playerCode);
     if (key === null || !knownKey(db, key)) {
       failures.set(ip, [...recent, t]);
-      void sendError(reply, 403, { code: 'forbidden', message: 'ไม่พบรหัสผู้เล่นนี้' });
+      void (unknownIs404 ? notFound(reply) : sendError(reply, 403, { code: 'forbidden', message: 'ไม่พบรหัสผู้เล่นนี้' }));
       return undefined;
     }
     const token = bearerToken(request.headers.authorization);
@@ -83,4 +85,21 @@ export function registerPlayerStyleRoutes(app: FastifyInstance, db: Db, now: Clo
     deleteStyle(db, found.key);
     return send(reply, found.key);
   });
+
+  /**
+   * ISK-235: one style item on/off (PUT) or deleted for good (POST .../delete). An unknown code, a code with no profile
+   * and a verb not in its items all answer the same 404 (an unknown code still counts toward the IP's lock).
+   */
+  const item = (schema: typeof PlayerStyleItemRequest | typeof PlayerStyleItemDeleteRequest) => async (request: FastifyRequest, reply: FastifyReply) => {
+    const parsed = schema.safeParse(request.body ?? {});
+    if (!parsed.success) return sendError(reply, 400, { code: 'invalid_input', message: 'ข้อมูลไม่ครบ', fields: { verb: 'เลือกข้อที่จะเปลี่ยน' } });
+    const found = keyFor(request, reply, true);
+    if (!found) return reply;
+    const { verb } = parsed.data;
+    if (!profileOf(db, found.key)?.items.some((i) => i.verb === verb)) return notFound(reply);
+    setStyleItem(db, found.key, verb, 'enabled' in parsed.data ? (parsed.data.enabled as boolean) : undefined, now());
+    return send(reply, found.key);
+  };
+  app.put('/api/style/item', item(PlayerStyleItemRequest));
+  app.post('/api/style/item/delete', item(PlayerStyleItemDeleteRequest));
 }
