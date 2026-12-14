@@ -6,7 +6,7 @@ test('ISK-169_C7_header_leave_journey', async ({ page }) => {
   await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('e2e game');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('e2e-player');
-  await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
+  await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await expect(page.getByRole('region', { name: 'ห้องรอ' })).toBeVisible({ timeout: 15_000 });
 
   const me = page.getByRole('banner').getByRole('button', { name: 'e2e-player' });

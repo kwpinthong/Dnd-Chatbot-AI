@@ -675,6 +675,13 @@ export const toneText = {
 // ISK-019: every setting is fixed at creation; the scenario step is the Human GM's.
 export const createGameText = {
   cancel: 'ยกเลิก',
+  // ISK-209 (E2)
+  lead: (days: number) => `เกมใช้เวลา ${days} วันในโลก ตั้งค่าแล้วแก้ไม่ได้หลังสร้างเกม`,
+  keepStyle: 'เก็บสไตล์ของฉันจากเกมนี้ ให้ AI เล่าเรื่องแบบที่ชอบ',
+  more: 'ตัวเลือกเพิ่ม',
+  ready: 'ตั้งค่าครบแล้ว พร้อมสร้างเกม',
+  noName: 'ยังไม่ตั้งชื่อเกม',
+  defaultTone: 'โทนเริ่มต้นของ server',
   scenarioOpen: 'แก้ scenario',
   scenarioDone: 'กลับไปฟอร์ม',
   scenarioDefault: 'ใช้ค่ามาตรฐาน',

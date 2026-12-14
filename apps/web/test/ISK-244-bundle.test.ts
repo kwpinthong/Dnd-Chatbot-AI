@@ -22,7 +22,7 @@ describe('ISK-244 bundle', () => {
       const js = files.filter((f) => f.endsWith('.js'));
       expect(js.length).toBeGreaterThan(0);
       // The build really holds the create form.
-      expect(js.some((f) => readFileSync(f, 'utf8').includes('สร้างเกมและรับโค้ด'))).toBe(true);
+      expect(js.some((f) => readFileSync(f, 'utf8').includes('ตัวเลือกเพิ่ม'))).toBe(true);
       const leaks = files.filter((f) => readFileSync(f).toString('utf8').includes('astral-rift'));
       expect(leaks).toEqual([]);
     } finally {

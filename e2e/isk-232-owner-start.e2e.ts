@@ -37,7 +37,7 @@ test('ISK-232_C10 journey', async ({ browser, page, request }) => {
   await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('ห้องของไค');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('ไค');
-  await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
+  await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await expect(page.getByRole('region', { name: 'ห้องรอ' })).toBeVisible({ timeout: 15_000 });
   const inviteCode = (await page.locator('.invite__code').innerText()).replace(/-/g, '').trim();
   const kai = (await page.evaluate((key) => localStorage.getItem(key), TOKEN_KEY))!;

@@ -10,5 +10,5 @@ export function NpcDialoguePicker({
   value: NpcDialogueLevel;
   onChange: (level: NpcDialogueLevel) => void;
 }) {
-  return <RadioCards name="npcDialogue" legend={npcDialogueText.group} options={npcDialogueText.levels} value={value} onChange={onChange} />;
+  return <RadioCards name="npcDialogue" legend={npcDialogueText.group} options={npcDialogueText.levels} value={value} onChange={onChange} variant="npc" />;
 }

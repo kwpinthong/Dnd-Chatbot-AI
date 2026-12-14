@@ -11,7 +11,7 @@ test('ISK-244_C10_create_without_code', async ({ page }) => {
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('ไค');
   const sent = page.waitForRequest((r) => r.url().endsWith('/api/games') && r.method() === 'POST');
   const answered = page.waitForResponse((r) => r.url().endsWith('/api/games') && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
+  await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   expect((await sent).postDataJSON()).not.toHaveProperty('createCode');
   expect((await answered).status()).toBe(201);
 

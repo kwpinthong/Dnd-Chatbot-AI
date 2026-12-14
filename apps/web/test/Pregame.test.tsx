@@ -145,10 +145,10 @@ describe('C2 a wrong value is told in Thai at its field and the next button stay
     type('ชื่อผู้เล่นของคุณ', 'นก');
 
     expect(within(fieldOf('ชื่อเกม')).getByRole('alert').textContent).toBe('กรุณาใส่ชื่อเกม');
-    expect(button('สร้างเกมและรับโค้ด').disabled).toBe(true);
+    expect(button('สร้างเกม').disabled).toBe(true);
 
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
-    expect(button('สร้างเกมและรับโค้ด').disabled).toBe(false);
+    expect(button('สร้างเกม').disabled).toBe(false);
   });
 
   it('Character: an empty real name', async () => {
@@ -357,6 +357,8 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
 
+    // ISK-209: the player code and the memory are folded under ตัวเลือกเพิ่ม
+    fireEvent.click(button('ตัวเลือกเพิ่ม'));
     const toggle = screen.getByRole('switch', { name: 'ความทรงจำจากเกมก่อน' }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     expect(toggle.disabled).toBe(true);
@@ -368,7 +370,7 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     fireEvent.click(toggle);
     expect(screen.getByText('เปิดอยู่')).toBeTruthy();
     // on with no game picked: the form says so and cannot be sent
-    expect(button('สร้างเกมและรับโค้ด').disabled).toBe(true);
+    expect(button('สร้างเกม').disabled).toBe(true);
     const source = (await screen.findByLabelText(/คืนจันทราโลหิต/)) as HTMLInputElement;
     expect(source.closest('label')!.textContent).toContain('คะแนน 8.6');
     expect((screen.getByLabelText(/เมืองไร้คะแนน/) as HTMLInputElement).closest('label')!.textContent).toContain('ยังไม่มีคะแนน');
@@ -382,7 +384,7 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     fireEvent.click(source);
     expect(screen.getByText('ตั้งแล้วแก้ไม่ได้หลังเริ่มเกม')).toBeTruthy();
 
-    fireEvent.click(button('สร้างเกมและรับโค้ด'));
+    fireEvent.click(button('สร้างเกม'));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const post = fetchSpy.mock.calls.find(([input]) => String(input).endsWith('/api/games'))!;
     expect(JSON.parse(String((post[1] as RequestInit).body))).toMatchObject({ playerCode: 'PC-7H2K', memory: { enabled: true, sourceGameIds: ['g-old'] } });
@@ -397,13 +399,15 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
+    // ISK-209: the player code and the memory are folded under ตัวเลือกเพิ่ม
+    fireEvent.click(button('ตัวเลือกเพิ่ม'));
     type(/รหัสผู้เล่นของคุณ/, 'PC-NEW');
     fireEvent.click(button('ดูเกมที่ใช้ได้'));
     expect(await screen.findByText('ยังไม่มีเกมที่จบแล้วที่คุณเป็นสมาชิก จึงเปิดความทรงจำไม่ได้')).toBeTruthy();
     const toggle = screen.getByRole('switch', { name: 'ความทรงจำจากเกมก่อน' }) as HTMLInputElement;
     expect(toggle.disabled).toBe(true);
     expect(toggle.getAttribute('aria-describedby')).toBe('memory-why');
-    fireEvent.click(button('สร้างเกมและรับโค้ด'));
+    fireEvent.click(button('สร้างเกม'));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const post = fetchSpy.mock.calls.find(([input]) => String(input).endsWith('/api/games'))!;
     const sent = JSON.parse(String((post[1] as RequestInit).body)) as Record<string, unknown>;
@@ -418,11 +422,14 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
+    // ISK-209: the player code and the memory are folded under ตัวเลือกเพิ่ม
+    fireEvent.click(button('ตัวเลือกเพิ่ม'));
     type(/รหัสผู้เล่นของคุณ/, ' PC-7H2K ');
-    const tick = screen.getByLabelText(/ไม่ต้องเก็บสไตล์ของฉัน/) as HTMLInputElement;
-    expect(tick.checked).toBe(false);
+    // the keep-style switch is on the page, on by default; turning it off sends noStyle
+    const tick = screen.getByRole('switch', { name: /เก็บสไตล์ของฉันจากเกมนี้/ }) as HTMLInputElement;
+    expect(tick.checked).toBe(true);
     fireEvent.click(tick);
-    fireEvent.click(button('สร้างเกมและรับโค้ด'));
+    fireEvent.click(button('สร้างเกม'));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const post = fetchSpy.mock.calls.find(([input]) => String(input).endsWith('/api/games'))!;
     expect(JSON.parse(String((post[1] as RequestInit).body))).toMatchObject({ playerCode: 'PC-7H2K', noStyle: true });

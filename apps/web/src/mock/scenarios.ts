@@ -713,7 +713,7 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'create-error',
     title: 'สร้างเกมไม่สำเร็จ',
-    note: 'กด [สร้างเกมและรับโค้ด]: 409 ความทรงจำใช้ไม่ได้ ข้อความ error ค่าที่กรอกยังอยู่',
+    note: 'กด [สร้างเกม]: 409 ความทรงจำใช้ไม่ได้ ข้อความ error ค่าที่กรอกยังอยู่',
     session: 'guest',
     screens: ['create-game'],
     http: { 'POST /api/games': { status: 409, body: { code: 'not_allowed', message: 'เลือกเกมนี้เป็นความทรงจำไม่ได้' } } },
@@ -724,7 +724,7 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'create-limit',
     title: 'สร้างห้องครบ 5 ห้องของวันนี้',
-    note: 'กด [สร้างเกมและรับโค้ด]: 429 create_limit ข้อความใต้ปุ่มสร้าง ค่าที่กรอกยังอยู่',
+    note: 'กด [สร้างเกม]: 429 create_limit ข้อความใต้ปุ่มสร้าง ค่าที่กรอกยังอยู่',
     session: 'guest',
     screens: ['create-game'],
     http: {

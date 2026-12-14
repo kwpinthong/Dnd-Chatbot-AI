@@ -10,7 +10,7 @@ async function openCharacterPage(page: Page, name: string) {
   await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('e2e game');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill(name);
-  await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
+  await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await expect(page.getByRole('region', { name: 'ห้องรอ' })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: /สร้างตัวละคร/ }).click();
   await expect(page.getByLabel('ชื่อจริง')).toBeVisible();

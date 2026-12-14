@@ -39,7 +39,7 @@ async function submitCreate() {
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
   }
-  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
 }
 
 describe('GEN-177 create game', () => {

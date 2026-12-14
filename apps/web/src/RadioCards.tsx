@@ -12,6 +12,7 @@ export function RadioCards<T extends string>({
   value,
   onChange,
   note,
+  variant,
 }: {
   name: string;
   legend: string;
@@ -19,6 +20,8 @@ export function RadioCards<T extends string>({
   value: T | undefined;
   onChange: (value: T) => void;
   note?: string | undefined;
+  /** ISK-209: the E2 card look; the section heading beside it names the group, so the legend is for readers only. */
+  variant?: 'tone' | 'npc';
 }) {
   const box = useRef<HTMLFieldSetElement>(null);
   function onKeyDown(event: KeyboardEvent) {
@@ -31,11 +34,11 @@ export function RadioCards<T extends string>({
     box.current?.querySelectorAll('input')[options.indexOf(next)]?.focus();
   }
   return (
-    <fieldset className="pregame__group radio-cards" role="radiogroup" aria-label={legend} ref={box} onKeyDown={onKeyDown}>
-      <legend>{legend}</legend>
+    <fieldset className={`pregame__group radio-cards${variant ? ` radio-cards--${variant}` : ''}`} role="radiogroup" aria-label={legend} ref={box} onKeyDown={onKeyDown}>
+      <legend className={variant ? 'sr-only' : undefined}>{legend}</legend>
       <div className="radio-cards__grid">
         {options.map((o) => (
-          <label className={`radio-card${value === o.value ? ' selected' : ''}`} key={o.value}>
+          <label className={`radio-card${value === o.value ? ' selected' : ''}`} key={o.value} title={variant ? o.hint : undefined}>
             <input className="sr-only" type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />
             <span className="radio-card__label">{o.label}</span>
             <small className="radio-card__hint">{o.hint}</small>

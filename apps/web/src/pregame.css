@@ -1250,3 +1250,294 @@
   justify-content: flex-end;
   margin-bottom: var(--space-1);
 }
+
+/* ---------- ISK-209: create game page (UI-E2): headings left, form right of them, game preview card on the far right ---------- */
+.pregame.create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: none;
+  margin: 0;
+  padding: 20px 16px 32px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.create__title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.create__lead {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+.create__sec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+
+.create__sec h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.create__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.pregame.create .create__body .field,
+.pregame.create .create__body .pregame__group {
+  margin: 0;
+}
+
+.create__body .field label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.create__body .field input:not([type='checkbox']):not([type='radio']) {
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--page);
+}
+
+/* tone cards (3) and NPC lines (3): a legend-less grid, 3 across from 600 px */
+.radio-cards--tone .radio-cards__grid,
+.radio-cards--npc .radio-cards__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.pregame .radio-cards--tone .radio-card,
+.pregame .radio-cards--npc .radio-card {
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page);
+  line-height: 1.6;
+  box-shadow: none;
+}
+
+.pregame .radio-cards--tone .radio-card {
+  padding: 14px;
+  min-height: 84px;
+  overflow-wrap: break-word;
+}
+
+.pregame .radio-cards--npc .radio-card {
+  gap: 0;
+  padding: 12px 14px;
+}
+
+.pregame .radio-cards--tone .radio-card:hover,
+.pregame .radio-cards--npc .radio-card:hover {
+  border-color: var(--line-strong);
+}
+
+.pregame .radio-cards--tone .radio-card.selected,
+.pregame .radio-cards--npc .radio-card.selected {
+  border-color: var(--highlight);
+  box-shadow: none;
+}
+
+.pregame .radio-cards--tone .radio-card.selected {
+  background: color-mix(in srgb, var(--highlight) 8%, var(--panel));
+}
+
+.radio-cards--tone .radio-card__label,
+.radio-cards--npc .radio-card__label {
+  font-size: 15px;
+}
+
+.radio-cards--tone .radio-card__hint,
+.radio-cards--npc .radio-card__hint {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* the keep-style switch, as the board draws it */
+.create__switch {
+  margin: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.create__switch input {
+  position: absolute;
+  opacity: 0;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+}
+
+.create__switch i {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--line);
+}
+
+.create__switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.create__switch input:checked + i {
+  background: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.create__switch input:checked + i::after {
+  left: 21px;
+  background: var(--accent);
+}
+
+.create__switch input:focus-visible + i {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
+}
+
+.create__more {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.create__more-body {
+  margin-top: 8px;
+}
+
+.pregame.create .create__more-body .memory {
+  margin-bottom: 0;
+}
+
+.create__cancel {
+  margin-top: 8px;
+}
+
+/* aside: the game preview card, the kit-panel frame */
+.create__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 10px;
+  border: 26px solid transparent;
+  border-image: url('./assets/frames/kit-panel.webp') 40 fill / 26px stretch;
+  position: relative;
+  min-width: 0;
+}
+
+.create__art {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.create__card-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.create__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.create__facts dt {
+  color: var(--muted);
+}
+
+.create__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.create__card .btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+.create__reason {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.create__card .create__alert {
+  margin: 0;
+}
+
+@media (min-width: 600px) {
+  .radio-cards--tone .radio-cards__grid,
+  .radio-cards--npc .radio-cards__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  /* the board draws one line per card; the full line is in the tooltip and in the radio's name */
+  .radio-cards--tone .radio-card__hint,
+  .radio-cards--npc .radio-card__hint {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .create__sec {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .create__title {
+    font-size: 38px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .pregame.create {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 40px;
+    padding: 36px 80px;
+    align-items: start;
+  }
+
+  .create__aside {
+    padding-top: 70px;
+  }
+}

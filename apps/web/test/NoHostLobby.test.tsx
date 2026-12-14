@@ -108,7 +108,9 @@ function fillCreate() {
     fireEvent.blur(input);
   }
 }
-const submitCreate = () => fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+// ISK-209: the create button is in the preview card (the home page's button has the same name)
+const submitCreate = () => fireEvent.click(within(document.querySelector<HTMLElement>('[data-design=create-aside]')!).getByRole('button', { name: 'สร้างเกม' }));
+const openMore = () => fireEvent.click(screen.getByRole('button', { name: 'ตัวเลือกเพิ่ม' }));
 const created = (game: GameView) => ({ token: 'tok-new', expiresAt: '2026-12-22T12:00:00.000Z', member: { id: ME, gameId: game.id, name: 'นก' }, game });
 
 beforeEach(() => {
@@ -136,6 +138,7 @@ describe('ISK-019 create game in one step', () => {
     render(<App apiBaseUrl="" />);
     fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
     fillCreate();
+    openMore();
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'บทพูดของ NPC' })).getByRole('radio', { name: /เยอะ/ }));
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'โทนภาษา' })).getByRole('radio', { name: /ขี้เล่น/ }));
@@ -154,6 +157,7 @@ describe('ISK-019 create game in one step', () => {
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl="" onCreated={onCreated} onBack={noop} />);
     fillCreate();
+    openMore();
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     submitCreate();
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
@@ -231,6 +235,7 @@ describe('ISK-019 create game in one step', () => {
     stubApi({});
     render(<CreateGameForm apiBaseUrl="" onCreated={noop} onBack={noop} />);
     expect(screen.queryByRole('button', { name: 'แก้ scenario' })).toBeNull();
+    openMore();
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     expect(screen.queryByRole('button', { name: 'แก้ scenario' })).toBeNull();
   });

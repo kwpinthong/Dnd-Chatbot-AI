@@ -47,7 +47,7 @@ describe('GEN-127 C1 create game', () => {
       fireEvent.change(input, { target: { value } });
       fireEvent.blur(input);
     }
-    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(bodiesOf(fetchSpy, 'POST')[0]).toMatchObject({ npcDialogue: 'high' });
   });

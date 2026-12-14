@@ -6,9 +6,10 @@ test('ISK-245_C7_gm_edits_scenario', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('ห้องแก้ฉาก');
+  await page.getByRole('button', { name: 'ตัวเลือกเพิ่ม' }).click();
   await page.getByLabel(/มี GM คน/).check();
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('จีเอ็ม');
-  await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
+  await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await expect(page.getByRole('region', { name: 'ห้องรอ' })).toBeVisible({ timeout: 15_000 });
 
   const openNpcTab = async () => {

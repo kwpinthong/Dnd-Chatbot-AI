@@ -37,12 +37,13 @@ describe('ISK-244 create form', () => {
       fireEvent.blur(input);
     }
     // A Human GM game: still no button that opens the scenario editor.
+    fireEvent.click(screen.getByRole('button', { name: 'ตัวเลือกเพิ่ม' }));
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     expect((screen.getByLabelText(/มี GM คน/) as HTMLInputElement).checked).toBe(true);
     expect(screen.queryByRole('button', { name: /scenario/i })).toBeNull();
     expect(screen.queryByRole('region', { name: /scenario/i })).toBeNull();
 
-    const create = screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' });
+    const create = screen.getByRole('button', { name: 'สร้างเกม' });
     fireEvent.click(create);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const sent = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>;

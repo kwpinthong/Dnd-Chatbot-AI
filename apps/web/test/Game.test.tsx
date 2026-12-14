@@ -65,7 +65,9 @@ function fillCreate(values: { gameName?: string; name?: string } = {}) {
   }
 }
 
-const submitCreate = () => fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+// ISK-209: the create button is in the preview card on the right (the home page's button has the same name)
+const submitCreate = () => fireEvent.click(within(document.querySelector<HTMLElement>('[data-design=create-aside]')!).getByRole('button', { name: 'สร้างเกม' }));
+const openMore = () => fireEvent.click(screen.getByRole('button', { name: 'ตัวเลือกเพิ่ม' }));
 
 /** Opens the page logged in as the member of `game` (kept token + GET /api/me + GET /api/game). */
 function loggedIn(game: GameView, more: Record<string, Handler> = {}) {
@@ -104,6 +106,7 @@ describe('Create game + Lobby (GEN-025)', () => {
     render(<App apiBaseUrl="" />);
     openCreateForm();
     fillCreate();
+    openMore();
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     submitCreate();
 
@@ -132,6 +135,7 @@ describe('Create game + Lobby (GEN-025)', () => {
     render(<App apiBaseUrl="" />);
     openCreateForm();
     fillCreate();
+    openMore();
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     fireEvent.click(screen.getByLabelText(/เล่นคนเดียว/));
     expect(screen.queryByLabelText(/มี GM คน/)).toBeNull();

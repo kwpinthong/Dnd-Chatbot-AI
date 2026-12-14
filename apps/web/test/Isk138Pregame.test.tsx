@@ -86,8 +86,9 @@ describe('ISK-138 pregame pages', () => {
     }
     fireEvent.click(radios(toneText.group)[1]!);
     fireEvent.click(radios(npcDialogueText.group)[0]!);
-    fireEvent.click(screen.getByLabelText('ไม่ต้องเก็บสไตล์ของฉัน'));
-    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+    // ISK-209: the keep-style switch is on the page (on = keep); turning it off is the old opt-out tick
+    fireEvent.click(screen.getByRole('switch', { name: /เก็บสไตล์ของฉันจากเกมนี้/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const body = JSON.parse(String((fetchMock.mock.calls[0]![1] as RequestInit).body));
     expect(body).toMatchObject({
@@ -106,7 +107,7 @@ describe('ISK-138 pregame pages', () => {
     const name = screen.getByLabelText('ชื่อเกม');
     fireEvent.blur(name);
     expect(name.closest('.field')!.querySelector('.field-error')?.textContent).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'สร้างเกม' }) as HTMLButtonElement).disabled).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

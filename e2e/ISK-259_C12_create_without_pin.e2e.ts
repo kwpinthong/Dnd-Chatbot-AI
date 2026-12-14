@@ -11,7 +11,7 @@ test('ISK-259_C12_create_without_pin', async ({ page }) => {
   await page.getByLabel('ชื่อเกม').fill('หุบเขาเถ้าถ่าน');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('ไค');
   const answered = page.waitForResponse((r) => r.url().endsWith('/api/games') && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
+  await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   const res = await answered;
   expect(res.status()).toBe(201);
   expect(res.request().postDataJSON()).not.toHaveProperty('pin');
