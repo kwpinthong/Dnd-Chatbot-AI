@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { E2E_CREATE_CODE } from '../playwright.config.ts';
 
-// ISK-169_C7_header_leave_journey: create a game -> the header shows the creator's name + avatar button -> menu -> ออกจากเกม -> home join form, no avatar button.
+// ISK-169_C7_header_leave_journey: create a game -> the header shows the creator's name + avatar button -> menu -> ออกจากห้อง -> home join form, no avatar button.
 test('ISK-169_C7_header_leave_journey', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
@@ -16,7 +16,7 @@ test('ISK-169_C7_header_leave_journey', async ({ page }) => {
   await expect(me).toBeVisible();
   await expect(page.getByText('เข้าเกมแล้ว')).toHaveCount(0);
   await me.click();
-  await page.getByRole('menuitem', { name: 'ออกจากเกม' }).click();
+  await page.getByRole('menuitem', { name: 'ออกจากห้อง' }).click();
 
   await expect(page.getByLabel('โค้ดเกม')).toBeVisible();
   await expect(page.getByRole('banner').getByRole('button', { name: 'e2e-player' })).toHaveCount(0);

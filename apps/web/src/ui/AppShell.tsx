@@ -39,7 +39,7 @@ export function AppShell({ view, onView, right, compact, member }: { view: Shell
     </ul>
   );
   return (
-    <header role="banner" className={small ? 'appshell appshell--compact' : 'appshell'}>
+    <header role="banner" className={[small ? 'appshell appshell--compact' : 'appshell', member ? 'appshell--member' : ''].filter(Boolean).join(' ')}>
       <h1 className="appshell__brand">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5" />
@@ -62,9 +62,26 @@ export function AppShell({ view, onView, right, compact, member }: { view: Shell
           {list}
         </nav>
       )}
-      {member && <MemberMenu name={member.name} onLeave={member.onLeave} />}
+      {member && (
+        <div className="appshell__who">
+          <LeaveButton onLeave={member.onLeave} iconOnly={small} />
+          <MemberMenu name={member.name} onLeave={member.onLeave} />
+        </div>
+      )}
       {right && <div className="appshell__right">{right}</div>}
     </header>
+  );
+}
+
+/** ISK-260: [ออกจากห้อง] always in the bar (a door icon + the words; the icon alone on a phone). Only closes the screen here: the seat stays. */
+function LeaveButton({ onLeave, iconOnly }: { onLeave: () => void; iconOnly: boolean }) {
+  return (
+    <button type="button" className="appshell__exit" data-design="leave-room" aria-label={uiText.shell.leave} title={uiText.shell.leaveHint} onClick={onLeave}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h8 M10 12h10 M17 9l3 3-3 3" />
+      </svg>
+      {!iconOnly && <span>{uiText.shell.leave}</span>}
+    </button>
   );
 }
 

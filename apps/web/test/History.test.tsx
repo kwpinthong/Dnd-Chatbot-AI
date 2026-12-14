@@ -168,7 +168,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
     expect(loadKnownTokens()).toEqual(['tok-new', 'tok-old']);
 
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'นก' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากเกม' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากห้อง' }));
     expect(loadKnownTokens()).toEqual(['tok-new', 'tok-old']);
   });
 

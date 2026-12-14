@@ -82,6 +82,7 @@ export const WHISPER_ENTRY = ENTRIES.find((e) => e.kind === 'whisper')!;
 const LOBBY_GAME = GameView.parse(F.GameView[0]);
 const STARTED_GAME = GameView.parse(F.GameView[1]);
 const ME = BASE_ROOM.you.memberId;
+const LONG_NAME = 'อัศวินผู้พเนจรแห่งทุ่งหญ้าเงิน';
 // ISK-235: a style with per-item lines ("จาก n เกม", on/off).
 const MY_STYLE = {
   verbs: [{ verb: 'OBSERVE', count: 14 }, { verb: 'PERSUADE', count: 6 }, { verb: 'SNEAK', count: 4 }],
@@ -501,6 +502,20 @@ export const SCENARIOS: readonly MockScenario[] = [
     session: 'player',
     screens: ['home', 'lobby'],
     http: { 'GET /api/game': ok(LOBBY_GAME), 'GET /api/game/character': ok(DRAFT_CHARACTER) },
+    room: room(BASE_ROOM),
+  },
+  // ISK-260 (C12): the same lobby with a very long player name (the header keeps its height; the name is cut with …).
+  {
+    id: 'lobby-long-name',
+    title: 'ห้องรอ ชื่อผู้เล่นยาว',
+    note: 'เหมือนห้องรอ แต่ชื่อเราคือ "อัศวินผู้พเนจรแห่งทุ่งหญ้าเงิน": หัวเว็บไม่สูงขึ้น ไม่ล้น',
+    session: 'player',
+    screens: ['lobby'],
+    http: {
+      'GET /api/me': ok({ member: { ...F.MeResponse[0]!.member, name: LONG_NAME } }),
+      'GET /api/game': ok({ ...LOBBY_GAME, members: LOBBY_GAME.members.map((m) => (m.id === ME ? { ...m, name: LONG_NAME } : m)) }),
+      'GET /api/game/character': ok(DRAFT_CHARACTER),
+    },
     room: room(BASE_ROOM),
   },
   // ISK-019: the lobby with no host, one frame per state.

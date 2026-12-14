@@ -1,7 +1,13 @@
 // Thai text of the base components (GEN-087). Public / Secret show as เปิดเผย / ลับ, English only as the tooltip.
 export const uiText = {
   /** ISK-169: the player menu in the app header. */
-  shell: { leave: 'ออกจากเกม' },
+  // ISK-260: the leave button of the header + the line on the home page after leaving (ISK-261 reuses these words).
+  shell: {
+    leave: 'ออกจากห้อง',
+    leaveHint: 'ที่นั่งยังอยู่ กลับมาได้จากเกมของฉัน',
+    left: 'ออกจากห้องแล้ว ที่นั่งยังอยู่ กลับมาได้จากเกมของฉัน',
+    openMyGames: 'ดูในเกมของฉัน',
+  },
   loading: 'กำลังดำเนินการ…',
   skeleton: 'กำลังโหลด…',
   visibility: {

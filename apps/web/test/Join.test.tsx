@@ -216,7 +216,7 @@ describe('Join page', () => {
 
     render(<App apiBaseUrl="" />);
     fireEvent.click(await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากเกม' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากห้อง' }));
 
     expect(await screen.findByLabelText('PIN')).toBeTruthy();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();

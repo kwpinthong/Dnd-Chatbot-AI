@@ -744,10 +744,44 @@ button.appshell__link[aria-current='page'] {
   border-color: var(--accent);
 }
 
-.appshell__me {
+.appshell__who {
   order: 2;
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ISK-260: the always-visible leave button: the secondary button of the bar (like [เมนู]), not gold, not the danger colour. */
+button.appshell__exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+button.appshell__exit:hover:not(:disabled) {
+  color: var(--text);
+  text-decoration: none;
+}
+
+button.appshell__exit svg {
+  flex: none;
+}
+
+.appshell__me {
   position: relative;
+  min-width: 0;
 }
 
 button.appshell__player {
@@ -767,6 +801,15 @@ button.appshell__player:hover:not(:disabled),
 button.appshell__player[aria-expanded='true'] {
   color: var(--text);
   border-color: var(--line-strong);
+}
+
+/* a long name is cut with … (one line), so the bar keeps its height */
+.appshell__player-name {
+  min-width: 0;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .appshell__me .chat-avatar--md {
@@ -829,9 +872,27 @@ button.appshell__leave:hover:not(:disabled) {
   border-color: var(--line-strong);
 }
 
-.appshell--compact .appshell__me {
+.appshell--compact .appshell__who {
   order: 0;
   margin-left: 0;
+  gap: var(--space-1);
+}
+
+.appshell--compact button.appshell__exit {
+  padding: 0;
+}
+
+/* a phone with a player in the bar: brand icon + [เมนู] + [ออกจากห้อง] + avatar must fit one row, so the brand's words are read by a screen reader only */
+.appshell--compact.appshell--member .appshell__brand span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .appshell--compact .appshell__player-name {
