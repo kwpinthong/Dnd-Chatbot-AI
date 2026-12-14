@@ -43,6 +43,8 @@ export interface MobileMenuActions {
   onBack: () => void;
   onGameList: () => void;
   onFeedback: () => void;
+  /** ISK-261: [ออกจากห้อง], first in the menu; left out = no such item. PlayRoom asks before it leaves a typed text. */
+  onLeaveRoom?: () => void;
 }
 
 /**
@@ -188,6 +190,15 @@ export function MobileLayout({
       )}
       <BottomSheet open={menu.open} onClose={menu.onClose} label={playText.top.menu} returnTo={menu.trigger}>
         <nav className="v3m-menu" aria-label={playText.top.menu}>
+          {act.onLeaveRoom && (
+            <ul className="v3m-menu__leave">
+              <li>
+                <button type="button" className="v3m-menu__item" onClick={pick(act.onLeaveRoom)}>
+                  {playText.top.leave.label}
+                </button>
+              </li>
+            </ul>
+          )}
           <ul>
             {(['place', 'bag', 'people'] as const).map((id) => (
               <li key={id}>

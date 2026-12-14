@@ -384,6 +384,14 @@ export const playText = {
     menu: 'เมนู',
     history: 'ประวัติ',
     gameList: 'รายการเกม',
+    /** ISK-261: leaving from the Play page (the words of the app header's button are `uiText.shell`); the question when the box holds an unsent text. */
+    leave: {
+      label: uiText.shell.leave,
+      hint: uiText.shell.leaveHint,
+      title: 'ออกจากห้อง?',
+      text: 'ข้อความที่พิมพ์ไว้ยังไม่ได้ส่ง ออกแล้วจะหาย',
+      stay: 'อยู่ต่อ',
+    },
     members: 'ผู้เล่นในห้อง',
     you: '(คุณ)',
     online: 'ออนไลน์',

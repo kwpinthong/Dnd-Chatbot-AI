@@ -1640,6 +1640,12 @@
   list-style: none;
 }
 
+/* ISK-261: [ออกจากห้อง] first, on its own, with a line under it */
+.v3m-menu ul.v3m-menu__leave {
+  padding-bottom: var(--space-3);
+  border-bottom: var(--line-w) solid var(--line);
+}
+
 .v3m-menu__item {
   display: flex;
   align-items: center;

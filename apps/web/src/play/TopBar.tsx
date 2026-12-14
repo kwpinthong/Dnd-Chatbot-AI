@@ -23,6 +23,8 @@ const PATHS = {
   sun: 'M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41',
   settings:
     'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915 M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  /** ISK-261: lucide door-open. */
+  door: 'M11 20H2 M11 4.562v16.157a1 1 0 0 0 1.242.97L19 20V5.562a2 2 0 0 0-1.515-1.94l-4-1A2 2 0 0 0 11 4.561z M11 4H8a2 2 0 0 0-2 2v14 M14 12h.01 M22 20h-3',
 } as const;
 const Icon = ({ name }: { name: keyof typeof PATHS }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -127,9 +129,12 @@ export function TopBar({
   menuRef,
   onPick,
   onStatus,
+  onLeave,
 }: {
   room: RoomState;
   character?: CharacterView | null | undefined;
+  /** ISK-261: the door in the gap between the party and the player strip (the desktop masthead only; the phone has it first in its menu); `from` is where the focus returns. */
+  onLeave?: (from: HTMLButtonElement) => void;
   gameName?: string | undefined;
   menuOpen?: boolean;
   onMenu?: () => void;
@@ -175,6 +180,11 @@ export function TopBar({
               <PartyCard key={p.memberId} name={p.name} own={p.memberId === room.you.memberId} online={p.online} character={character} onStatus={onStatus} />
             ))}
         </div>
+        {!phone && onLeave && (
+          <button type="button" className="icon-button mast-leave" data-design="leave-room" title={t.leave.hint} aria-label={t.leave.label} onClick={(e) => onLeave(e.currentTarget)}>
+            <Icon name="door" />
+          </button>
+        )}
         <div className="player-strip">
           {!phone && character && (
             <div className="mast-meters">
@@ -211,8 +221,11 @@ export function RoomMenu({
   onSelf,
   onHistory,
   onFeedback,
+  onLeave,
 }: {
   room: RoomState;
+  /** ISK-261: [ออกจากห้อง], the first item (above the members), with a line under it. */
+  onLeave?: () => void;
   onBack: () => void;
   onGameList: () => void;
   /** ISK-249: opens the info sheet at the "ตัวฉัน" tab. */
@@ -223,7 +236,12 @@ export function RoomMenu({
 }) {
   const gmView = room.you.role === 'gm';
   return (
-    <div className="play-menu panel panel--ornament">
+    <div className="play-menu panel panel--ornament" data-design="room-menu">
+      {onLeave && (
+        <div className="play-menu__leave">
+          <Button onClick={onLeave}>{t.leave.label}</Button>
+        </div>
+      )}
       <h3>{t.members}</h3>
       <ul className="play-list" aria-label={t.members}>
         {room.members.map((m) => (
