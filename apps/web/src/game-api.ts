@@ -34,7 +34,7 @@ import {
   CreateGameRequest,
 } from '@isekai/protocol';
 import { fetchGameLog } from './history-api.ts';
-import { apiUrl, fetchWithTimeout } from './session.ts';
+import { apiUrl, fetchWithTimeout, forgetSession } from './session.ts';
 
 const UNREACHABLE = 'ติดต่อ server ไม่ได้ ลองใหม่อีกครั้ง';
 
@@ -111,6 +111,31 @@ export type GameResult =
   | { kind: 'blocked'; message: string }
   | { kind: 'error'; message: string };
 
+/** ISK-233: a 410 `game_deleted` = the owner deleted that game; its row leaves this browser's เกมของฉัน. */
+function forgetIfDeleted(token: string, error: ApiError): boolean {
+  if (error.code !== 'game_deleted') return false;
+  forgetSession(token);
+  return true;
+}
+
+/** DELETE /api/game (ISK-233): the room's owner deletes the game before it starts; on success its row is forgotten too. */
+export async function deleteGameCall(baseUrl: string, token: string): Promise<{ kind: 'deleted' } | { kind: 'session_lost' } | { kind: 'error'; message: string }> {
+  try {
+    const res = await fetchWithTimeout(apiUrl(baseUrl, '/api/game'), { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+    if (res.status === 204) {
+      forgetSession(token);
+      return { kind: 'deleted' };
+    }
+    if (res.status === 401) return { kind: 'session_lost' };
+    const error = ApiError.safeParse(await res.json());
+    if (!error.success) return { kind: 'error', message: UNREACHABLE };
+    if (forgetIfDeleted(token, error.data)) return { kind: 'deleted' };
+    return { kind: 'error', message: error.data.message };
+  } catch {
+    return { kind: 'error', message: UNREACHABLE };
+  }
+}
+
 async function lobbyCall(baseUrl: string, token: string, path: string, init: RequestInit): Promise<GameResult> {
   const answer = await send(apiUrl(baseUrl, path), { ...init, headers: { authorization: `Bearer ${token}`, ...init.headers } });
   if (!answer) return { kind: 'error', message: UNREACHABLE };
@@ -121,6 +146,7 @@ async function lobbyCall(baseUrl: string, token: string, path: string, init: Req
   if (answer.res.status === 401) return { kind: 'session_lost' };
   const error = ApiError.safeParse(answer.json);
   if (!error.success) return { kind: 'error', message: UNREACHABLE };
+  if (forgetIfDeleted(token, error.data)) return { kind: 'session_lost' };
   if (error.data.code === 'ai_not_ready') return { kind: 'blocked', message: error.data.message };
   return { kind: 'error', message: error.data.message };
 }
@@ -141,6 +167,10 @@ export async function myGameState(baseUrl: string, token: string): Promise<MyGam
   if (answer.res.status === 401) return { kind: 'expired' };
   if (answer.res.status === 403) return { kind: 'kicked' };
   if (answer.res.status === 404) return { kind: 'gone' };
+  if (answer.res.status === 410) {
+    const error = ApiError.safeParse(answer.json);
+    if (error.success && forgetIfDeleted(token, error.data)) return { kind: 'gone' };
+  }
   const parsed = GameView.safeParse(answer.json);
   if (!answer.res.ok || !parsed.success) return { kind: 'offline' };
   const game = parsed.data;

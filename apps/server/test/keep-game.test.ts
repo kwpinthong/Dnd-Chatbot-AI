@@ -108,10 +108,12 @@ describe('GEN-112 the game is kept', { timeout: 120_000 }, () => {
     expect(view).toMatchObject({ status: 'started', you: { memberId: owner.memberId } });
   });
 
-  it('C6 (ISK-017): a player cannot delete a game, not even its creator (404); it stays', async () => {
+  it('C6 (ISK-017 + ISK-233): a started game cannot be deleted, not even by its creator (409 game_started); it stays', async () => {
     const t = await fourPlayerTable(server!, 'เกมที่จะลบ');
     const [creator, b] = t.seats;
-    expect((await call()('DELETE', '/api/game', { token: creator.token, body: { confirmName: 'เกมที่จะลบ' } })).status).toBe(404);
+    const refused = await call()('DELETE', '/api/game', { token: creator.token, body: { confirmName: 'เกมที่จะลบ' } });
+    expect(refused.status).toBe(409);
+    expect((refused.body as { code: string }).code).toBe('game_started');
     expect((await call()('GET', '/api/game', { token: b.token })).status).toBe(200);
     expect(server!.db.prepare('select count(*) as n from game').get()).toEqual({ n: 1 });
   });

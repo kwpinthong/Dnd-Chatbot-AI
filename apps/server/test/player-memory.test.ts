@@ -504,6 +504,7 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
     // ISK-153's known places.
     sqlite.exec('drop table known_place');
     sqlite.exec('drop table player_style_item_pref');
+    sqlite.exec('drop table deleted_game_session');
     const journal =JSON.parse(readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')) as { entries: { tag: string; when: number }[] };
     const memoryWhen = journal.entries.find((e) => e.tag.endsWith('_player_memory'))!.when;
     const last = sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(memoryWhen);

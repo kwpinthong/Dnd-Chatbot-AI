@@ -73,9 +73,9 @@ describe('GEN-189 vote snapshot on game delete', { timeout: 60_000 }, () => {
     ]);
   });
 
-  it('C1: a refused delete (ISK-017: no player can delete, 404) keeps no snapshot', async () => {
+  it('C1: a refused delete (ISK-233: a started game cannot be deleted, 409) keeps no snapshot', async () => {
     const { t } = await votedGame();
-    expect((await t.call('DELETE', '/api/game', { token: t.a.token, body: { confirmName: 'เมืองก่อนอุกกาบาต' } })).status).toBe(404);
+    expect((await t.call('DELETE', '/api/game', { token: t.a.token, body: { confirmName: 'เมืองก่อนอุกกาบาต' } })).status).toBe(409);
     expect(snapshots()).toEqual([]);
   });
 

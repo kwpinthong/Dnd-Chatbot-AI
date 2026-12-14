@@ -255,8 +255,10 @@ describe('ISK-021 the game room is kept', { timeout: 120_000 }, () => {
     expect(hits(/\.delete\(\s*game\s*\)|delete\s+from\s+"?game"?\s/i)).toEqual(['game/service.ts']);
     const service = readFileSync(join(src, 'game', 'service.ts'), 'utf8');
     expect(service.match(/\.delete\(\s*game\s*\)/g)).toHaveLength(1);
-    // ISK-017: no route calls deleteGame any more (players cannot delete a game).
+    // ISK-233: the only route that deletes a game is the owner's DELETE /api/game (before the start), through deleteByOwner.
     expect(hits(/\bdeleteGame\(/)).toEqual(['game/service.ts']);
-    expect(service.match(/\bdeleteGame\(/g)).toHaveLength(1);
+    expect(service.match(/\bdeleteGame\(/g)).toHaveLength(2);
+    expect(hits(/\bdeleteByOwner\(/)).toEqual(['game/routes.ts', 'game/service.ts']);
+    expect(readFileSync(join(src, 'game', 'routes.ts'), 'utf8')).toMatch(/app\.delete\('\/api\/game',[\s\S]{0,200}deleteByOwner\(/);
   });
 });

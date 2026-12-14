@@ -33,7 +33,7 @@ const maxPlayers = (mode: 'online' | 'single') => (mode === 'single' ? 1 : ONLIN
 
 const toMember = (row: MemberRow): Member => ({ id: row.id, gameId: row.gameId, name: row.name });
 
-const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /**
  * First join with a name creates the member (refused when the game is full; after the start, by the ISK-015
