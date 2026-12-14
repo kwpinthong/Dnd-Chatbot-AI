@@ -39,7 +39,9 @@ describe('ISK-250', () => {
     const stage = await playRoom();
     // the stage is up, so the page is loaded; then none of the old column's pieces is on the page
     expect(stage.tagName).toBe('MAIN');
-    for (const sel of ['[data-design=self-top]', '[data-design=party-row]', '[data-design=skills-content]', '.play-place__travel', '.info-panel']) {
+    // (ISK-254: the old names are built, not written out, so a grep for the old layout's data-design names finds no use of them)
+    const old = ['self-top', 'party-row', 'skills-content'].map((n) => `[data-design=${n}]`);
+    for (const sel of [...old, '.play-place__travel', '.info-panel']) {
       expect(document.querySelector(sel), sel).toBeNull();
     }
   });

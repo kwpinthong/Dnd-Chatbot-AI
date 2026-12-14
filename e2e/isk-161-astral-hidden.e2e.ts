@@ -80,7 +80,11 @@ test('ISK_161_C6_create_game_then_travel_sheet_hides_secret_place', async ({ bro
   if (await begin.waitFor({ timeout: 3_000 }).then(() => true, () => false)) await begin.click();
 
   const travelJson = tab.waitForResponse((r) => r.url().includes('/api/game/travel'));
-  await tab.locator('.play-place__travel').first().click();
+  // ISK-254: the Core page has no [เดินทาง] on the page: it is on the place tab of the info sheet (the masthead's bag button opens it)
+  await tab.locator('[data-design=masthead]').getByRole('button', { name: 'กระเป๋า', exact: true }).click();
+  const info = tab.getByRole('dialog', { name: 'แผงข้อมูล' });
+  await info.getByRole('tab', { name: 'สถานที่' }).click();
+  await info.getByRole('button', { name: 'เดินทาง' }).click();
   const sheet = tab.getByRole('dialog', { name: 'เดินทาง' });
   await expect(sheet.locator('.play-travel__dest').first()).toBeVisible({ timeout: 15_000 });
   const json = await (await travelJson).text();
