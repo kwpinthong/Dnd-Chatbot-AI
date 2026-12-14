@@ -328,6 +328,7 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     sqlite.prepare('drop table image_asset').run();
     // ISK-153's known places.
     sqlite.prepare('drop table known_place').run();
+    sqlite.prepare('drop table player_style_item_pref').run();
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(readyWhen).changes).toBeGreaterThanOrEqual(1);
     const owner = (sqlite.prepare('select owner_member_id as o from game where id = ?').get(t.gameId) as { o: string }).o;
     sqlite.close();

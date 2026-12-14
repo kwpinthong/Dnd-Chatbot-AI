@@ -317,6 +317,7 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     sqlite.prepare('drop table admin_session').run();
     sqlite.prepare('drop table image_asset').run();
     sqlite.prepare('drop table known_place').run();
+    sqlite.prepare('drop table player_style_item_pref').run();
     const when = journal.entries.find((e) => e.tag.endsWith('_rematch'))!.when;
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(when).changes).toBeGreaterThanOrEqual(1);
     sqlite.close();
