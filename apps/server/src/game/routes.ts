@@ -40,7 +40,7 @@ import { spawnLateJoiner } from './late-join.ts';
 import { chooseLoot, getLoot, LOOT_AI_FAILED, rollLoot, type LootOutcome } from './loot.ts';
 import { getOrigin, narrateOrigins } from './origin.ts';
 import { closureOf } from '../admin/games.ts';
-import { createGame, gameView, rematchSession, setReady, setRematchReady, type MemberRow } from './service.ts';
+import { createGame, gameView, rematchSession, setReady, setRematchReady, startByOwner, type MemberRow } from './service.ts';
 
 export interface GameRouteOptions {
   /** scrypt hash of the create code (from CREATE_CODE, or CREATE_CODE_HASH); without it nobody can create a game. */
@@ -198,7 +198,7 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     return reply.send({ ...gameView(db, me.gameId, me), closed: closureOf(db, me.gameId) });
   });
 
-  // ISK-017: no host. Each player presses ready; the server starts the game itself once everyone is.
+  // ISK-017: each player presses ready. ISK-232: only a Single game starts itself then; others wait for the owner's start.
   app.post('/api/game/ready', async (request, reply) => {
     const me = caller(request, reply);
     if (!me) return reply;
@@ -214,6 +214,27 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     // The start scenarios are already stored; the private narrations follow. A failed one stays null and
     // is written on the player's next GET /api/game/origin (GEN-065 C8).
     if (outcome.started) await narrateOrigins(db, options.ai, options.assets, me.gameId, now, options.weather);
+    return reply.code(200).send(outcome.view);
+  });
+
+  // ISK-232: the room's owner starts an Online / Human GM game once every player is ready.
+  app.post('/api/game/start', async (request, reply) => {
+    const me = caller(request, reply);
+    if (!me) return reply;
+    const outcome = startByOwner(db, me, now, options.assets, options.rng, () => options.ai.ready());
+    switch (outcome.kind) {
+      case 'game_started':
+        return sendError(reply, 409, { code: 'game_started', message: 'เกมเริ่มแล้ว' });
+      case 'not_owner':
+        return sendError(reply, 403, { code: 'not_owner', message: 'เฉพาะเจ้าของห้องกดเริ่มผจญภัยได้' });
+      case 'not_ready':
+        return sendError(reply, 409, { code: 'not_ready', message: 'ยังเริ่มไม่ได้ รอทุกคนสร้างตัวละครและกดพร้อมก่อน' });
+      case 'ai_not_ready':
+        options.lobby.send(me.gameId, { type: 'lobby_start_blocked', reason: outcome.message });
+        return sendError(reply, 503, { code: 'ai_not_ready', message: outcome.message });
+    }
+    // The start scenarios are stored; the private narrations follow (as the Single start on ready does).
+    await narrateOrigins(db, options.ai, options.assets, me.gameId, now, options.weather);
     return reply.code(200).send(outcome.view);
   });
 

@@ -140,11 +140,27 @@ const rematchGame = ({ ready = [], round }: { ready?: string[]; round?: NonNulla
 // --- ISK-019: the lobby with no host ---
 const readyAs = (game: GameView, ready: Record<string, boolean>): GameView => ({ ...game, members: game.members.map((m) => ({ ...m, ready: ready[m.id] ?? m.ready })) });
 const aloneGame: GameView = { ...LOBBY_GAME, members: [{ ...LOBBY_GAME.members[0]!, ready: false }], players: { ...LOBBY_GAME.players, count: 1 }, startBlockers: ['ขาดผู้เล่นอีก 1 คน (Online ต้องมีผู้เล่นอย่างน้อย 2 คน)'] };
-const waitingGame = readyAs(LOBBY_GAME, { [ME]: false, 'm-bell': true });
-const LOBBY_GAME_TWO_READY = readyAs(LOBBY_GAME, { 'm-bell': true });
+// ISK-232: every lobby is ours (LOBBY_GAME: we made it) except this one, where เบล is the room's owner.
+const waitingGame: GameView = { ...readyAs(LOBBY_GAME, { [ME]: false, 'm-bell': true }), ownerMemberId: 'm-bell', youAreOwner: false };
+const LOBBY_GAME_TWO_READY = readyAs(waitingGame, { [ME]: true });
 const allReadyGame: GameView = { ...readyAs(LOBBY_GAME, Object.fromEntries(LOBBY_GAME.members.map((m) => [m.id, true]))), startBlockers: [] };
 const singleGame: GameView = { ...aloneGame, mode: 'single', players: { count: 1, min: 1, max: 1 }, startBlockers: [] };
 const START_BLOCKED = F.LobbyStartBlockedEvent[0]!.reason;
+/** ISK-232: the owner's start while a player has no character yet (409, as the server answers). */
+const START_NOT_READY: MockReply = { status: 409, body: { code: 'not_ready', message: 'ยังเริ่มไม่ได้ รอทุกคนสร้างตัวละครและกดพร้อมก่อน' } };
+/** ISK-232: the UI-E4 waiting room: ไค (us) owns it, มิน is ready, ต้น has not made a character yet. */
+const E4_GAME: GameView = {
+  ...LOBBY_GAME,
+  ownerMemberId: ME,
+  youAreOwner: true,
+  members: [
+    { id: ME, name: 'ไค', role: 'player', ready: true, hasCharacter: true },
+    { id: 'm-min', name: 'มิน', role: 'player', ready: true, hasCharacter: true },
+    { id: 'm-ton', name: 'ต้น', role: 'player', ready: false, hasCharacter: false },
+  ],
+  players: { ...LOBBY_GAME.players, count: 3 },
+  startBlockers: ['ยังไม่สร้างตัวละคร: ต้น'],
+};
 const FILLED_DRAFT: CreateDraft = {
   values: { createCode: 'ลับเฉพาะ', gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น', pin: '1234' },
   scenario: { ...defaultScenario(), timeline: defaultScenario().timeline.map((e, i) => (i === 0 ? { ...e, title: 'คาราวานมาถึงก่อนรุ่งสาง' } : e)) },
@@ -501,7 +517,23 @@ export const SCENARIOS: readonly MockScenario[] = [
     note: 'เรากด [พร้อม] แล้ว (1/3) ยังมีคนไม่สร้างตัวละคร',
     session: 'player',
     screens: ['home', 'lobby'],
-    http: { 'GET /api/game': ok(LOBBY_GAME), 'GET /api/game/character': ok(DRAFT_CHARACTER) },
+    http: { 'GET /api/game': ok(LOBBY_GAME), 'GET /api/game/character': ok(DRAFT_CHARACTER), 'POST /api/game/start': START_NOT_READY },
+    room: room(BASE_ROOM),
+  },
+  // ISK-232: the UI-E4 board's waiting room: ป้าย 'เจ้าของห้อง', [เริ่มผจญภัย] and "รอต้นสร้างตัวละครอีก 1 คน" (ISK-210 draws it).
+  {
+    id: 'design-e4',
+    title: 'ดีไซน์ UI-E4 ห้องรอ (เจ้าของห้อง)',
+    note: 'ไค (เรา) เป็นเจ้าของห้อง มินพร้อมแล้ว ต้นยังไม่สร้างตัวละคร: กดเริ่มยังไม่ได้ (409 not_ready)',
+    session: 'player',
+    screens: ['lobby'],
+    http: {
+      'GET /api/me': ok({ member: { ...F.MeResponse[0]!.member, name: 'ไค' } }),
+      'GET /api/game': ok(E4_GAME),
+      'GET /api/game/character': ok(DRAFT_CHARACTER),
+      'POST /api/game/ready': ok(E4_GAME),
+      'POST /api/game/start': START_NOT_READY,
+    },
     room: room(BASE_ROOM),
   },
   // ISK-260 (C12): the same lobby with a very long player name (the header keeps its height; the name is cut with …).
@@ -540,10 +572,14 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'lobby-start-blocked',
     title: 'ทุกคนพร้อมแต่ AI GM ยังไม่พร้อม',
-    note: 'lobby_start_blocked: แถบเหตุผล + [ลองเริ่มอีกครั้ง] (ตอบ 503)',
+    note: 'lobby_start_blocked: แถบเหตุผล + [ลองเริ่มอีกครั้ง]; ISK-232: เจ้าของกดเริ่ม (POST /api/game/start) ตอบ 503, กดพร้อมไม่เริ่มเกมแล้ว',
     session: 'player',
     screens: ['lobby'],
-    http: { 'GET /api/game': ok(allReadyGame), 'POST /api/game/ready': { status: 503, body: { code: 'ai_not_ready', message: START_BLOCKED } } },
+    http: {
+      'GET /api/game': ok(allReadyGame),
+      'POST /api/game/ready': ok(allReadyGame),
+      'POST /api/game/start': { status: 503, body: { code: 'ai_not_ready', message: START_BLOCKED } },
+    },
     room: { ...room(BASE_ROOM), lobby: [{ type: 'lobby_start_blocked', reason: START_BLOCKED }] },
   },
   {

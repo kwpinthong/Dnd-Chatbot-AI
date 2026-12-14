@@ -92,8 +92,9 @@ describe('ISK-021 the game room is kept', { timeout: 120_000 }, () => {
       CharacterResponse.parse(res.body);
       seedChosenLoot(db(), seat.memberId);
     }
-    // ISK-017: the game starts when every player is ready.
+    // ISK-017: every player is ready; ISK-232: then the owner (นก) starts the game.
     for (const seat of seats) expect((await call('POST', '/api/game/ready', { token: seat.token, body: { ready: true } })).status).toBe(200);
+    expect((await call('POST', '/api/game/start', { token: game.token })).status).toBe(200);
     return { inviteCode: game.game.inviteCode, gameId: game.game.id, seats };
   }
 

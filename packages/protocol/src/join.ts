@@ -141,13 +141,17 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('not_allowed'), message: z.string() }),
   /** 409 from POST /api/game/start; `reasons` lists what is missing (Thai, one line each). */
   z.object({ code: z.literal('cannot_start'), message: z.string(), reasons: z.array(z.string()) }),
+  /** 403 from POST /api/game/start (ISK-232): only the room's owner starts the game. */
+  z.object({ code: z.literal('not_owner'), message: z.string() }),
+  /** 409 from POST /api/game/start (ISK-232): a player is not ready yet, or the game cannot start (`startBlockers`). */
+  z.object({ code: z.literal('not_ready'), message: z.string() }),
   /** 409 from POST /api/game/ready (ISK-017): only a player of a game still in the lobby can be ready. */
   z.object({ code: z.literal('not_in_lobby'), message: z.string() }),
   /** 409 from POST /api/game/rematch-ready (ISK-023): the round has not ended yet (finale, game over or closed). */
   z.object({ code: z.literal('not_ended'), message: z.string() }),
   /** 409 from POST /api/game/rematch-ready (ISK-023): a newer round of this room exists already. */
   z.object({ code: z.literal('not_latest_round'), message: z.string() }),
-  /** 503 from POST /api/games, POST /api/game/ready and POST /api/game/rematch-ready: the AI GM provider is not ready (e.g. no API key). */
+  /** 503 from POST /api/games, POST /api/game/ready, POST /api/game/start and POST /api/game/rematch-ready: the AI GM provider is not ready (e.g. no API key). */
   z.object({ code: z.literal('ai_not_ready'), message: z.string() }),
   /** 409: this member already has a character in this game (one per member per game). */
   z.object({ code: z.literal('character_exists'), message: z.string() }),
