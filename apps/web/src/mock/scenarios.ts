@@ -811,6 +811,37 @@ export const SCENARIOS: readonly MockScenario[] = [
     draft: 'ข้าจะยืนบังมินไว้ แล้วฟัน Luminous Strike',
     scene: DESIGN_SCENE,
   },
+  // ISK-266: our action is sent (the floating "ส่งแล้ว…[แก้ไข]" bar shows) and the feed is long, to check the last bubble clears the bar.
+  {
+    id: 'play-sent-long',
+    title: 'ส่ง action แล้ว ห้องเล่นยาว',
+    note: 'ไคส่งแล้ว (เปิดเผย) รอผู้เล่นอื่น 1/3 แถบ "ส่งแล้ว…[แก้ไข]" ลอยเหนือแถวคำสั่ง ฟีดยาวต้องเลื่อนถึง bubble ล่างสุดได้',
+    session: 'player',
+    screens: ['play-action'],
+    http: DESIGN_HTTP(SERENA_PRESENT),
+    room: room(
+      {
+        ...DESIGN_ROOM,
+        status: 'collecting',
+        members: DESIGN_ROOM.members.filter((m) => m.memberId !== 'm-may').map((m) => (m.memberId === ME ? { ...m, submitted: true } : m)),
+        submittedCount: 1,
+        you: { ...DESIGN_ROOM.you, action: { text: 'เดินทางไปยังป่านอกเมือง', visibility: 'public', rest: false } },
+      },
+      [],
+      [
+        ...DESIGN_ENTRIES,
+        ...[
+          'ลมเย็นพัดผ่านซากปรักหักพัง เสียงน้ำหยดดังก้องไปทั่วโถง',
+          'เงาของงูยักษ์เลื้อยหายเข้าไปในรอยแยกของผนังหิน ทิ้งรอยเมือกเงาวาวไว้บนพื้น',
+          'ตะเกียงของเซเรน่าสั่นไหว แสงสีเหลืองอ่อนเผยให้เห็นอักขระโบราณบนเสาต้นใหญ่',
+          'จากชั้นล่างมีเสียงโซ่ลากเบาๆ ราวกับมีใครบางคนยังตื่นอยู่ในความมืด',
+          'กลิ่นกำมะถันจางลง แทนที่ด้วยกลิ่นดินชื้นและควันธูปเก่าแก่จากแท่นบูชา',
+          'ประตูบานเล็กด้านหลังแท่นเปิดแง้มอยู่ ลมหนาวไหลผ่านช่องนั้นออกไปนอกโบสถ์',
+        ].map((text, i): RoomEntry => ({ seq: 8 + i, kind: 'narration', ...DESIGN_AT, place: null, text })),
+      ],
+    ),
+    scene: DESIGN_SCENE,
+  },
   {
     id: 'design-play-no-npc',
     title: 'ห้องเล่นตามดีไซน์: ไม่มี NPC',

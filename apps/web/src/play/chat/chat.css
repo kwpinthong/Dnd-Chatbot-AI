@@ -2316,6 +2316,11 @@
   padding: 12px 16px;
 }
 
+/* ISK-266: the notes bar floats over the foot of the feed: keep that much room after the last row */
+.v3m-feed .chat-list {
+  padding-bottom: var(--dock-notes-h, 0px);
+}
+
 .v3m-feed .chat-time,
 .v3m-feed .chat-narration,
 .v3m-feed .chat-narration__text,
