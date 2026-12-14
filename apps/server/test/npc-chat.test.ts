@@ -5,7 +5,7 @@ import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest } from '../src/ai/provider.ts';
 import { createMockProvider } from '../src/ai/providers/mock.ts';
 import { npcChatPerPeriod } from '../src/npc-chat/service.ts';
-import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
+import { ensurePhaseState, entriesFor, savePhaseState } from '../src/room/store.ts';
 import type { RunningServer } from '../src/server.ts';
 import { setStyleSettings, styleFlagStats } from '../src/gm/style-check.ts';
 import { moveCharacter } from '../src/visibility/store.ts';
@@ -37,11 +37,11 @@ describe('GEN-149 NPC chat', { timeout: 60_000 }, () => {
     cleanup();
   });
 
-  async function start(env: Record<string, string> = {}, aiLog?: (line: string) => void) {
+  async function start(env: Record<string, string> = {}, aiLog?: (line: string) => void, humanGm = false) {
     const config = loadAiConfig({ AI_PROVIDER: 'mock', ...env });
     const provider = createMockProvider(config, undefined, (req: AiCallRequest) => (req.purpose === 'npc_chat' ? answer : undefined));
     server = await startTestServer(dir, { ai: config, aiProvider: provider, ...(aiLog ? { aiLog } : {}) });
-    const t = await startedTable(server, false);
+    const t = await startedTable(server, humanGm);
     moveCharacter(server.orm, t.a.memberId, MARKET, CLOCK);
     moveCharacter(server.orm, t.b.memberId, MARKET, CLOCK);
     moveCharacter(server.orm, t.c.memberId, away, CLOCK);
@@ -285,6 +285,75 @@ describe('GEN-149 NPC chat', { timeout: 60_000 }, () => {
     const len = NpcChatResponse.parse(res.body).reply.length;
     expect(len).toBeGreaterThan(0);
     expect(len).toBeLessThanOrEqual(300);
+  });
+
+  // ISK-268: the feed is the one place the talk shows; the speaker's own line comes back to them too.
+  const SAID = 'ข้าอยากได้พลัง';
+  const REPLY = 'ตลาดวันนี้คึกคักดี';
+  const talkRows = <T extends { kind: string }>(rows: T[]) => rows.filter((r) => r.kind === 'player' || r.kind === 'npc');
+
+  it('ISK_268_C1_speaker_gets_player_then_npc', async () => {
+    const { t, ref, gameId } = await start();
+    answer = { reply: REPLY, suggestion: null, mood: 'same' };
+    const before = entriesFor(server!.orm, gameId, t.a.memberId, 0).length;
+    const res = await chat(t, t.a.token, { npc: ref, text: SAID, whisper: false });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const fresh = entriesFor(server!.orm, gameId, t.a.memberId, 0).slice(before);
+    expect(talkRows(fresh).map((r) => [r.kind, r.text])).toEqual([['player', SAID], ['npc', REPLY]]);
+    const [said, npcRow] = talkRows(fresh);
+    expect(npcRow!.id).toBeGreaterThan(said!.id);
+    expect((res.body as { entrySeq?: number }).entrySeq).toBe(npcRow!.id);
+  });
+
+  it('ISK_268_C2_other_player_sees_both_actor_by_title', async () => {
+    const { t, ref, gameId } = await start();
+    const [, b] = await rooms(t);
+    expect((await chat(t, t.a.token, { npc: ref, text: SAID, whisper: false })).status).toBe(200);
+    await b.waitFor((m) => m.type === 'entry' && m.entry.kind === 'npc');
+    const rows = talkRows(entriesFor(server!.orm, gameId, t.b.memberId, 0));
+    expect(rows.map((r) => r.kind)).toEqual(['player', 'npc']);
+    const said = entriesOf(b).find((e) => e.kind === 'player');
+    expect(said?.text).toBe(SAID);
+    const aName = (server!.db.prepare('select name from character where member_id = ?').get(t.a.memberId) as { name: string }).name;
+    expect(said?.actor?.name).toBeTypeOf('string');
+    expect(said?.actor?.name).not.toBe(aName);
+  });
+
+  it('ISK_268_C3_whisper_speaker_and_gm_only', async () => {
+    const { t, ref, gameId } = await start({}, undefined, true);
+    const res = await chat(t, t.a.token, { npc: ref, text: SAID, whisper: true });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const kinds = (id: string) => talkRows(entriesFor(server!.orm, gameId, id, 0)).map((r) => r.kind);
+    expect(kinds(t.a.memberId)).toEqual(['player', 'npc']);
+    expect(kinds(t.gm!.memberId)).toEqual(['player', 'npc']);
+    expect(kinds(t.b.memberId)).toEqual([]);
+  });
+
+  it('ISK_268_C4_ai_down_no_entry_and_no_quota_used', async () => {
+    const { t, ref, gameId } = await start({ AI_MOCK_FAIL: 'npc_chat:timeout', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' });
+    const before = entriesFor(server!.orm, gameId, t.a.memberId, 0).length;
+    const res = await chat(t, t.a.token, { npc: ref, text: SAID, whisper: false });
+    expect(res.status).toBe(503);
+    expect(ApiError.parse(res.body).code).toBe('ai_unavailable');
+    expect(entriesFor(server!.orm, gameId, t.a.memberId, 0).length).toBe(before);
+    expect(await status(t, t.a.token)).toEqual({ perPeriod: 5, left: 5 });
+  });
+
+  it('ISK_268_C5_response_needs_entrySeq', () => {
+    const base = { reply: 'x', suggestion: null, status: { perPeriod: 5, left: 4 } };
+    expect(NpcChatResponse.safeParse(base).success).toBe(false);
+    expect(NpcChatResponse.safeParse({ ...base, entrySeq: 12 }).success).toBe(true);
+  });
+
+  it('ISK_268_C6_speaker_sees_own_actor_name', async () => {
+    const { t, ref } = await start();
+    const [a] = await rooms(t);
+    expect((await chat(t, t.a.token, { npc: ref, text: SAID, whisper: false })).status).toBe(200);
+    await a.waitFor((m) => m.type === 'entry' && m.entry.kind === 'npc');
+    const aName = (server!.db.prepare('select name from character where member_id = ?').get(t.a.memberId) as { name: string }).name;
+    const said = entriesOf(a).find((e) => e.kind === 'player');
+    expect(said?.text).toBe(SAID);
+    expect(said?.actor?.name).toBe(aName);
   });
 
   it('the Human GM and empty / too long messages are refused', async () => {
