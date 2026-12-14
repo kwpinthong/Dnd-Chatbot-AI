@@ -7,7 +7,7 @@ import { moveCharacter } from '../src/visibility/store.ts';
 import { approveHeldTurn } from './gm-console-client.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
 import { isEntry, isError, isReady, isRejected, isRoom, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, LIN, startedTable, startTestServer, type Seat, type Table } from './visibility-fixture.ts';
+import { caller, CLOCK, LIN, startedTable, startTestServer, type Seat, type Table } from './visibility-fixture.ts';
 
 /** A resolver the test scripts (the Mock of GEN-057): records each closed phase, answers with `respond`. */
 function scriptedResolver() {
@@ -119,7 +119,7 @@ describe('GEN-056 play room', { timeout: 60_000 }, () => {
     const created = CreateGameResponse.parse(
       (
         await call('POST', '/api/games', {
-          body: { createCode: CREATE_CODE, gameName: 'ยังไม่เริ่ม', mode: 'single', humanGm: false, name: 'โซโล่', pin: '1234' },
+          body: { gameName: 'ยังไม่เริ่ม', mode: 'single', humanGm: false, name: 'โซโล่', pin: '1234' },
         })
       ).body,
     );
@@ -372,7 +372,7 @@ describe('GEN-056 play room', { timeout: 60_000 }, () => {
     const created = CreateGameResponse.parse(
       (
         await call('POST', '/api/games', {
-          body: { createCode: CREATE_CODE, gameName: 'คนเดียว', mode: 'single', humanGm: false, name: 'โซโล่', pin: '1234' },
+          body: { gameName: 'คนเดียว', mode: 'single', humanGm: false, name: 'โซโล่', pin: '1234' },
         })
       ).body,
     );

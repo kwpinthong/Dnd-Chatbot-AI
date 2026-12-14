@@ -192,7 +192,7 @@ export interface CreatedGame {
 
 /**
  * Creates the game, its creator and its own copy of the scenario (`scenario`, already checked; none = the default,
- * Q-070) in one transaction. The create code is checked by the caller. ISK-017: every setting is final here.
+ * Q-070) in one transaction. The caller checks the daily limit per IP (ISK-244). ISK-017: every setting is final here.
  * Human GM on: the creator is the GM (no character, no player slot). Off: the creator is a player.
  */
 export async function createGame(db: Db, input: CreateGameRequest, now: Clock, defaultTone: GameTone = 'A', learningSources: string[] | null = null, scenario?: Scenario): Promise<CreatedGame> {

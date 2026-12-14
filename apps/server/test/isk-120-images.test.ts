@@ -11,7 +11,7 @@ import { backupDatabase } from '../src/backup/backup.ts';
 import { migrationsFolder } from '../src/db/client.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE } from './visibility-fixture.ts';
+import { CLOCK } from './visibility-fixture.ts';
 
 // ISK-120: the server owner uploads a PNG / WebP (≤ 200 KB) kept in the DB (so in the backup); anyone reads it back.
 
@@ -47,7 +47,7 @@ describe('ISK-120 uploaded images', { timeout: 60_000 }, () => {
 
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {} },
     );
   }
@@ -60,9 +60,9 @@ describe('ISK-120 uploaded images', { timeout: 60_000 }, () => {
     const res = await server!.app.inject({
       method: 'POST',
       url: '/api/games',
-      payload: { createCode: CREATE_CODE, gameName: 'รูป', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+      payload: { gameName: 'รูป', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
     });
-    expect(res.statusCode, res.body).toBe(200);
+    expect(res.statusCode, res.body).toBe(201);
     return res.json<{ token: string }>().token;
   }
   const upload = (payload: Buffer, contentType: string, token?: string) =>

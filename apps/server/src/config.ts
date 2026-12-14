@@ -13,11 +13,6 @@ export interface ServerConfig {
   /** Browser origins allowed to call the API (CORS). The web app is hosted separately (Q-031). */
   webOrigins?: string[];
   /**
-   * scrypt hash of the create code needed to create a game (Q-021). The code itself never reaches
-   * the server's config. Without it, POST /api/games answers 503 and nobody can create a game.
-   */
-  createCodeHash?: string;
-  /**
    * scrypt hash of the server owner's admin code (GEN-061, Q-058): it opens the AI usage dashboard.
    * Without it the dashboard is closed for everyone (POST /api/admin/session answers 503).
    */
@@ -36,7 +31,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '.
 const REQUIRED_IN_PRODUCTION = ['DB_PATH'] as const;
 
 /**
- * Reads HOST, PORT, DB_PATH, WEB_ORIGIN, CREATE_CODE (or CREATE_CODE_HASH) and ADMIN_PASSWORD (or ADMIN_CODE_HASH).
+ * Reads HOST, PORT, DB_PATH, WEB_ORIGIN and ADMIN_PASSWORD (or ADMIN_CODE_HASH). ISK-244: CREATE_CODE(_HASH) is ignored.
  * Dev defaults: 127.0.0.1, 3000, <repo>/data/isekai.sqlite, the Vite dev origin.
  * NODE_ENV=production: HOST defaults to 0.0.0.0, DB_PATH is required, WEB_ORIGIN is optional (none = same-origin only).
  */
@@ -67,7 +62,7 @@ export function loadConfig(env: Record<string, string | undefined>, log: (line: 
   }
 
   const dbPath = value('DB_PATH');
-  // A direct value (ADMIN_PASSWORD / CREATE_CODE) wins over *_HASH; only its hash is kept (ISK-115).
+  // A direct value (ADMIN_PASSWORD) wins over *_HASH; only its hash is kept (ISK-115).
   const secretHash = (directName: string, hashName: string, script: string, what: string) => {
     const direct = value(directName);
     const hash = value(hashName);
@@ -82,9 +77,8 @@ export function loadConfig(env: Record<string, string | undefined>, log: (line: 
     }
     return { hash, direct };
   };
-  const create = secretHash('CREATE_CODE', 'CREATE_CODE_HASH', 'create-code:hash', 'create code');
+  // ISK-244: CREATE_CODE / CREATE_CODE_HASH are no longer read (anyone may create a game); left-over values are ignored.
   const admin = secretHash('ADMIN_PASSWORD', 'ADMIN_CODE_HASH', 'admin-code:hash', 'admin code');
-  const createCodeHash = create.hash;
   const adminCodeHash = admin.hash;
   const adminSecretFingerprint = admin.direct !== undefined
     ? createHmac('sha256', 'isekai-admin-fingerprint-v1').update(admin.direct).digest('hex')
@@ -103,7 +97,6 @@ export function loadConfig(env: Record<string, string | undefined>, log: (line: 
     port,
     dbPath: resolvedDbPath,
     webOrigins,
-    ...(createCodeHash ? { createCodeHash } : {}),
     ...(adminCodeHash ? { adminCodeHash } : {}),
     ...(adminSecretFingerprint ? { adminSecretFingerprint } : {}),
     ...(backup ? { backup } : {}),

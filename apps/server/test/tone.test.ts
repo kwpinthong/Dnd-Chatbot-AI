@@ -12,7 +12,7 @@ import { startServer, type RunningServer } from '../src/server.ts';
 import { moveCharacter } from '../src/visibility/store.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, type Call, type Table } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, type Call, type Table } from './visibility-fixture.ts';
 
 // GEN-177: the language tone (A default / B / C) of a game: picked at creation, in the stable start of the
 // narration and dialogue prompts, locked once the game starts; the server default is set at /admin.
@@ -45,7 +45,7 @@ describe('language tone (GEN-177)', { timeout: 90_000 }, () => {
       },
     };
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiProvider: provider, aiLog: () => {}, rng: null },
     );
     call = caller(server);
@@ -58,8 +58,8 @@ describe('language tone (GEN-177)', { timeout: 90_000 }, () => {
   });
 
   const create = async (extra: Record<string, unknown> = {}) => {
-    const res = await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'เกมโทน', mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...extra } });
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const res = await call('POST', '/api/games', { body: { gameName: 'เกมโทน', mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...extra } });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
     return CreateGameResponse.parse(res.body);
   };
   const gameIdOf = (t: Table) => (server.db.prepare('select game_id as id from member where id = ?').get(t.a.memberId) as { id: string }).id;
@@ -123,7 +123,7 @@ describe('language tone (GEN-177)', { timeout: 90_000 }, () => {
     expect(created.game.tone).toBe('C');
     expect((await call('PATCH', '/api/game', { token: created.token, body: { tone: 'B' } })).status).toBe(404);
     expect(GameView.parse((await call('GET', '/api/game', { token: created.token })).body).tone).toBe('C');
-    expect((await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'เกม', mode: 'single', humanGm: false, name: 'นก', pin: '1234', tone: 'D' } })).status).toBe(400);
+    expect((await call('POST', '/api/games', { body: { gameName: 'เกม', mode: 'single', humanGm: false, name: 'นก', pin: '1234', tone: 'D' } })).status).toBe(400);
   });
 
   it('C4: the admin sets the default to C: new games get C, games made before keep theirs', async () => {

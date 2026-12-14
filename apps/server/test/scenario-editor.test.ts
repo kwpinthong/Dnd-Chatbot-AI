@@ -7,14 +7,12 @@ import {
   JoinResponse,
   type Scenario,
 } from '@isekai/protocol';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
-import { getGameScenario } from '../src/scenario/store.ts';
+import { getGameScenario, updateGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
 
-const CREATE_CODE = 'ลับเฉพาะ-2026';
 const MOCK_AI = loadAiConfig({ AI_PROVIDER: 'mock' });
 const PHASE_ORDER = { EOSORIA: 0, SOLARION: 1, HESPERION: 2, NOCTHERION: 3 } as const;
 
@@ -24,24 +22,19 @@ const CANARY_EVENT = 'CANARY-event-ล่วงหน้า-วัน-4';
 const CANARY_NPC = 'CANARY-โน้ตลับ-NPC';
 
 /**
- * GEN-046 scenario of a game, ISK-017: the Human GM gives it once in the create form (POST /api/games `scenario`,
- * checked as the old editor did) and only reads it afterwards; PUT /api/game/scenario and the reset are gone (404).
+ * GEN-046 scenario of a game: the Human GM reads it; PUT /api/game/scenario and the reset are gone (404). ISK-244: POST /api/games
+ * ignores a `scenario` (every game starts with the default), so these tests store the GM's scenario on the game directly.
  */
 describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeout: 60_000 }, () => {
-  let createCodeHash = '';
   let dataDir = '';
   let cleanup = () => {};
   let server: RunningServer | undefined;
   const clock = Date.UTC(2026, 10, 22, 12, 0, 0);
 
-  beforeAll(async () => {
-    createCodeHash = await hashPin(CREATE_CODE);
-  });
-
   beforeEach(async () => {
     ({ dir: dataDir, cleanup } = makeTempDir());
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
       { now: () => clock, ai: MOCK_AI, aiLog: () => {} },
     );
   });
@@ -67,13 +60,16 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
 
   const postGame = (humanGm: boolean, name: string, scenario?: unknown) =>
     call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'ห้องทดสอบ', mode: 'online', humanGm, name, pin: '1234', ...(scenario === undefined ? {} : { scenario }) },
+      body: { gameName: 'ห้องทดสอบ', mode: 'online', humanGm, name, pin: '1234', ...(scenario === undefined ? {} : { scenario }) },
     });
 
+  /** ISK-244: the game is created with the default; a GM's own `scenario` is stored on the game afterwards (the create ignores it). */
   async function createGame(humanGm: boolean, name = 'ต้น', scenario?: unknown) {
-    const res = await postGame(humanGm, name, scenario);
-    expect(res.status, res.text).toBe(200);
-    return { ...CreateGameResponse.parse(res.body), raw: res.text };
+    const res = await postGame(humanGm, name);
+    expect(res.status, res.text).toBe(201);
+    const created = CreateGameResponse.parse(res.body);
+    if (scenario !== undefined) expect(updateGameScenario(server!.orm, created.game.id, scenario, clock).ok).toBe(true);
+    return { ...created, raw: res.text };
   }
 
   async function join(inviteCode: string, name: string) {
@@ -128,29 +124,6 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
       const prev = s.timeline[i - 1];
       return !prev || prev.day < e.day || (prev.day === e.day && PHASE_ORDER[prev.phase] <= PHASE_ORDER[e.phase]);
     });
-
-  it('C1: the GM adds an event on day 4 afternoon at creation; it is stored and the timeline is sorted by day + phase', async () => {
-    const base = defaultScenario();
-    // Added at the end on purpose (after the day 12 finale), plus a morning event of the same day after it.
-    const edited = {
-      ...base,
-      timeline: [...base.timeline, newEvent(), newEvent({ id: 'gm-day4-morning', phase: 'EOSORIA', title: 'เช้าวันที่ 4' })],
-    };
-    const { gm } = await gmGame(edited);
-    const read = await getScenario(gm.token);
-    expect(read.locked).toBe(false);
-    const saved = read.scenario;
-
-    expect(isSorted(saved)).toBe(true);
-    const ids = saved.timeline.map((e) => e.id);
-    expect(ids.indexOf('gm-day4-morning')).toBe(ids.indexOf('gm-day4-afternoon') - 1);
-    const day4 = saved.timeline.find((e) => e.id === 'gm-day4-afternoon');
-    expect(day4).toMatchObject({ day: 4, phase: 'SOLARION', outcome: 'ถ้าไม่มีใครช่วย คาราวานถูกปล้นตอนค่ำ' });
-    // The day 1 event comes right before day 4 (GEN-071 has nothing on days 2-3), day 5 right after.
-    expect(saved.timeline[ids.indexOf('gm-day4-morning') - 1]!.day).toBe(1);
-    expect(saved.timeline[ids.indexOf('gm-day4-afternoon') + 1]!.day).toBe(5);
-    expect(getGameScenario(server!.orm, gm.game.id)).toEqual(saved);
-  });
 
   it('C1: the GM sets an event, a Legendary and an NPC at creation', async () => {
     const scenario = defaultScenario();
@@ -261,38 +234,16 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
     expect((await call('GET', '/api/game/scenario')).status).toBe(401);
   });
 
-  it('C4: a scenario without the day 12 finale is refused at creation; no game is made', async () => {
+  it('ISK-244: a scenario sent at creation is ignored, even a broken one; the game starts with the default', async () => {
     const scenario = defaultScenario();
     const withoutFinale = { ...scenario, timeline: scenario.timeline.filter((e) => e.kind !== 'finale') };
-
-    const res = await postGame(true, 'ต้น', withoutFinale);
-    expect(res.status).toBe(400);
-    const body = error(res.body);
-    expect(body.code).toBe('invalid_input');
-    if (body.code !== 'invalid_input') return;
-    expect(body.fields).toEqual({ timeline: expect.stringMatching(/ฉากจบ.*12/) });
-    expect(gameCount()).toBe(0);
+    for (const sent of [withoutFinale, { hello: 1 }, { ...scenario, name: 'ของ client เก่า' }]) {
+      const res = await postGame(true, 'ต้น', sent);
+      expect(res.status, res.text).toBe(201);
+      expect(getGameScenario(server!.orm, CreateGameResponse.parse(res.body).game.id)).toEqual(defaultScenario());
+    }
+    expect(gameCount()).toBe(3);
   });
-
-  it('C5: day 13, an empty title or a wrong phase is refused at creation and names the field', async () => {
-    const scenario = defaultScenario();
-    const at = scenario.timeline.length;
-    const bad = { ...scenario, timeline: [...scenario.timeline, newEvent({ day: 13, title: '   ', phase: 'EVENING' })] };
-
-    const res = await postGame(true, 'ต้น', bad);
-    expect(res.status).toBe(400);
-    const body = error(res.body);
-    if (body.code !== 'invalid_input') throw new Error(JSON.stringify(body));
-    expect(Object.keys(body.fields).sort()).toEqual([`timeline.${at}.day`, `timeline.${at}.phase`, `timeline.${at}.title`]);
-    expect(body.fields[`timeline.${at}.day`]).toMatch(/1 ถึง 12/);
-    expect(body.fields[`timeline.${at}.title`]).toMatch(/ห้ามว่าง/);
-    expect(body.fields[`timeline.${at}.phase`]).toMatch(/เช้า.*บ่าย.*ค่ำ/);
-
-    // Not a scenario at all.
-    expect((await postGame(true, 'ต้น', { hello: 1 })).status).toBe(400);
-    expect(gameCount()).toBe(0);
-  });
-
   it('C6: after the start the GM can still read the scenario (locked)', async () => {
     const { gm, nok, bel } = await gmGame();
     seedCharacter(nok.member.id);

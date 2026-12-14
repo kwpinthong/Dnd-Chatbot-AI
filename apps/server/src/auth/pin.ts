@@ -12,7 +12,7 @@ function derive(pin: string, salt: Buffer, options: ScryptOptions, keyLength: nu
   });
 }
 
-/** True when `stored` has the shape hashSecret writes (used to check CREATE_CODE_HASH at start). */
+/** True when `stored` has the shape hashSecret writes (used to check ADMIN_CODE_HASH at start). */
 export function isSecretHash(stored: string): boolean {
   const [scheme, n, r, p, saltB64, hashB64, ...rest] = stored.split('$');
   const positive = (v: string | undefined) => /^[1-9][0-9]*$/.test(v ?? '');
@@ -41,6 +41,6 @@ export async function verifyPin(pin: string, stored: string): Promise<boolean> {
   return timingSafeEqual(key, expected);
 }
 
-// The create code (Q-021) is hashed and checked the same way as PINs.
+// The admin code (GEN-061) is hashed and checked the same way as PINs.
 export const hashSecret = hashPin;
 export const verifySecret = verifyPin;

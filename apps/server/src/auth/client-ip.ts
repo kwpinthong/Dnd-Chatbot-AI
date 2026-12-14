@@ -2,7 +2,7 @@
  * The client's IP for per-client limits (Q-170). On Railway the edge proxy puts the client first in
  * X-Forwarded-For, so its first hop is the client (Nok's call: trust it); without the header (local
  * runs, tests) the socket address is. A client can still fake the header when reaching the server
- * without the proxy in front, which is why only the admin code (not the create code) counts this way.
+ * without the proxy in front, which is why only the admin code counts this way (ISK-244: POST /api/games uses request.ip, trusting one proxy hop).
  */
 export function clientIp(forwardedFor: string | string[] | undefined, socketAddress: string | undefined): string {
   const header = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;

@@ -12,7 +12,7 @@ import { buildStyles, playerKeyOf, profileOf, styleContextFor } from '../src/lea
 import { ensurePhaseState, recordAction, savePhaseState } from '../src/room/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
-import { caller, CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, readyAll, startTestServer, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, DARIN, LIN, MEKHA, readyAll, startTestServer, type Call } from './visibility-fixture.ts';
 
 /** ISK-235: "สไตล์ของฉัน" one line per verb ("จาก n เกม"), each switched on/off or deleted on its own. */
 const CODE = 'ab12-cd34';
@@ -42,8 +42,8 @@ describe('ISK-235 style items', { timeout: 120_000 }, () => {
   /** A started game: A owns it, B joins with `bCode`, C with no code. */
   async function table(bCode: string = CODE): Promise<{ call: Call; gameId: string; b: Seat }> {
     const call = caller(server!);
-    const created = await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234' } });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    const created = await call('POST', '/api/games', { body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234' } });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const join = async (name: string, extra: Record<string, unknown> = {}) => {
       const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name, pin: '1111', ...extra } });

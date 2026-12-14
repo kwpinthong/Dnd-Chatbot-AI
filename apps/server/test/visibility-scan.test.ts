@@ -8,7 +8,7 @@ import { learnName, leaveHiddenEvidence, moveCharacter, setNpcAffinity, setPlaye
 import { approveHeldTurn } from './gm-console-client.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { CLOCK, CREATE_CODE, LIN, startedTable, startTestServer, type Seat, type Table } from './visibility-fixture.ts';
+import { CLOCK, LIN, startedTable, startTestServer, type Seat, type Table } from './visibility-fixture.ts';
 
 interface Request {
   method: string;
@@ -117,8 +117,6 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'POST /api/style/item/delete': { method: 'POST', path: '/api/style/item/delete', body: { playerCode: 'pc-scan', verb: 'observe' } },
     // GEN-083: the create form's source games by player code (unknown here: 403).
     'POST /api/memory/sources': { method: 'POST', path: '/api/memory/sources', body: { playerCode: 'pc-scan' } },
-    // ISK-161: the create form's default scenario needs the create code; a player's session alone is 400.
-    'GET /api/scenario/default': { method: 'GET', path: '/api/scenario/default' },
     // ISK-010: a player's report (their own row back), and the owner's list / status change (a player's session is 403).
     'POST /api/feedback': { method: 'POST', path: '/api/feedback', body: { type: 'bug', text: 'ปุ่มค้าง', page: 'play' } },
     'GET /api/admin/feedback': { method: 'GET', path: '/api/admin/feedback' },
@@ -165,7 +163,7 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'POST /api/games': {
       method: 'POST',
       path: '/api/games',
-      body: { createCode: CREATE_CODE, gameName: 'เกมใหม่', mode: 'online', humanGm: false, name: 'คนใหม่', pin: '1234' },
+      body: { gameName: 'เกมใหม่', mode: 'online', humanGm: false, name: 'คนใหม่', pin: '1234' },
     },
     // Last: it ends the session.
     'POST /api/logout': { method: 'POST', path: '/api/logout' },

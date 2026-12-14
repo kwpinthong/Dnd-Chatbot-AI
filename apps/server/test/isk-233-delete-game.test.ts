@@ -2,11 +2,10 @@ import { createHash } from 'node:crypto';
 import { CreateGameResponse, JoinResponse } from '@isekai/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
 import { openRoom } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, type Call } from './visibility-fixture.ts';
 
 /**
  * ISK-233: the room's owner deletes a game that has not started (DELETE /api/game). Every session of the game is
@@ -29,7 +28,7 @@ describe('ISK-233 the owner deletes a game before it starts', { timeout: 120_000
 
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite` },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
     call = caller(server);
@@ -49,9 +48,9 @@ describe('ISK-233 the owner deletes a game before it starts', { timeout: 120_000
   /** A lobby game made by ไค (the owner); มิน then ต้น join. Each player has a character and a chosen loot. */
   async function lobby() {
     const created = await call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'ห้องของไค', mode: 'online', humanGm: false, name: 'ไค', pin: '1234' },
+      body: { gameName: 'ห้องของไค', mode: 'online', humanGm: false, name: 'ไค', pin: '1234' },
     });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const kai: Seat = { token: game.token, memberId: game.member.id };
     const join = async (name: string): Promise<Seat> => {

@@ -9,7 +9,7 @@ import { startServer, type RunningServer } from '../src/server.ts';
 import { forbiddenKeysIn } from '../src/visibility/guard.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, isRoom, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, type Call } from './visibility-fixture.ts';
 
 /**
  * ISK-001: the server owner lists every game (GET /api/admin/games) and closes one that has not ended
@@ -55,7 +55,7 @@ describe('ISK-001 admin game list + close', { timeout: 120_000 }, () => {
 
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null, phaseResolver: resolver },
     );
     call = caller(server);
@@ -96,8 +96,8 @@ describe('ISK-001 admin game list + close', { timeout: 120_000 }, () => {
 
   /** A lobby game: นก (owner, player) and บี joined. */
   async function lobbyGame(name = 'ห้องรอ', extra: Record<string, unknown> = {}) {
-    const created = await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: name, mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...extra } });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    const created = await call('POST', '/api/games', { body: { gameName: name, mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...extra } });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const joined = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name: 'บี', pin: '1111' } });
     expect(joined.status).toBe(200);

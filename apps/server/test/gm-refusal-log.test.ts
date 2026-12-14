@@ -11,7 +11,7 @@ import { getGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, startedTable, type Table } from './visibility-fixture.ts';
+import { CLOCK, DARIN, LIN, MEKHA, startedTable, type Table } from './visibility-fixture.ts';
 
 /**
  * GEN-199: the AI's answer the server refused (before the repair) is kept, scrubbed (tokens for names, player text
@@ -56,7 +56,7 @@ describe('GEN-199 refused AI answers kept for the server owner', { timeout: 60_0
     };
     // startTestServer's config plus the admin code hash.
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, aiProvider: provider, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiLog: () => {}, rng: null },
     );
   }

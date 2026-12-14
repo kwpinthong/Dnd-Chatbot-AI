@@ -93,7 +93,7 @@ describe('PIN typed on a Thai keyboard (GEN-092)', () => {
   });
 
   it('the create-game body reads the PIN the same way', () => {
-    const body = { createCode: 'x', gameName: 'เกม', mode: 'online', humanGm: false, name: 'นก', pin: ' ๑๒๓๔ ' };
+    const body = { gameName: 'เกม', mode: 'online', humanGm: false, name: 'นก', pin: ' ๑๒๓๔ ' };
     expect(CreateGameRequest.parse(body).pin).toBe('1234');
     expect(createGameFieldErrors({ ...body, pin: 'ๅ/-ภ' }).pin).toContain('แป้นพิมพ์อาจเป็นภาษาไทย');
   });

@@ -1,12 +1,10 @@
 import { ApiError, CharacterResponse, CreateGameResponse, GameView, JoinResponse } from '@isekai/protocol';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { containsName } from '../src/gm/check.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot, withLooks } from './helpers.ts';
 
-const CREATE_CODE = 'ลับเฉพาะ-2026';
 
 type Body = Record<string, unknown>;
 
@@ -18,15 +16,10 @@ const lin = withLooks({
 });
 
 describe('character: name, appearance, personality + starting values (GEN-047)', { timeout: 60_000 }, () => {
-  let createCodeHash = '';
   let dataDir = '';
   let cleanup = () => {};
   let server: RunningServer | undefined;
   const clock = Date.UTC(2026, 10, 22, 12, 0, 0);
-
-  beforeAll(async () => {
-    createCodeHash = await hashPin(CREATE_CODE);
-  });
 
   beforeEach(() => {
     ({ dir: dataDir, cleanup } = makeTempDir());
@@ -40,7 +33,7 @@ describe('character: name, appearance, personality + starting values (GEN-047)',
 
   async function start() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
       // Creating and starting a game need a ready AI GM (GEN-038).
       { now: () => clock, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {} },
     );
@@ -62,9 +55,9 @@ describe('character: name, appearance, personality + starting values (GEN-047)',
 
   async function createGame(patch: Body = {}) {
     const res = await call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...patch },
+      body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...patch },
     });
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
     return CreateGameResponse.parse(res.body);
   }
 

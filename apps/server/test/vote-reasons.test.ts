@@ -6,7 +6,7 @@ import { getGameScenario } from '../src/scenario/store.ts';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE, startedTable, type Table } from './visibility-fixture.ts';
+import { CLOCK, startedTable, type Table } from './visibility-fixture.ts';
 
 /**
  * GEN-168: after 👎 a player may pick reasons (stored with response_vote, never shown to anyone else); the server
@@ -25,7 +25,7 @@ describe('GEN-168 👎 reasons + admin "แก้เป็น"', { timeout: 60_0
     cleanup = tmp.cleanup;
     logs.length = 0;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: (line) => logs.push(line), rng: null },
     );
   });

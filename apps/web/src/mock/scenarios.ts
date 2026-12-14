@@ -162,8 +162,7 @@ const E4_GAME: GameView = {
   startBlockers: ['ยังไม่สร้างตัวละคร: ต้น'],
 };
 const FILLED_DRAFT: CreateDraft = {
-  values: { createCode: 'ลับเฉพาะ', gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น', pin: '1234' },
-  scenario: { ...defaultScenario(), timeline: defaultScenario().timeline.map((e, i) => (i === 0 ? { ...e, title: 'คาราวานมาถึงก่อนรุ่งสาง' } : e)) },
+  values: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น', pin: '1234' },
 };
 
 // --- ISK-195: the room of the design boards UI-P1 / UI-M1 / UI-P2 / UI-M2 (same content, so a screenshot can be compared with the design) ---
@@ -613,7 +612,7 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'create-filled',
     title: 'สร้างเกม กรอกแล้ว',
-    note: 'ฟอร์มที่กรอกครบ GM คน + scenario แก้แล้ว',
+    note: 'ฟอร์มที่กรอกครบ GM คน (ISK-244: ไม่มีช่อง create code และขั้นแก้ scenario)',
     session: 'guest',
     screens: ['create-game'],
     http: {},
@@ -627,6 +626,22 @@ export const SCENARIOS: readonly MockScenario[] = [
     session: 'guest',
     screens: ['create-game'],
     http: { 'POST /api/games': { status: 409, body: { code: 'not_allowed', message: 'เลือกเกมนี้เป็นความทรงจำไม่ได้' } } },
+    room: room(BASE_ROOM),
+    createDraft: FILLED_DRAFT,
+  },
+  // ISK-244: the 6th room of the day from one IP.
+  {
+    id: 'create-limit',
+    title: 'สร้างห้องครบ 5 ห้องของวันนี้',
+    note: 'กด [สร้างเกมและรับโค้ด]: 429 create_limit ข้อความใต้ปุ่มสร้าง ค่าที่กรอกยังอยู่',
+    session: 'guest',
+    screens: ['create-game'],
+    http: {
+      'POST /api/games': {
+        status: 429,
+        body: { code: 'create_limit', message: 'สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้', retryAt: '2026-12-14T17:00:00.000Z' },
+      },
+    },
     room: room(BASE_ROOM),
     createDraft: FILLED_DRAFT,
   },

@@ -6,7 +6,7 @@ import { loadAiConfig } from '../src/ai/config.ts';
 import { hashPin } from '../src/auth/pin.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, startTestServer, type Call, type Seat, type Table } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, startTestServer, type Call, type Seat, type Table } from './visibility-fixture.ts';
 
 // ISK-234: a character has a sex and an age (chips, optional) that go into the appearance sentence the AI reads;
 // the origin card says how rare the start is.
@@ -50,12 +50,12 @@ describe('ISK-234 sex + age chips and origin rarity', { timeout: 120_000 }, () =
 
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiLog: () => {}, rng: null },
     );
     call = caller(server);
-    const created = await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'โต๊ะเพศอายุ', mode: 'online', humanGm: false, name: 'ดิน', pin: '1234' } });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    const created = await call('POST', '/api/games', { body: { gameName: 'โต๊ะเพศอายุ', mode: 'online', humanGm: false, name: 'ดิน', pin: '1234' } });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     return CreateGameResponse.parse(created.body).token;
   }
 

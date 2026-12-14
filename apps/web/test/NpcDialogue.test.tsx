@@ -42,7 +42,7 @@ describe('GEN-127 C1 create game', () => {
     expect(within(group()).getAllByText(/NPC/).length).toBeGreaterThanOrEqual(3);
 
     fireEvent.click(radio(/เยอะ/));
-    for (const [label, value] of [['Create code', 'ลับเฉพาะ'], ['ชื่อเกม', 'เมืองก่อนอุกกาบาต'], ['ชื่อผู้เล่นของคุณ', 'นก'], ['PIN ของคุณ', '1234']] as const) {
+    for (const [label, value] of [['ชื่อเกม', 'เมืองก่อนอุกกาบาต'], ['ชื่อผู้เล่นของคุณ', 'นก'], ['PIN ของคุณ', '1234']] as const) {
       const input = screen.getByLabelText(label);
       fireEvent.change(input, { target: { value } });
       fireEvent.blur(input);

@@ -102,7 +102,7 @@ const lobbySocket = () => {
 const readyButton = () => screen.getByRole('button', { name: /^(พร้อม|ยกเลิกพร้อม)$/ });
 
 function fillCreate() {
-  for (const [label, value] of [['Create code', 'ลับเฉพาะ'], ['ชื่อเกม', 'เมืองของ GM'], ['ชื่อผู้เล่นของคุณ', 'ต้น'], ['PIN ของคุณ', '1234']] as const) {
+  for (const [label, value] of [['ชื่อเกม', 'เมืองของ GM'], ['ชื่อผู้เล่นของคุณ', 'ต้น'], ['PIN ของคุณ', '1234']] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
@@ -126,13 +126,12 @@ afterEach(() => {
 });
 
 describe('ISK-019 create game in one step', () => {
-  it('ISK019_C1_settings + an edited scenario go in one POST /api/games, then the lobby opens', async () => {
+  it('ISK019_C1_settings go in one POST /api/games (ISK-244: no create code, no scenario), then the lobby opens', async () => {
     const game = view({ humanGm: true, you: { memberId: ME, role: 'gm' }, members: [{ id: ME, name: 'ต้น', role: 'gm', ready: false, hasCharacter: false }], players: { count: 0, min: 2, max: 6 } });
     const fetchMock = stubApi({
       'POST /api/games': () => Response.json(created(game)),
       'GET /api/me': () => Response.json({ member: { id: ME, gameId: game.id, name: 'ต้น' } }),
       'GET /api/game': () => Response.json(game),
-      'GET /api/scenario/default': () => Response.json(defaultScenario()),
     });
     render(<App apiBaseUrl="" />);
     fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
@@ -140,19 +139,14 @@ describe('ISK-019 create game in one step', () => {
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'บทพูดของ NPC' })).getByRole('radio', { name: /เยอะ/ }));
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'โทนภาษา' })).getByRole('radio', { name: /ขี้เล่น/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'แก้ scenario' }));
-    const editor = await screen.findByRole('region', { name: 'แก้ scenario' });
-    const first = within(editor).getAllByRole('group', { name: /^เหตุการณ์ / })[0]!;
-    fireEvent.change(within(first).getByLabelText('หัวข้อ'), { target: { value: 'คาราวานมาถึง' } });
-    fireEvent.click(within(editor).getByRole('button', { name: 'กลับไปฟอร์ม' }));
+    expect(screen.queryByRole('button', { name: 'แก้ scenario' })).toBeNull();
     submitCreate();
 
     expect(await screen.findByRole('region', { name: 'ห้องรอ' })).toBeTruthy();
     const posts = callsTo(fetchMock, 'POST', '/api/games');
     expect(posts).toHaveLength(1);
     const sent = bodyOf(posts[0]);
-    expect(sent).toMatchObject({ createCode: 'ลับเฉพาะ', gameName: 'เมืองของ GM', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น', pin: '1234' });
-    expect((sent.scenario as { timeline: { title: string }[] }).timeline[0]!.title).toBe('คาราวานมาถึง');
+    expect(sent).toEqual({ gameName: 'เมืองของ GM', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น', pin: '1234' });
   });
 
   it('ISK019_C2_skipping the scenario sends no scenario; [ยกเลิก] before creating sends nothing', async () => {
@@ -188,7 +182,6 @@ describe('ISK-019 create game in one step', () => {
     expect((screen.getByLabelText('ชื่อเกม') as HTMLInputElement).value).toBe('เมืองของ GM');
     expect((screen.getByLabelText('ชื่อผู้เล่นของคุณ') as HTMLInputElement).value).toBe('ต้น');
     expect((within(screen.getByRole('radiogroup', { name: 'โทนภาษา' })).getByRole('radio', { name: /ขี้เล่น/ }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText('Create code') as HTMLInputElement).value).toBe('');
     expect((screen.getByLabelText('PIN ของคุณ') as HTMLInputElement).value).toBe('');
     expect(sessionStorage.getItem(CREATE_DRAFT_KEY)).not.toMatch(/ลับเฉพาะ|1234/);
 
@@ -235,25 +228,11 @@ describe('ISK-019 create game in one step', () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
   });
 
-  it('a refused scenario opens the scenario step with the message at its field', async () => {
-    stubApi({
-      'POST /api/games': () =>
-        Response.json({ code: 'invalid_input', message: 'scenario ไม่ถูกต้อง', fields: { 'timeline.0.title': 'ห้ามว่าง' } }, { status: 400 }),
-      'GET /api/scenario/default': () => Response.json(defaultScenario()),
-    });
-    render(<CreateGameForm apiBaseUrl="" onCreated={noop} onBack={noop} />);
-    fillCreate();
-    fireEvent.click(screen.getByLabelText(/มี GM คน/));
-    fireEvent.click(screen.getByRole('button', { name: 'แก้ scenario' }));
-    fireEvent.click(screen.getByRole('button', { name: 'กลับไปฟอร์ม' }));
-    submitCreate();
-    const editor = await screen.findByRole('region', { name: 'แก้ scenario' });
-    expect(within(within(editor).getAllByRole('group', { name: /^เหตุการณ์ / })[0]!).getByText('ห้ามว่าง')).toBeTruthy();
-  });
-
-  it('Q-028: a game with no Human GM has no scenario step (its players never see scenario content)', () => {
+  it('Q-028 / ISK-244: the create form has no scenario step, with or without a Human GM', () => {
     stubApi({});
     render(<CreateGameForm apiBaseUrl="" onCreated={noop} onBack={noop} />);
+    expect(screen.queryByRole('button', { name: 'แก้ scenario' })).toBeNull();
+    fireEvent.click(screen.getByLabelText(/มี GM คน/));
     expect(screen.queryByRole('button', { name: 'แก้ scenario' })).toBeNull();
   });
 });
@@ -388,7 +367,8 @@ describe('ISK019_C10_390 px and the gallery', () => {
     stubApi({});
     render(<>{SCREEN_VIEWS['create-game'].render!({ baseUrl: '', token: '', scenario: 'create-filled' })}</>);
     expect((screen.getByLabelText('ชื่อเกม') as HTMLInputElement).value).not.toBe('');
-    expect(screen.getByText(/Scenario: แก้แล้ว/)).toBeTruthy();
+    // ISK-244: no scenario step in the create form any more.
+    expect(screen.queryByText(/Scenario:/)).toBeNull();
     cleanup();
     render(<>{SCREEN_VIEWS['create-game'].render!({ baseUrl: '', token: '', scenario: 'guest' })}</>);
     expect((screen.getByLabelText('ชื่อเกม') as HTMLInputElement).value).toBe('');

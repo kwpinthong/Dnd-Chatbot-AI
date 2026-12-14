@@ -1,29 +1,21 @@
 import { ApiError, CreateGameResponse, GameView, JoinResponse } from '@isekai/protocol';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defaultScenario } from '@isekai/protocol';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { getGameScenario, updateGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
 
-const CREATE_CODE = 'ลับเฉพาะ-2026';
-const MINUTE = 60_000;
 const MOCK_AI = loadAiConfig({ AI_PROVIDER: 'mock' });
 const AI_WITHOUT_KEY = loadAiConfig({ AI_PROVIDER: 'anthropic' });
 
 type Body = Record<string, unknown>;
 
 describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 60_000 }, () => {
-  let createCodeHash = '';
   let dataDir = '';
   let cleanup = () => {};
   let server: RunningServer | undefined;
   let clock = Date.UTC(2026, 10, 22, 12, 0, 0);
-
-  beforeAll(async () => {
-    createCodeHash = await hashPin(CREATE_CODE);
-  });
 
   beforeEach(() => {
     ({ dir: dataDir, cleanup } = makeTempDir());
@@ -37,9 +29,9 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
   });
 
   /** AI_PROVIDER=mock unless a test needs an AI that is not ready (a real provider with no key). */
-  async function start(withCreateCode = true, ai = MOCK_AI) {
+  async function start(ai = MOCK_AI) {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, ...(withCreateCode ? { createCodeHash } : {}) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
       { now: () => clock, ai, aiLog: () => {} },
     );
     return server;
@@ -59,7 +51,6 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
   }
 
   const validCreate: Body = {
-    createCode: CREATE_CODE,
     gameName: 'เมืองก่อนอุกกาบาต',
     mode: 'online',
     humanGm: false,
@@ -69,7 +60,7 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
 
   async function createGame(patch: Body = {}) {
     const res = await call('POST', '/api/games', { body: { ...validCreate, ...patch } });
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
     return CreateGameResponse.parse(res.body);
   }
 
@@ -100,7 +91,7 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
   // ISK-232: an Online / Human GM game starts on its owner's (the creator's) start.
   const ownerStart = (token: string) => call('POST', '/api/game/start', { token });
 
-  it('C1: a right create code + Online + Human GM gives an invite code and the creator is the GM', async () => {
+  it('C1: Online + Human GM (ISK-244: no create code) gives an invite code and the creator is the GM', async () => {
     await start();
 
     const created = await createGame({ humanGm: true, name: 'ต้น' });
@@ -186,50 +177,6 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
 
     expect(res.status).toBe(400);
     expect(error(res.body)).toMatchObject({ code: 'invalid_input', fields: { humanGm: expect.any(String) } });
-  });
-
-  it('C3: a wrong create code is refused with "create code ไม่ถูกต้อง" and no game is made', async () => {
-    await start();
-
-    const res = await call('POST', '/api/games', { body: { ...validCreate, createCode: 'เดาเอา' } });
-
-    expect(res.status).toBe(403);
-    expect(error(res.body)).toEqual({ code: 'wrong_create_code', message: 'create code ไม่ถูกต้อง' });
-    expect((server!.db.prepare('select count(*) as n from game').get() as { n: number }).n).toBe(0);
-  });
-
-  it('C3: an empty or missing create code is refused at the createCode field', async () => {
-    await start();
-
-    for (const createCode of ['', undefined]) {
-      const res = await call('POST', '/api/games', { body: { ...validCreate, createCode } });
-      expect(res.status).toBe(400);
-      expect(error(res.body)).toMatchObject({ code: 'invalid_input', fields: { createCode: 'กรุณาใส่ create code' } });
-    }
-    expect((server!.db.prepare('select count(*) as n from game').get() as { n: number }).n).toBe(0);
-  });
-
-  it('C3: a server without CREATE_CODE_HASH refuses every create code', async () => {
-    await start(false);
-
-    const res = await call('POST', '/api/games', { body: validCreate });
-
-    expect(res.status).toBe(503);
-    expect(error(res.body).code).toBe('create_disabled');
-  });
-
-  it('C3: 10 wrong create codes in 10 minutes block creating for 10 minutes, even with the right code', async () => {
-    await start();
-    for (let i = 0; i < 10; i++) {
-      expect((await call('POST', '/api/games', { body: { ...validCreate, createCode: `ผิด${i}` } })).status).toBe(403);
-    }
-
-    const blocked = await call('POST', '/api/games', { body: validCreate });
-    expect(blocked.status).toBe(429);
-    expect(error(blocked.body)).toMatchObject({ code: 'too_many_attempts' });
-
-    clock += 10 * MINUTE;
-    expect((await call('POST', '/api/games', { body: validCreate })).status).toBe(200);
   });
 
   it('C4: Online with 6 players refuses the 7th with "เกมเต็ม"; a returning player still gets in', async () => {
@@ -386,7 +333,7 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
   });
 
   it('Q-075: without a ready AI (no ANTHROPIC_API_KEY) creating a game is refused with the Thai reason', async () => {
-    await start(true, AI_WITHOUT_KEY);
+    await start(AI_WITHOUT_KEY);
     const res = await call('POST', '/api/games', { body: validCreate });
     expect(res.status).toBe(503);
     expect(error(res.body)).toMatchObject({ code: 'ai_not_ready', message: expect.stringMatching(/ANTHROPIC_API_KEY.*สร้างหรือเริ่มเกม/) });
@@ -398,7 +345,7 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
     const created = await createGame({ mode: 'single' });
     seedCharacter(created.member.id);
     await server!.close();
-    await start(true, AI_WITHOUT_KEY);
+    await start(AI_WITHOUT_KEY);
 
     const res = await ready(created.token);
     expect(res.status).toBe(503);

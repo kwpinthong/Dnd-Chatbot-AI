@@ -11,7 +11,7 @@ import { startServer, type RunningServer } from '../src/server.ts';
 import { presenceOf } from '../src/visibility/store.ts';
 import { makeTempDir, withLooks } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, type Call } from './visibility-fixture.ts';
 
 // ISK-006: a new character picks a preset avatar and appearance chips (+ a short free text); the server builds the
 // appearance sentence once at creation and stores it. The chip list is the game data set Appearance_Options.
@@ -42,7 +42,7 @@ describe('character avatar + appearance chips (ISK-006)', { timeout: 120_000 }, 
 
   async function boot(aiProvider?: AiProvider) {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiLog: () => {}, rng: null, ...(aiProvider ? { aiProvider } : {}) },
     );
     call = caller(server);
@@ -50,9 +50,9 @@ describe('character avatar + appearance chips (ISK-006)', { timeout: 120_000 }, 
 
   async function lobby() {
     const created = await call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+      body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
     });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const join = async (name: string) => {
       const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name, pin: '1111' } });

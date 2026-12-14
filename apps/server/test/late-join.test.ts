@@ -9,7 +9,7 @@ import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
 import type { RunningServer, ServerOptions } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot, withLooks } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, startTestServer, type Table } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, startTestServer, type Table } from './visibility-fixture.ts';
 
 /**
  * ISK-015: a friend who comes late joins a started Online game with the invite code (up to day 9), makes a
@@ -189,7 +189,7 @@ describe('ISK-015 join a started game', { timeout: 90_000 }, () => {
     await boot();
     const call = caller(server!);
     const single = CreateGameResponse.parse(
-      (await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'คนเดียว', mode: 'single', humanGm: false, name: 'นก', pin: '1234' } })).body,
+      (await call('POST', '/api/games', { body: { gameName: 'คนเดียว', mode: 'single', humanGm: false, name: 'นก', pin: '1234' } })).body,
     );
     expect((await call('POST', '/api/game/character', { token: single.token, body: withLooks(NEWCOMER) })).status).toBe(201);
     seedChosenLoot(server!.db, single.member.id);

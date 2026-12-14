@@ -8,7 +8,7 @@ import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
 import { caller, CLOCK, type Call } from './visibility-fixture.ts';
 
-// ISK-115: ADMIN_PASSWORD / CREATE_CODE as plain env values (the *_HASH variables still work).
+// ISK-115: ADMIN_PASSWORD as a plain env value (ADMIN_CODE_HASH still works). ISK-244: CREATE_CODE is no longer read.
 
 describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
   let dataDir = '';
@@ -38,10 +38,6 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
   }
   const login = (code: string, headers?: Record<string, string>) =>
     call('POST', '/api/admin/session', { body: { code }, ...(headers ? { headers } : {}) });
-  const create = (createCode: string) =>
-    call('POST', '/api/games', {
-      body: { createCode, gameName: 'เกมทดสอบ', mode: 'online', humanGm: false, name: 'เจ้าของเกม', pin: '1234' },
-    });
 
   it('ISK-115_C1_admin_password_login', async () => {
     await boot({ ADMIN_PASSWORD: 'moonlight-42' });
@@ -53,13 +49,7 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
     expect(bad.body).toMatchObject({ code: 'wrong_admin_code' });
   });
 
-  it('ISK-115_C2_create_code_direct', async () => {
-    await boot({ CREATE_CODE: 'sunrise-777' });
-    expect((await create('sunrise-777')).status).toBe(200);
-    const bad = await create('sunrise-778');
-    expect(bad.status).toBe(403);
-    expect(bad.body).toMatchObject({ code: 'wrong_create_code' });
-  });
+  // ISK-115_C2 (CREATE_CODE as a plain value) is gone: ISK-244 creates games without a create code.
 
   it('ISK-115_C3_direct_wins_over_hash_with_one_log_line', async () => {
     await boot({
@@ -72,11 +62,9 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
     const old = await login('old-code-99');
     expect(old.status).toBe(403);
     expect(old.body).toMatchObject({ code: 'wrong_admin_code' });
-    expect((await create('sunrise-777')).status).toBe(200);
-    expect((await create('old-create-99')).status).toBe(403);
     expect(logLines.filter((l) => l.includes('ADMIN_CODE_HASH ignored'))).toHaveLength(1);
-    expect(logLines.filter((l) => l.includes('CREATE_CODE_HASH ignored'))).toHaveLength(1);
-    expect(logLines).toHaveLength(2);
+    // ISK-244: left-over CREATE_CODE values are not read at all, so they log nothing.
+    expect(logLines).toHaveLength(1);
     for (const line of logLines) {
       expect(line).not.toContain('moonlight-42');
       expect(line).not.toContain('sunrise-777');
@@ -84,7 +72,7 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
   });
 
   it('ISK-115_C4_length_boundary', () => {
-    for (const name of ['ADMIN_PASSWORD', 'CREATE_CODE']) {
+    for (const name of ['ADMIN_PASSWORD']) {
       let message = '';
       try {
         loadConfig({ [name]: '1234567' }, log);
@@ -97,23 +85,19 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
       expect(() => loadConfig({ [name]: 'รหัสผ่าน' }, log)).not.toThrow();
       expect(() => loadConfig({ [name]: '   abc   ' }, log)).toThrow(name);
       expect(() => loadConfig({ [name]: '   ' }, log)).not.toThrow();
-      expect(loadConfig({ [name]: '   ' }, log)).not.toHaveProperty(name === 'ADMIN_PASSWORD' ? 'adminCodeHash' : 'createCodeHash');
+      expect(loadConfig({ [name]: '   ' }, log)).not.toHaveProperty('adminCodeHash');
     }
   });
 
   it('ISK-115_C5_hash_only_and_nothing_set', async () => {
-    await boot({ ADMIN_CODE_HASH: await hashPin('old-code-99'), CREATE_CODE_HASH: await hashPin('old-create-99') });
+    await boot({ ADMIN_CODE_HASH: await hashPin('old-code-99') });
     expect((await login('old-code-99')).status).toBe(200);
-    expect((await create('old-create-99')).status).toBe(200);
     await server?.close();
 
     await boot({});
     const admin = await login('whatever-123');
     expect(admin.status).toBe(503);
     expect(admin.body).toMatchObject({ code: 'admin_disabled', message: expect.stringContaining('ADMIN_PASSWORD') });
-    const game = await create('whatever-123');
-    expect(game.status).toBe(503);
-    expect(game.body).toMatchObject({ code: 'create_disabled', message: expect.stringContaining('CREATE_CODE') });
   });
 
   it('ISK-115_C6_rate_limit_and_no_secret_in_log', async () => {
@@ -142,9 +126,7 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
     expect(json).not.toContain('moonlight-42');
     expect(json).not.toContain('sunrise-777');
     expect(config.adminCodeHash).toMatch(/^scrypt\$/);
-    expect(config.createCodeHash).toMatch(/^scrypt\$/);
     expect(await verifyPin('moonlight-42', config.adminCodeHash!)).toBe(true);
-    expect(await verifyPin('sunrise-777', config.createCodeHash!)).toBe(true);
   });
 
   it('ISK-115_C8_fingerprint_stable', () => {

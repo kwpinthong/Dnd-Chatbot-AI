@@ -6,7 +6,7 @@ import { examplesFor } from '../src/learning/examples.ts';
 import { profileOf } from '../src/learning/style.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { caller, CLOCK, CREATE_CODE, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, type Call } from './visibility-fixture.ts';
 
 /**
  * GEN-084: the Learning library of the server owner (Q-168): every kept entry by its 5 types with its source game and
@@ -25,7 +25,7 @@ describe('GEN-084 Learning library API', { timeout: 120_000 }, () => {
     const tmp = makeTempDir();
     cleanup = tmp.cleanup;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
     call = caller(server);

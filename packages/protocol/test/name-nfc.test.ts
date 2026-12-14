@@ -20,7 +20,7 @@ describe('player and game names are NFC (GEN-106)', () => {
   });
 
   it('C2: a game name keeps ำ whole', () => {
-    const parsed = CreateGameRequest.parse({ gameName: ' เกมคำสาป ', createCode: 'x', mode: 'online', humanGm: false, name: 'a', pin: '1234' });
+    const parsed = CreateGameRequest.parse({ gameName: ' เกมคำสาป ', mode: 'online', humanGm: false, name: 'a', pin: '1234' });
     expect(parsed.gameName).toBe('เกมคำสาป');
     expect(parsed.gameName).toContain(SARA_AM);
   });

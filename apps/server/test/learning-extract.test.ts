@@ -10,7 +10,7 @@ import { ensurePhaseState, insertEntry, recordAction, savePhaseState } from '../
 import { getGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE, startedTable, type Table } from './visibility-fixture.ts';
+import { CLOCK, startedTable, type Table } from './visibility-fixture.ts';
 
 /**
  * GEN-080: the lore + feedback_note extract of an ended game (ADR "Learning Across Games" + Revised GEN-108). No score
@@ -58,7 +58,7 @@ describe('GEN-080 learning extract (lore + feedback_note)', { timeout: 120_000 }
       },
     };
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: config, aiProvider: wrapped, aiLog: (line) => logs.push(line), rng: null },
     );
   }

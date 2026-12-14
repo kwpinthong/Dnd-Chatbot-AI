@@ -8,7 +8,7 @@ import { MOVE_REFUSAL_MESSAGE } from '../src/travel/rules.ts';
 import { travel, travelSheetOf } from '../src/travel/service.ts';
 import { knownPlacesOf, moveCharacter } from '../src/visibility/store.ts';
 import { makeTempDir } from './helpers.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, startTestServer, type Table } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, startTestServer, type Table } from './visibility-fixture.ts';
 
 /** ISK-161: the Astral Rift stays off the travel sheet until the player has been there; the web reads the default scenario from the API. */
 
@@ -69,23 +69,22 @@ describe('ISK-161 hidden secret place', { timeout: 60_000 }, () => {
     expect(destinations(t, t.a.memberId).find((d) => d.id === RIFT)).toMatchObject({ tags: ['rift'], action: null });
   });
 
+  // ISK-244: GET /api/scenario/default is gone (the create form has no scenario step); the Human GM reads the game's own
+  // scenario after creating it, and nothing without a login names the secret place.
   it('ISK-161_C3_default_scenario_route', async () => {
     const call = caller(server!);
-    const got = await call('GET', '/api/scenario/default', { headers: { 'x-create-code': encodeURIComponent(CREATE_CODE) } });
-    expect(got.status, JSON.stringify(got.body)).toBe(200);
-    const scenario = Scenario.parse(got.body);
+    const gone = await call('GET', '/api/scenario/default', { headers: { 'x-create-code': 'anything' } });
+    expect(gone.status).toBe(404);
+    expect(JSON.stringify(gone.body)).not.toContain(RIFT_ID);
+
+    const created = await call('POST', '/api/games', { body: { gameName: 'เกม', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234' } });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(JSON.stringify(created.body)).not.toContain(RIFT_ID);
+    const token = (created.body as { token: string }).token;
+    const own = await call('GET', '/api/game/scenario', { token });
+    expect(own.status).toBe(200);
+    const scenario = Scenario.parse((own.body as { scenario: unknown }).scenario);
     expect(scenario).toEqual(defaultScenario());
     expect(scenario.locations.map((l) => l.id)).toContain(RIFT_ID);
-
-    // The same status POST /api/games answers for the same create code.
-    const post = (createCode?: string) =>
-      call('POST', '/api/games', { body: { ...(createCode === undefined ? {} : { createCode }), gameName: 'เกม', mode: 'online', humanGm: false, name: 'นก', pin: '1234' } });
-    const wrong = await call('GET', '/api/scenario/default', { headers: { 'x-create-code': 'wrong-code' } });
-    expect(wrong.status).toBe((await post('wrong-code')).status);
-    expect(wrong.status).toBe(403);
-    const missing = await call('GET', '/api/scenario/default');
-    expect(missing.status).toBe((await post()).status);
-    expect(missing.status).toBe(400);
-    expect(JSON.stringify(wrong.body) + JSON.stringify(missing.body)).not.toContain(RIFT_ID);
   });
 });

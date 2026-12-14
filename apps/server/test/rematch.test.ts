@@ -7,7 +7,7 @@ import { loadAiConfig } from '../src/ai/config.ts';
 import { migrationsFolder } from '../src/db/client.ts';
 import { blockMember } from '../src/game/service.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
-import { getGameScenario } from '../src/scenario/store.ts';
+import { getGameScenario, updateGameScenario } from '../src/scenario/store.ts';
 import type { RunningServer, ServerOptions } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
@@ -258,7 +258,7 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     await expectOk(rematch(t.b));
     await reboot({ ai: AI_WITHOUT_KEY });
     const blocked = await expectError(rematch(t.c), 503, 'ai_not_ready');
-    const createBlocked = ApiError.parse((await call('POST', '/api/games', { body: { createCode: 'x', gameName: 'x', mode: 'single', humanGm: false, name: 'x', pin: '1234' } })).body);
+    const createBlocked = ApiError.parse((await call('POST', '/api/games', { body: { gameName: 'x', mode: 'single', humanGm: false, name: 'x', pin: '1234' } })).body);
     expect(blocked.message).toBe(createBlocked.message);
     expect(nextRounds(t.gameId)).toEqual([]);
     expect(await rematchReadyOf(t.a)).toEqual({ [t.a.memberId]: true, [t.b.memberId]: true, [t.c.memberId]: true });
@@ -274,7 +274,9 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     const sourceId = gameOf(source.a.memberId);
     end(sourceId);
     const scenario = { ...defaultScenario(), name: 'เมืองของ ISK-023' };
-    const t = await endedTable(true, { tone: 'C', npcDialogue: 'high', playerCode: CODE, memory: { enabled: true, sourceGameIds: [sourceId] }, scenario });
+    const t = await endedTable(true, { tone: 'C', npcDialogue: 'high', playerCode: CODE, memory: { enabled: true, sourceGameIds: [sourceId] } });
+    // ISK-244: a new game always starts with the default scenario; the GM's edit is stored on the game afterwards.
+    expect(updateGameScenario(server!.orm, t.gameId, scenario, CLOCK).ok).toBe(true);
     // The Human GM is not a player: no rematch ready for them.
     await expectError(rematch(t.gm!), 409, 'not_allowed');
     for (const seat of t.seats) await expectOk(rematch(seat));

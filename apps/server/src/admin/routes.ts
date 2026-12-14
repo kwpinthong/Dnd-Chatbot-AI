@@ -49,7 +49,7 @@ const minutesUntil = (at: number, t: number) => Math.max(1, Math.ceil((at - t) /
 /**
  * The server owner's AI usage dashboard (GEN-061, Q-058). Only an admin token from
  * POST /api/admin/session opens the data routes; a player's, game owner's or GM's session is 403.
- * Wrong codes are limited like the create code (10 in 10 minutes block 10 minutes), counted per client
+ * Wrong codes are limited (10 in 10 minutes block 10 minutes, CREATE_CODE_LIMIT), counted per client
  * IP (Q-170: X-Forwarded-For first hop, else the socket address), so one guesser cannot lock the owner out.
  * The code and tokens are never logged or echoed; IPs only masked.
  */

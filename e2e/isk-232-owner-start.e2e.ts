@@ -1,5 +1,4 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { E2E_CREATE_CODE } from '../playwright.config.ts';
 
 // ISK-232: the creator is the room's owner and starts the game. The lobby has no start button yet (ISK-210 draws it),
 // so the owner's start is POST /api/game/start from the owner's own session (the token the page keeps).
@@ -36,7 +35,6 @@ test('ISK-232_C10 journey', async ({ browser, page, request }) => {
   // ไค creates the game in the browser and lands in the waiting room.
   await page.goto('/');
   await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
-  await page.getByLabel('Create code').fill(E2E_CREATE_CODE);
   await page.getByLabel('ชื่อเกม').fill('ห้องของไค');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('ไค');
   await page.getByLabel('PIN ของคุณ').fill('1234');

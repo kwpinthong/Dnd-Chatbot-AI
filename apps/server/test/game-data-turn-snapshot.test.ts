@@ -11,7 +11,7 @@ import { cannedGmAnswer, contextOf } from '../src/gm/mock-gm.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, type Call, type Table } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, type Call, type Table } from './visibility-fixture.ts';
 
 // GEN-174: a turn reads one snapshot of the game data from the start of its resolve to its last background stage;
 // an admin edit saved meanwhile reaches the next turn (and new games) only.
@@ -50,7 +50,7 @@ describe('game data snapshot per turn (GEN-174)', { timeout: 120_000 }, () => {
     ({ dir, cleanup } = makeTempDir());
     requests.length = 0;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiProvider: provider, aiLog: () => {}, rng: null },
     );
     call = caller(server);

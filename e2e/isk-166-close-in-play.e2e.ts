@@ -1,5 +1,4 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { E2E_CREATE_CODE } from '../playwright.config.ts';
 
 const ADMIN_CODE = 'e2e-admin-password'; // same test value as the server env in playwright.config.ts
 const GAME = 'เกมปิดขณะเล่น';
@@ -32,9 +31,9 @@ async function setUp(request: APIRequestContext, token: string, name: string) {
 // socket's closed event (no reload), not from GET /api/game (the lobby path is ISK_149_C7).
 test('ISK_166_C1_close_in_play', async ({ browser, request }) => {
   const created = await request.post('/api/games', {
-    data: { createCode: E2E_CREATE_CODE, gameName: GAME, mode: 'online', humanGm: false, name: 'อรุณ', pin: '1111' },
+    data: { gameName: GAME, mode: 'online', humanGm: false, name: 'อรุณ', pin: '1111' },
   });
-  expect(created.status()).toBe(200);
+  expect(created.status()).toBe(201);
   const { token: tokenA, game } = (await created.json()) as { token: string; game: { inviteCode: string } };
   const joined = await request.post('/api/join', { data: { inviteCode: game.inviteCode, name: 'บุษบา', pin: '2222' } });
   expect(joined.status()).toBe(200);

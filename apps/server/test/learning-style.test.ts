@@ -5,7 +5,7 @@ import { buildStyles, styleContextFor } from '../src/learning/style.ts';
 import { ensurePhaseState, recordAction, savePhaseState } from '../src/room/store.ts';
 import type { RunningServer } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
-import { caller, CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, readyAll, startTestServer, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, DARIN, LIN, MEKHA, readyAll, startTestServer, type Call } from './visibility-fixture.ts';
 
 /**
  * GEN-082: a player's style profile across games, linked by the player code they set when joining (Q-167), kept only
@@ -46,8 +46,8 @@ describe('GEN-082 player style across games', { timeout: 120_000 }, () => {
   /** A started game: A owns it, B and C join with the given style fields. */
   async function table(style: { a?: Record<string, unknown>; b?: Record<string, unknown>; c?: Record<string, unknown> } = {}): Promise<{ call: Call; gameId: string; a: Seat; b: Seat; c: Seat }> {
     const call = caller(server!);
-    const created = await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...style.a } });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    const created = await call('POST', '/api/games', { body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...style.a } });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     createBodies.push(JSON.stringify(created.body));
     const join = async (name: string, extra: Record<string, unknown> = {}) => {

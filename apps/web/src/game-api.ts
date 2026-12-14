@@ -38,8 +38,8 @@ import { apiUrl, fetchWithTimeout, forgetSession } from './session.ts';
 
 const UNREACHABLE = 'ติดต่อ server ไม่ได้ ลองใหม่อีกครั้ง';
 
+/** ISK-244: no create code and no scenario (a new game always starts with the default; the GM edits it later). */
 export interface CreateGameInput {
-  createCode: string;
   gameName: string;
   mode: 'online' | 'single';
   humanGm: boolean;
@@ -53,16 +53,12 @@ export interface CreateGameInput {
   /** GEN-201: the creator's opt-out tick (absent = keep). */
   noStyle?: boolean;
   memory?: GameMemorySetting;
-  /** ISK-017 / ISK-019: the Human GM's edited scenario, set once here (absent = the default). */
-  scenario?: Scenario;
 }
 
-/** `scenarioFields`: the refused scenario's messages by its own paths (`timeline.0.title`), for the scenario step. */
+/** `limit` (ISK-244): the 429 `create_limit` message (5 rooms a day per IP), shown under the create button. */
 export type CreateGameResult =
   | { ok: true; member: Member; token: string; game: GameView }
-  | { ok: false; fields: Partial<Record<CreateGameField, string>>; form?: string; scenarioFields?: Record<string, string> };
-
-const FORM_FIELDS = new Set<string>(Object.keys(CreateGameRequest.shape).filter((k) => k !== 'scenario'));
+  | { ok: false; fields: Partial<Record<CreateGameField, string>>; form?: string; limit?: string };
 
 async function send(url: string, init: RequestInit): Promise<{ res: Response; json: unknown } | undefined> {
   try {
@@ -88,14 +84,10 @@ export async function postCreateGame(baseUrl: string, body: CreateGameInput): Pr
   const error = ApiError.safeParse(answer.json);
   if (!error.success) return { ok: false, fields: {}, form: UNREACHABLE };
   switch (error.data.code) {
-    case 'invalid_input': {
-      const fields: Record<string, string> = {};
-      const scenarioFields: Record<string, string> = {};
-      for (const [path, message] of Object.entries(error.data.fields)) (FORM_FIELDS.has(path) ? fields : scenarioFields)[path] = message;
-      return { ok: false, fields, ...(Object.keys(scenarioFields).length > 0 ? { scenarioFields } : {}) };
-    }
-    case 'wrong_create_code':
-      return { ok: false, fields: { createCode: error.data.message } };
+    case 'invalid_input':
+      return { ok: false, fields: error.data.fields };
+    case 'create_limit':
+      return { ok: false, fields: {}, limit: error.data.message };
     default:
       return { ok: false, fields: {}, form: error.data.message };
   }
@@ -305,21 +297,6 @@ export async function memorySourcesCall(baseUrl: string, playerCode: string): Pr
   if (answer.res.ok) {
     const parsed = MemorySourcesResponse.safeParse(answer.json);
     return parsed.success ? { kind: 'ok', games: parsed.data.games } : { kind: 'error', message: UNREACHABLE };
-  }
-  const error = ApiError.safeParse(answer.json);
-  return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
-}
-
-/**
- * ISK-161: the default scenario for the create form's scenario step, from the server (the bundle has none, so the
- * secret place is not in it). The create code goes URI-encoded in `x-create-code` (a GET has no body; codes may be Thai).
- */
-export async function defaultScenarioCall(baseUrl: string, createCode: string): Promise<{ kind: 'ok'; scenario: Scenario } | { kind: 'error'; message: string }> {
-  const answer = await send(apiUrl(baseUrl, '/api/scenario/default'), { method: 'GET', headers: { 'x-create-code': encodeURIComponent(createCode) } });
-  if (!answer) return { kind: 'error', message: UNREACHABLE };
-  if (answer.res.ok) {
-    const parsed = Scenario.safeParse(answer.json);
-    return parsed.success ? { kind: 'ok', scenario: parsed.data } : { kind: 'error', message: UNREACHABLE };
   }
   const error = ApiError.safeParse(answer.json);
   return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
