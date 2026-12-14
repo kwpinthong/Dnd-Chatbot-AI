@@ -179,6 +179,15 @@
   padding: var(--space-3);
 }
 
+/* ISK-261: [ออกจากห้อง] first in the menu, with a line under it */
+.play-menu__leave {
+  width: 100%;
+  display: grid;
+  justify-items: start;
+  padding-bottom: var(--space-3);
+  border-bottom: var(--line-w) solid var(--line);
+}
+
 /* ---------- body: stacked by default (narrow), three columns from 1280 ---------- */
 .play-body {
   display: flex;

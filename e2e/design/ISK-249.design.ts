@@ -16,8 +16,20 @@ test('ISK-249_C1_masthead_compare', async () => {
   const r = await compareRegion({
     id: 'ISK-249',
     name: 'masthead-1366',
-    design: { file: 'UI-P1.html', viewport, selector: 'header.masthead' },
+    // ISK-261: the app has one more button, the door right of the gear (allowed to differ: its frame is masked). The design page gets a
+    // stand-in at the same place first, so the gear and the meters sit where the app puts them and only the door's frame is left out.
+    design: {
+      file: 'UI-P1.html',
+      viewport,
+      selector: 'header.masthead',
+      before: (page) =>
+        page.evaluate(() => {
+          const strip = document.querySelector('header.masthead .player-strip')!;
+          strip.appendChild(strip.querySelector('.icon-button:last-child')!.cloneNode(true));
+        }),
+    },
     app: { scenario: 'design-play', viewport, selector: '[data-design=masthead]' },
+    masks: [{ x: 1302, y: 18, w: 45, h: 46 }], // [data-design=leave-room]: 43 square at the right edge (20 px margin), centred in 82
   });
   expect(r.diffPct).toBeLessThanOrEqual(2);
 });

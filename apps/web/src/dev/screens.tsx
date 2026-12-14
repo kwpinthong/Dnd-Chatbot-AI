@@ -74,7 +74,7 @@ function PlayFrame({ baseUrl, token, scenario }: FrameContext) {
       </div>
     );
   }
-  return <PlayRoom apiBaseUrl={baseUrl} token={token} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} onClosed={setClosed} mock={{ talkingTo, draft, scene }} />;
+  return <PlayRoom apiBaseUrl={baseUrl} token={token} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} onLeaveRoom={noop} onClosed={setClosed} mock={{ talkingTo, draft, scene }} />;
 }
 const playRoom = (ctx: FrameContext) => <PlayFrame {...ctx} />;
 const PLAY: ScreenView = { page: 'PlayRoom', socket: true, render: playRoom };
