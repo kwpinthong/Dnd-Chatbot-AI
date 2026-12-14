@@ -8,7 +8,7 @@ import { MyStyle } from './MyStyle.tsx';
 import { MyGames, type MyGameOpen } from './MyGames.tsx';
 import { getGame } from './game-api.ts';
 import { takeLateJoin } from './late-join.ts';
-import { apiUrl, fetchMe, fetchWithTimeout, loadKnownSessions, loadToken, rememberSession, saveToken, type KnownSession } from './session.ts';
+import { apiUrl, fetchMe, fetchWithTimeout, loadKnownSessions, loadToken, postJoin, rememberSession, saveToken, type KnownSession } from './session.ts';
 import keyart from './assets/illustrations/home-keyart.webp';
 import { AppShell, Button, ErrorState, Skeleton, type ShellView } from './ui/index.ts';
 import './pregame.css';
@@ -49,7 +49,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   const [status, setStatus] = useState<Status>('checking');
   const [auth, setAuth] = useState<Auth>(() => (loadToken() ? { state: 'restoring' } : { state: 'guest' }));
   const [guestView, setGuestView] = useState<'join' | 'create'>('join');
-  /** ISK-022: the join form asks only for the PIN of this kept game (its session expired). */
+  /** ISK-022: the join form comes filled with the code + name of this kept game (its session went). */
   const [rejoin, setRejoin] = useState<{ inviteCode: string; name: string } | null>(null);
   /** ISK-022: the end page of a kept game, opened from เกมของฉัน (its token). */
   const [summary, setSummary] = useState<string | null>(null);
@@ -122,26 +122,42 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   /** ISK-022: a row of เกมของฉัน pressed. */
   function openGame(open: MyGameOpen) {
     if (open.kind === 'summary') return setSummary(open.session.token);
-    if (open.kind === 'rejoin') return askPin(open.session);
+    if (open.kind === 'rejoin') return void rejoinRow(open.session);
     const { game, session } = open;
     const name = game.members.find((m) => m.id === game.you.memberId)?.name ?? session.playerName ?? '';
     joined({ id: game.you.memberId, gameId: game.id, name }, session.token, game, true);
   }
 
+  /**
+   * ISK-259: [เข้าใหม่] of an expired row: POST /api/join with the row's own code + name (no PIN, no form), then its game
+   * with the new token. A row without both, or a refused join, opens the join form filled with what the row has.
+   */
+  async function rejoinRow(row: KnownSession) {
+    if (!row.inviteCode || !row.playerName) return fillJoinForm(row);
+    const result = await postJoin(apiBaseUrl, { inviteCode: row.inviteCode, name: row.playerName });
+    if (!result.ok) {
+      fillJoinForm(row);
+      return setNotice(result.form ?? Object.values(result.fields)[0]);
+    }
+    const game = await getGame(apiBaseUrl, result.token);
+    if (game.kind === 'ok') joined(result.member, result.token, game.game, true);
+    else joined(result.member, result.token);
+  }
+
   /** The join form with the kept code + name of that game (ISK-022), or blank when this device has neither. */
-  function askPin(row: KnownSession | undefined) {
+  function fillJoinForm(row: KnownSession | undefined) {
     setView('home');
     setGuestView('join');
     setRejoin(row?.inviteCode && row.playerName ? { inviteCode: row.inviteCode, name: row.playerName } : null);
   }
 
-  /** The server refused the session (kicked or expired): back to the join form, asking for the PIN of that game (ISK-022). */
+  /** The server refused the session (kicked or expired): back to the join form, filled with that game's code + name (ISK-022). */
   function sessionLost() {
     if (auth.state === 'member') {
       // ISK-016: the session went while they were still preparing: their seat was given back.
       setNotice(takeLateJoin(auth.token) ? lateJoinText.expired : undefined);
       // ISK-022 keeps the row (no forget) so เกมของฉัน still lists it.
-      askPin(loadKnownSessions()?.find((s) => s.token === auth.token));
+      fillJoinForm(loadKnownSessions()?.find((s) => s.token === auth.token));
     }
     saveToken(null);
     setLeft(false);
@@ -149,7 +165,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
     setAuth({ state: 'guest' });
   }
 
-  /** Leaves the screen only (GEN-112): the session and the game stay, so the game stays on the list and name + PIN still enter it. */
+  /** Leaves the screen only (GEN-112): the session and the game stay, so the game stays on the list and its code + name still enter it. */
   function leave() {
     saveToken(null);
     setGuestView('join'); // ISK-169: leaving from the header always lands on the join form, not on a create form left open

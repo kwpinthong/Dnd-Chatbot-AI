@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest } from '../src/ai/provider.ts';
 import { createMockProvider, type MockProvider } from '../src/ai/providers/mock.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { loadConfig } from '../src/config.ts';
 import { extractDue } from '../src/learning/extract.ts';
 import { ensurePhaseState, insertEntry, recordAction, savePhaseState } from '../src/room/store.ts';
@@ -58,7 +58,7 @@ describe('GEN-080 learning extract (lore + feedback_note)', { timeout: 120_000 }
       },
     };
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: config, aiProvider: wrapped, aiLog: (line) => logs.push(line), rng: null },
     );
   }

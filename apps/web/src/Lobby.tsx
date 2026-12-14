@@ -212,7 +212,7 @@ export function Lobby({
     }
   }, []);
 
-  // ISK-022: every entry refreshes this game's row in เกมของฉัน (its name and code, for a later rejoin with the PIN).
+  // ISK-022: every entry refreshes this game's row in เกมของฉัน (its name and code, for a later rejoin with that code + name).
   useEffect(() => {
     if (!game) return;
     const name = game.members.find((m) => m.id === game.you.memberId)?.name;

@@ -14,12 +14,11 @@ import { caller, CLOCK, DARIN, LIN, MEKHA, startedTable, startTestServer, type C
 
 /**
  * ISK-021: a game is never lost. Nothing removes a game by age, a session slides 30 days from its last use, a token
- * the server no longer knows is 401 `session_expired`, and an old member's name + PIN brings back the same member in
- * every phase (lobby, setup, playing, ended, closed).
+ * the server no longer knows is 401 `session_expired`, and an old member's room code + name (ISK-259: no PIN) brings
+ * back the same member in every phase (lobby, setup, playing, ended, closed).
  */
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const PIN = '1111';
 const TAN = { name: 'ตาล', appearance: 'ชายผมหยิกสะพายย่าม', personality: 'พูดเก่ง ขี้เล่น' };
 const FAH = { name: 'ฟ้า', appearance: 'หญิงตัวเล็กตาคม', personality: 'เงียบ ระวังตัว' };
 
@@ -59,8 +58,8 @@ describe('ISK-021 the game room is kept', { timeout: 120_000 }, () => {
     await c.waitFor(isReady);
     return c;
   }
-  async function rejoin(inviteCode: string, name: string, pin = PIN) {
-    return call('POST', '/api/join', { body: { inviteCode, name, pin } });
+  async function rejoin(inviteCode: string, name: string) {
+    return call('POST', '/api/join', { body: { inviteCode, name } });
   }
   async function rejoined(inviteCode: string, name: string) {
     const res = await rejoin(inviteCode, name);
@@ -78,7 +77,7 @@ describe('ISK-021 the game room is kept', { timeout: 120_000 }, () => {
 
   /** A started online game with all 6 seats taken: นก (owner) + บี ซี ดี อี เอฟ. */
   async function fullTable() {
-    const created = await call('POST', '/api/games', { body: { gameName: 'ห้องเต็ม', mode: 'online', humanGm: false, name: 'นก', pin: PIN } });
+    const created = await call('POST', '/api/games', { body: { gameName: 'ห้องเต็ม', mode: 'online', humanGm: false, name: 'นก' } });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const seats = [{ token: game.token, memberId: game.member.id, name: 'นก' }];
@@ -98,7 +97,7 @@ describe('ISK-021 the game room is kept', { timeout: 120_000 }, () => {
     return { inviteCode: game.game.inviteCode, gameId: game.game.id, seats };
   }
 
-  it('C1: nobody plays for 365 days: the game is still there, and an old member joins with name + PIN and plays on', async () => {
+  it('C1: nobody plays for 365 days: the game is still there, and an old member joins with the room code + name and plays on', async () => {
     const t = await startedTable(server!, false);
     const gameId = gameIdOf(t.b.memberId);
     atPlay(gameId);
@@ -155,7 +154,7 @@ describe('ISK-021 the game room is kept', { timeout: 120_000 }, () => {
     expect(ApiError.parse(none.body).code).toBe('unauthorized');
   });
 
-  it('C4: in a full game mid-play, an old member with name + PIN is the same member, character, place and action; no seat is added', async () => {
+  it('C4: in a full game mid-play, an old member with the room code + name is the same member, character, place and action; no seat is added', async () => {
     const t = await fullTable();
     atPlay(t.gameId);
     const b = t.seats[1]!;
@@ -174,7 +173,7 @@ describe('ISK-021 the game room is kept', { timeout: 120_000 }, () => {
     expect(now).toMatchObject({ memberId: b.memberId, place: was.place, action: { text: 'ถามทางไปท่าเรือ' } });
 
     // Lobby and setup work the same way (no seat, same member).
-    const lobby = await call('POST', '/api/games', { body: { gameName: 'ห้องรอ', mode: 'online', humanGm: false, name: 'นก', pin: PIN } });
+    const lobby = await call('POST', '/api/games', { body: { gameName: 'ห้องรอ', mode: 'online', humanGm: false, name: 'นก' } });
     const code = CreateGameResponse.parse(lobby.body).game.inviteCode;
     const first = await rejoined(code, 'บี');
     expect(await rejoined(code, 'บี')).toMatchObject({ created: false, member: { id: first.member.id } });
@@ -183,13 +182,8 @@ describe('ISK-021 the game room is kept', { timeout: 120_000 }, () => {
     expect(await rejoined(setup.inviteCode, 'ซี')).toMatchObject({ created: false, member: { id: setup.c.memberId } });
   });
 
-  it('C5: a wrong PIN is still 401 wrong_pin, and a kicked name is still 403 kicked (regression)', async () => {
-    const t = await startedTable(server!, false);
-    const wrong = await rejoin(t.inviteCode, 'บี', '9999');
-    expect(wrong.status).toBe(401);
-    expect(ApiError.parse(wrong.body)).toMatchObject({ code: 'wrong_pin', attemptsLeft: 4 });
-
-    const created = await call('POST', '/api/games', { body: { gameName: 'เตะ', mode: 'online', humanGm: false, name: 'นก', pin: PIN } });
+  it('C5: a kicked name is still 403 kicked (regression)', async () => {
+    const created = await call('POST', '/api/games', { body: { gameName: 'เตะ', mode: 'online', humanGm: false, name: 'นก' } });
     const game = CreateGameResponse.parse(created.body);
     const b = await rejoined(game.game.inviteCode, 'บี');
     // ISK-017 removed the owner's kick; the stored kick is what a join reads (ISK-018's admin kick writes the same).

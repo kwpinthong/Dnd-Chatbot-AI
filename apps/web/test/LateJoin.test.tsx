@@ -32,7 +32,7 @@ afterEach(() => {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
 function fill() {
-  for (const [label, value] of [['โค้ดเกม', 'K7Q2MX'], ['ชื่อผู้เล่น', 'ปลา'], ['PIN', '1234']] as const) {
+  for (const [label, value] of [['โค้ดเกม', 'K7Q2MX'], ['ชื่อผู้เล่น', 'ปลา']] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
@@ -236,7 +236,7 @@ describe('C10 the seat was given back', () => {
     render(<App apiBaseUrl={base('late-join-expired')} />);
     await banner();
     expect(await screen.findByText('หมดเวลาเตรียมตัว กรุณาเข้าร่วมใหม่', {}, { timeout: 8000 })).toBeTruthy();
-    expect(screen.getByLabelText('PIN')).toBeTruthy();
+    expect(screen.getByLabelText('โค้ดเกม')).toBeTruthy();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 });

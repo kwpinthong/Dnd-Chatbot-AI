@@ -37,7 +37,6 @@ test('ISK-232_C10 journey', async ({ browser, page, request }) => {
   await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('ห้องของไค');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('ไค');
-  await page.getByLabel('PIN ของคุณ').fill('1234');
   await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
   await expect(page.getByRole('region', { name: 'ห้องรอ' })).toBeVisible({ timeout: 15_000 });
   const inviteCode = (await page.locator('.invite__code').innerText()).replace(/-/g, '').trim();
@@ -46,7 +45,7 @@ test('ISK-232_C10 journey', async ({ browser, page, request }) => {
 
   // Friends join with the code.
   const joinAs = async (name: string) => {
-    const res = await request.post('/api/join', { data: { inviteCode, name, pin: '1111' } });
+    const res = await request.post('/api/join', { data: { inviteCode, name } });
     expect(res.status(), await res.text()).toBe(200);
     return ((await res.json()) as { token: string }).token;
   };

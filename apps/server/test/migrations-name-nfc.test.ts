@@ -4,7 +4,6 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { hashPin } from '../src/auth/pin.ts';
 import { migrationsFolder } from '../src/db/client.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
@@ -50,7 +49,8 @@ describe('migration name_nfc (GEN-106 C3, C4, C5)', () => {
     const dbPath = join(dir, 'isekai.sqlite');
     const sqlite = new Database(dbPath);
     migrate(drizzle(sqlite), { migrationsFolder: partialMigrations(dir, nfcIndex) });
-    const pin = await hashPin('1234');
+    // The pin_hash column of that time (ISK-259 dropped it later); its value no longer matters.
+    const pin = 'scrypt$1$1$1$c2FsdA==$aGFzaA==';
     sqlite.prepare('insert into game (id, invite_code, name, created_at) values (?, ?, ?, ?)').run('g1', 'ABC123', GAME_SPLIT, 1);
     sqlite.prepare('insert into game (id, invite_code, name, created_at) values (?, ?, ?, ?)').run('g2', 'DEF456', 'Plain', 1);
     const add = sqlite.prepare(
@@ -88,23 +88,21 @@ describe('migration name_nfc (GEN-106 C3, C4, C5)', () => {
       { id: 'g2', name: 'Plain' },
     ]);
 
-    // C4: a new member typing the migrated name is the same member (no second row; wrong PIN refused).
-    const join = (name: string, pin: string) =>
+    // C4 + C5: the migrated name typed composed or split is the same member (ISK-259: no PIN), no second row.
+    const join = (name: string) =>
       fetch(`${server!.url}/api/join`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ inviteCode: 'ABC123', name, pin }),
+        body: JSON.stringify({ inviteCode: 'ABC123', name }),
       });
-    expect((await join('คำแก้ว', '9999')).status).not.toBe(200);
-    expect((server.db.prepare('select count(*) as n from member where game_id = ?').get('g1') as { n: number }).n).toBe(3);
-    // C5: the old name + old PIN still enters the same member, typed composed or split.
     for (const typed of ['คำแก้ว', nfkc('คำแก้ว')]) {
-      const res = await join(typed, '1234');
+      const res = await join(typed);
       expect(res.status).toBe(200);
       const body = (await res.json()) as { created: boolean; member: { id: string; name: string } };
       expect(body.created).toBe(false);
       expect(body.member).toMatchObject({ id: 'm1', name: 'คำแก้ว' });
     }
+    expect((server.db.prepare('select count(*) as n from member where game_id = ?').get('g1') as { n: number }).n).toBe(3);
   });
 
   it('is idempotent: running its SQL again changes nothing', { timeout: 60_000 }, async () => {

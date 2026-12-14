@@ -309,7 +309,7 @@ describe('C4 every mock payload passes the GEN-099 schema', () => {
   });
 
   it('a request that fails the contract schema gets a 400 invalid_input', () => {
-    const reply = mockHttp(scenarioById('normal'), { method: 'POST', path: '/api/join', body: { inviteCode: '', name: '', pin: 'x' } });
+    const reply = mockHttp(scenarioById('normal'), { method: 'POST', path: '/api/join', body: { inviteCode: '', name: '' } });
     expect('status' in reply && reply.status).toBe(400);
     expect('status' in reply && ApiError.parse(reply.body).code).toBe('invalid_input');
   });

@@ -39,7 +39,7 @@ export function GameHistory({ apiBaseUrl, onClose, onEnterRound }: { apiBaseUrl:
     const tokens = loadKnownTokens();
     Promise.all(tokens.map(async (token) => ({ token, log: await fetchGameLog(apiBaseUrl, token) }))).then((results) => {
       if (cancelled) return;
-      // ISK-022: a refused token stays kept: เกมของฉัน asks for its PIN.
+      // ISK-022: a refused token stays kept: เกมของฉัน offers [เข้าใหม่] (ISK-259).
       setGames(results.filter((r): r is Loaded => r.log !== null));
     });
     return () => {

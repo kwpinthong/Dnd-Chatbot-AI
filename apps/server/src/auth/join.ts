@@ -1,15 +1,12 @@
 import { nameKey, ONLINE_MAX_PLAYERS, type JoinRequest, type Member } from '@isekai/protocol';
-import { and, count, eq, isNull, lte } from 'drizzle-orm';
+import { and, count, eq, isNull } from 'drizzle-orm';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { Db } from '../db/client.ts';
-import { game, lateJoin, member, pinFailure, session } from '../db/schema.ts';
+import { game, lateJoin, member, session } from '../db/schema.ts';
 import { lateJoinCheck } from '../game/late-join.ts';
-import { hashPin, verifyPin } from './pin.ts';
 
 const MINUTE = 60_000;
 
-/** 5 wrong PINs in a row within 10 minutes lock the name for 10 minutes (C4). */
-export const LOCKOUT = { maxFailures: 5, windowMs: 10 * MINUTE, lockMs: 10 * MINUTE } as const;
 export const SESSION_TTL_MS = 30 * 24 * 60 * MINUTE;
 const SESSION_RENEW_MS = 60 * MINUTE;
 
@@ -22,9 +19,7 @@ export type JoinOutcome =
   | { kind: 'single_mode' }
   | { kind: 'game_ended' }
   | { kind: 'join_closed_day' }
-  | { kind: 'kicked' }
-  | { kind: 'wrong_pin'; attemptsLeft: number }
-  | { kind: 'locked'; retryAt: number };
+  | { kind: 'kicked' };
 
 type MemberRow = typeof member.$inferSelect;
 
@@ -37,7 +32,8 @@ export const hashToken = (token: string) => createHash('sha256').update(token).d
 
 /**
  * First join with a name creates the member (refused when the game is full; after the start, by the ISK-015
- * late-join rules); later joins need the same PIN and still work after the start. A kicked member's name is blocked.
+ * late-join rules); ISK-259: a later join with the same name (no PIN) is that member again, also after the start.
+ * A kicked member's name is blocked, in its own round and in the room's later rounds.
  */
 export async function joinGame(db: Db, input: JoinRequest, now: Clock): Promise<JoinOutcome> {
   const found = db.select().from(game).where(eq(game.inviteCode, input.inviteCode)).get();
@@ -48,24 +44,20 @@ export async function joinGame(db: Db, input: JoinRequest, now: Clock): Promise<
     db.select().from(member).where(and(eq(member.gameId, found.id), eq(member.nameKey, key))).get();
 
   const existing = findMember();
-  if (existing) return joinExisting(db, existing, input.pin, now);
-  // ISK-023: a name kicked in an earlier round of the room stays blocked (as in its own round: kicked only after a right PIN).
-  const kicked = kickedEarlier(db, found.previousGameId, key);
-  if (kicked) return joinExisting(db, kicked, input.pin, now);
+  if (existing) return joinExisting(db, existing, now);
+  // ISK-023: a name kicked in an earlier round of the room stays blocked.
+  if (kickedEarlier(db, found.previousGameId, key)) return { kind: 'kicked' };
 
   if (found.startedAt !== null) {
     const late = lateJoinCheck(db, found);
     if (late.kind !== 'ok') return late;
   }
-  const pinHash = await hashPin(input.pin);
   const createdAt = now();
   const row: MemberRow = {
     id: randomUUID(),
     gameId: found.id,
     name: input.name,
     nameKey: key,
-    pinHash,
-    lockedUntil: null,
     role: 'player',
     kickedAt: null,
     readyAt: null,
@@ -74,7 +66,7 @@ export async function joinGame(db: Db, input: JoinRequest, now: Clock): Promise<
     createdAt,
   };
   try {
-    // Re-read inside one transaction: the game may have started or filled up while scrypt ran.
+    // Re-read inside one transaction: the game may have started or filled up since the first read.
     const refused = db.transaction((tx): JoinOutcome | undefined => {
       const current = tx.select().from(game).where(eq(game.id, found.id)).get();
       if (!current) return { kind: 'game_not_found' };
@@ -98,7 +90,7 @@ export async function joinGame(db: Db, input: JoinRequest, now: Clock): Promise<
     // Two first joins with the same name raced; the other one won, so this is now a returning join.
     const winner = isUniqueViolation(error) ? findMember() : undefined;
     if (!winner) throw error;
-    return joinExisting(db, winner, input.pin, now);
+    return joinExisting(db, winner, now);
   }
   return { kind: 'joined', created: true, member: toMember(row), ...openSession(db, row.id, createdAt) };
 }
@@ -113,36 +105,10 @@ function kickedEarlier(db: Db, previousGameId: string | null, key: string): Memb
   return undefined;
 }
 
-async function joinExisting(db: Db, row: MemberRow, pin: string, now: Clock): Promise<JoinOutcome> {
-  if (row.lockedUntil !== null && now() < row.lockedUntil) return { kind: 'locked', retryAt: row.lockedUntil };
-
-  const pinMatches = await verifyPin(pin, row.pinHash);
-
-  // Re-read inside one transaction: another request may have locked the name while scrypt ran.
-  return db.transaction((tx) => {
-    const t = now();
-    const current = tx.select({ lockedUntil: member.lockedUntil }).from(member).where(eq(member.id, row.id)).get();
-    if (current?.lockedUntil != null && t < current.lockedUntil) return { kind: 'locked', retryAt: current.lockedUntil };
-
-    if (pinMatches) {
-      // Checked only after a right PIN, so a guess does not learn who was kicked.
-      if (row.kickedAt !== null) return { kind: 'kicked' };
-      tx.delete(pinFailure).where(eq(pinFailure.memberId, row.id)).run();
-      tx.update(member).set({ lockedUntil: null }).where(eq(member.id, row.id)).run();
-      return { kind: 'joined', created: false, member: toMember(row), ...openSession(tx, row.id, t) };
-    }
-
-    tx.insert(pinFailure).values({ memberId: row.id, at: t }).run();
-    tx.delete(pinFailure)
-      .where(and(eq(pinFailure.memberId, row.id), lte(pinFailure.at, t - LOCKOUT.windowMs)))
-      .run();
-    const failures = tx.select({ n: count() }).from(pinFailure).where(eq(pinFailure.memberId, row.id)).get()?.n ?? 0;
-    if (failures >= LOCKOUT.maxFailures) {
-      tx.update(member).set({ lockedUntil: t + LOCKOUT.lockMs }).where(eq(member.id, row.id)).run();
-      tx.delete(pinFailure).where(eq(pinFailure.memberId, row.id)).run();
-    }
-    return { kind: 'wrong_pin', attemptsLeft: Math.max(0, LOCKOUT.maxFailures - failures) };
-  });
+/** ISK-259: the same name again = that member at once (a new session; older sessions stay), unless kicked. */
+function joinExisting(db: Db, row: MemberRow, now: Clock): JoinOutcome {
+  if (row.kickedAt !== null) return { kind: 'kicked' };
+  return { kind: 'joined', created: false, member: toMember(row), ...openSession(db, row.id, now()) };
 }
 
 export function openSession(db: Pick<Db, 'insert'>, memberId: string, t: number) {

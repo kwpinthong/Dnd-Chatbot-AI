@@ -42,13 +42,13 @@ describe('ISK-245 GM edits the scenario after creating the room', { timeout: 60_
   }
 
   async function createGm(name = 'ต้น') {
-    const res = await call('POST', '/api/games', { body: { gameName: 'ห้องทดสอบ', mode: 'online', humanGm: true, name, pin: '1234' } });
+    const res = await call('POST', '/api/games', { body: { gameName: 'ห้องทดสอบ', mode: 'online', humanGm: true, name } });
     expect(res.status, res.text).toBe(201);
     return CreateGameResponse.parse(res.body);
   }
 
   async function join(inviteCode: string, name: string) {
-    const res = await call('POST', '/api/join', { body: { inviteCode, name, pin: '1111' } });
+    const res = await call('POST', '/api/join', { body: { inviteCode, name } });
     expect(res.status, res.text).toBe(200);
     return JoinResponse.parse(res.body);
   }

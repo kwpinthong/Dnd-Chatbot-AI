@@ -35,8 +35,8 @@ describe('GEN-130 strength / weakness in the character view', { timeout: 60_000 
       { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
       { now: () => Date.UTC(2026, 10, 22, 12), ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {} },
     );
-    const a = CreateGameResponse.parse((await call('POST', '/api/games', { body: { gameName: 'เมือง', mode: 'online', humanGm: false, name: 'นก', pin: '1234' } })).body);
-    const b = JoinResponse.parse((await call('POST', '/api/join', { body: { inviteCode: a.game.inviteCode, name: 'เบล', pin: '1111' } })).body);
+    const a = CreateGameResponse.parse((await call('POST', '/api/games', { body: { gameName: 'เมือง', mode: 'online', humanGm: false, name: 'นก' } })).body);
+    const b = JoinResponse.parse((await call('POST', '/api/join', { body: { inviteCode: a.game.inviteCode, name: 'เบล' } })).body);
     for (const who of [a, b]) expect((await call('POST', '/api/game/character', { token: who.token, body: lin })).status).toBe(201);
     return { a, b };
   }

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { repeatIssues, REPEAT_LIMITS, similarity } from '../src/gm/repeat-check.ts';
 import { gateStyle, setStyleSettings, styleFlagStats, type StyleIssue } from '../src/gm/style-check.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
@@ -22,7 +22,7 @@ describe('repeat checker (ISK-270)', { timeout: 120_000 }, () => {
   beforeEach(async () => {
     ({ dir, cleanup } = makeTempDir());
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin('ทดสอบ-270') },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashSecret('ทดสอบ-270') },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
   });

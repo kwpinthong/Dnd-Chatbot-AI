@@ -86,7 +86,7 @@ describe('GEN-112 the game is kept', { timeout: 120_000 }, () => {
     expect(again.lastRoom()!.you.action).toEqual({ text: 'แอบตามพ่อค้า', visibility: 'secret', rest: false });
   });
 
-  it('C2 + C3 + C4: the owner logs out and everyone leaves: the game, its members and the owner stay, and the owner comes back with name + PIN', async () => {
+  it('C2 + C3 + C4: the owner logs out and everyone leaves: the game, its members and the owner stay, and the owner comes back with the room code + name', async () => {
     const t = await fourPlayerTable(server!);
     const [owner, b] = t.seats;
     expect((await call()('POST', '/api/logout', { token: owner.token })).status).toBe(204);
@@ -99,7 +99,7 @@ describe('GEN-112 the game is kept', { timeout: 120_000 }, () => {
     // C4: everyone out, a restart (a day later in real time); the game can still be entered.
     await call()('POST', '/api/logout', { token: b.token });
     await restart();
-    const back = await call()('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'นก', pin: '1234' } });
+    const back = await call()('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'นก' } });
     expect(back.status, JSON.stringify(back.body)).toBe(200);
 
     // C3: same game, same member (ISK-017: no owner rights any more).

@@ -159,7 +159,7 @@ describe('GEN-083 memory from earlier games', { timeout: 120_000 }, () => {
     expect((await g1.t.call('POST', '/api/memory/sources', { body: { playerCode: 'never-used' } })).status).toBe(403);
 
     const create = (extra: Record<string, unknown>) =>
-      g1.t.call('POST', '/api/games', { body: { gameName: 'ใหม่', mode: 'single', humanGm: false, name: 'นก', pin: '1234', ...extra } });
+      g1.t.call('POST', '/api/games', { body: { gameName: 'ใหม่', mode: 'single', humanGm: false, name: 'นก', ...extra } });
     // ISK-017 C8: a source not of the creator's code is 409 (as the lobby edit was); too many ids is still a 400.
     const refused = await create({ playerCode: CODE, memory: { enabled: true, sourceGameIds: [other.gameId] } });
     expect(refused.status).toBe(409);

@@ -1,7 +1,7 @@
 import { AdminGameRow, AdminGamesResponse, ApiError, CreateGameResponse, GameLogResponse, GameView, JoinResponse, MemorySourcesResponse, type RoomServerMessage } from '@isekai/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { extractDue } from '../src/learning/extract.ts';
 import type { PhaseResolver } from '../src/room/resolver.ts';
 import { ensurePhaseState, recordAction, savePhaseState } from '../src/room/store.ts';
@@ -55,7 +55,7 @@ describe('ISK-001 admin game list + close', { timeout: 120_000 }, () => {
 
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null, phaseResolver: resolver },
     );
     call = caller(server);
@@ -96,10 +96,10 @@ describe('ISK-001 admin game list + close', { timeout: 120_000 }, () => {
 
   /** A lobby game: นก (owner, player) and บี joined. */
   async function lobbyGame(name = 'ห้องรอ', extra: Record<string, unknown> = {}) {
-    const created = await call('POST', '/api/games', { body: { gameName: name, mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...extra } });
+    const created = await call('POST', '/api/games', { body: { gameName: name, mode: 'online', humanGm: false, name: 'นก', ...extra } });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
-    const joined = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name: 'บี', pin: '1111' } });
+    const joined = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name: 'บี' } });
     expect(joined.status).toBe(200);
     const b = JoinResponse.parse(joined.body);
     return { gameId: game.game.id, owner: { token: game.token, memberId: game.member.id }, b: { token: b.token, memberId: b.member.id } };

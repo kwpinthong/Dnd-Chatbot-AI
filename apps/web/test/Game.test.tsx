@@ -55,10 +55,10 @@ function openCreateForm() {
   fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
 }
 
-function fillCreate(values: { gameName?: string; name?: string; pin?: string } = {}) {
-  const { gameName = 'เมืองก่อนอุกกาบาต', name = 'นก', pin = '1234' } = values;
+function fillCreate(values: { gameName?: string; name?: string } = {}) {
+  const { gameName = 'เมืองก่อนอุกกาบาต', name = 'นก' } = values;
   // GEN-090 C2: a field tells its error once the creator leaves it, and the button is off while one is wrong.
-  for (const [label, value] of [['ชื่อเกม', gameName], ['ชื่อผู้เล่นของคุณ', name], ['PIN ของคุณ', pin]] as const) {
+  for (const [label, value] of [['ชื่อเกม', gameName], ['ชื่อผู้เล่นของคุณ', name]] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
@@ -115,46 +115,11 @@ describe('Create game + Lobby (GEN-025)', () => {
       humanGm: true,
       npcDialogue: 'normal',
       name: 'นก',
-      pin: '1234',
     });
     expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-new');
     const list = screen.getByRole('list', { name: 'สมาชิก' });
     expect(within(list).getByText(/GM/)).toBeTruthy();
     expect(screen.getByText('ผู้เล่น 0/6')).toBeTruthy();
-  });
-
-  it('GEN-092 C1/C3: a Thai-digit PIN is sent; Thai letters are stopped with the keyboard hint', async () => {
-    const game = view();
-    const fetchMock = stubApi({
-      'POST /api/games': () => Response.json(created(game)),
-      'GET /api/game': () => Response.json(game),
-    });
-
-    render(<App apiBaseUrl="" />);
-    openCreateForm();
-    fillCreate({ pin: 'ๅ/-ภ' });
-    submitCreate();
-    expect(await screen.findByText(/แป้นพิมพ์อาจเป็นภาษาไทย/)).toBeTruthy();
-    expect(callsTo(fetchMock, 'POST', '/api/games')).toHaveLength(0);
-
-    fillCreate({ pin: '๑๒๓๔' });
-    submitCreate();
-    expect(await screen.findByText('K7Q-2MX')).toBeTruthy();
-    expect(callsTo(fetchMock, 'POST', '/api/games')).toHaveLength(1);
-  });
-
-  it('GEN-092 C4/C7: the creator PIN asks for a new password and can be shown and hidden', () => {
-    stubApi({});
-    render(<App apiBaseUrl="" />);
-    openCreateForm();
-    const pin = screen.getByLabelText('PIN ของคุณ');
-
-    expect(pin.getAttribute('autocomplete')).toBe('new-password');
-    expect(pin.getAttribute('type')).toBe('password');
-    fireEvent.click(screen.getByRole('button', { name: 'แสดง PIN' }));
-    expect(pin.getAttribute('type')).toBe('text');
-    fireEvent.click(screen.getByRole('button', { name: 'ซ่อน PIN' }));
-    expect(pin.getAttribute('type')).toBe('password');
   });
 
   it('C2: Single hides the Human GM choice and sends humanGm false', async () => {
@@ -220,7 +185,7 @@ describe('Create game + Lobby (GEN-025)', () => {
 
     render(<App apiBaseUrl="" />);
 
-    expect(await screen.findByLabelText('PIN')).toBeTruthy();
+    expect(await screen.findByLabelText('โค้ดเกม')).toBeTruthy();
     await waitFor(() => expect(localStorage.getItem(TOKEN_KEY)).toBeNull());
   });
 });

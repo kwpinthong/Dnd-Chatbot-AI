@@ -3,7 +3,7 @@ import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { buildGameAssets, readRawDataSets } from '../src/assets/load.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { gameStatus } from '../src/db/schema.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
@@ -59,7 +59,7 @@ describe('ISK-119 on the server', { timeout: 60_000 }, () => {
 
   async function boot(): Promise<{ t: Table; gameId: string; token: string }> {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: (line) => lines.push(line), rng: null },
     );
     call = caller(server);

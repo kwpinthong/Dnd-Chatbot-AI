@@ -23,6 +23,24 @@ export function withLooks<T extends { appearance: string }>(identity: T, avatarI
   return { ...identity, avatarId, appearanceTraits, appearance: composeAppearance(appearanceTraits, seedAppearanceLabels()) };
 }
 
+/**
+ * ISK-259's migration dropped the player PIN (member.pin_hash, member.locked_until, the pin_failure table). A test that
+ * sets a DB back before an older migration (so that migration and every later one run again) puts these back first.
+ */
+export const UNDO_ISK_259 = [
+  "alter table member add column pin_hash text not null default ''",
+  'alter table member add column locked_until integer',
+  'create table pin_failure (id integer primary key autoincrement not null, member_id text not null, at integer not null)',
+] as const;
+
+/** Member rows read before ISK-259's migration, without the PIN columns it drops (every other value must stay). */
+export function withoutPin(rows: unknown[]): Record<string, unknown>[] {
+  return rows.map((row) => {
+    const { pin_hash: _hash, locked_until: _locked, ...rest } = row as Record<string, unknown>;
+    return rest;
+  });
+}
+
 /** Fresh empty directory per test; removed by the returned cleanup. */
 export function makeTempDir(): { dir: string; cleanup: () => void } {
   const dir = mkdtempSync(join(tmpdir(), 'isekai-server-test-'));

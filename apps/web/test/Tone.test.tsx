@@ -34,7 +34,7 @@ const bodiesOf = (spy: { mock: { calls: unknown[][] } }, method: string) =>
     .map((init) => JSON.parse(String(init?.body)) as unknown);
 
 async function submitCreate() {
-  for (const [label, value] of [['ชื่อเกม', 'เมืองก่อนอุกกาบาต'], ['ชื่อผู้เล่นของคุณ', 'นก'], ['PIN ของคุณ', '1234']] as const) {
+  for (const [label, value] of [['ชื่อเกม', 'เมืองก่อนอุกกาบาต'], ['ชื่อผู้เล่นของคุณ', 'นก']] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);

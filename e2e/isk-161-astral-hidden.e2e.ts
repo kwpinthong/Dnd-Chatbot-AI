@@ -24,7 +24,7 @@ async function call<T>(method: string, path: string, token: string | null, body?
 }
 
 async function joinAndReady(inviteCode: string, name: string, avatarId: string): Promise<Seat> {
-  const { token } = await call<{ token: string }>('POST', '/api/join', null, { inviteCode, name, pin: '1111' });
+  const { token } = await call<{ token: string }>('POST', '/api/join', null, { inviteCode, name });
   await call('POST', '/api/game/character', token, {
     name: `${name}-ตัวละคร`,
     personality: 'ช่างสังเกต พูดน้อย',
@@ -43,7 +43,6 @@ test('ISK_161_C6_create_game_then_travel_sheet_hides_secret_place', async ({ bro
   await page.getByLabel('ชื่อเกม').fill('เกมทดสอบที่ลับ');
   await page.getByLabel(/มี GM คน/).check();
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('จีเอ็ม');
-  await page.getByLabel('PIN ของคุณ').fill('1234');
   await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
   await expect(page.getByRole('region', { name: 'ห้องรอ' })).toBeVisible({ timeout: 15_000 });
   const inviteCode = (await page.locator('.invite__code').innerText()).replace(/-/g, '').trim();

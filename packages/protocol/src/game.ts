@@ -38,8 +38,8 @@ const gameName = z
   );
 
 /**
- * Body of POST /api/games. The creator joins the new game in the same call with `name` + `pin`
- * (like POST /api/join): the GM when `humanGm`, otherwise its first player. ISK-017: every setting is given here
+ * Body of POST /api/games. The creator joins the new game in the same call with `name` (like POST /api/join; ISK-259:
+ * no PIN, an old client's `pin` is stripped): the GM when `humanGm`, otherwise its first player. ISK-017: every setting is given here
  * once and locked; nobody edits the game afterwards (no owner).
  * ISK-244: no create code (anyone may create, 5 rooms a day per IP) and no scenario (a new game always starts with the
  * default one; the Human GM edits it after creating). An old client's `createCode` / `scenario` is stripped, not refused.
@@ -54,7 +54,6 @@ export const CreateGameRequest = z
     /** GEN-177: absent = the server default (set at /admin). */
     tone: GameTone.optional(),
     name: JoinRequest.shape.name,
-    pin: JoinRequest.shape.pin,
     /** GEN-082 / GEN-083: the creator's player code (kept only as its HMAC); finds the memory's source games. */
     playerCode: z.string().trim().max(64, 'รหัสผู้เล่นยาวได้ไม่เกิน 64 ตัวอักษร').optional(),
     /** GEN-201: the creator's "ไม่ต้องเก็บสไตล์ของฉัน" tick, like the join form's. */

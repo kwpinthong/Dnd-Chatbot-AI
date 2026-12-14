@@ -48,13 +48,13 @@ describe('ISK-233 the owner deletes a game before it starts', { timeout: 120_000
   /** A lobby game made by ไค (the owner); มิน then ต้น join. Each player has a character and a chosen loot. */
   async function lobby() {
     const created = await call('POST', '/api/games', {
-      body: { gameName: 'ห้องของไค', mode: 'online', humanGm: false, name: 'ไค', pin: '1234' },
+      body: { gameName: 'ห้องของไค', mode: 'online', humanGm: false, name: 'ไค' },
     });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const kai: Seat = { token: game.token, memberId: game.member.id };
     const join = async (name: string): Promise<Seat> => {
-      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name, pin: '1111' } });
+      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name } });
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const joined = JoinResponse.parse(res.body);
       return { token: joined.token, memberId: joined.member.id };

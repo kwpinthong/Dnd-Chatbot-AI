@@ -77,7 +77,7 @@ describe('ISK-161 hidden secret place', { timeout: 60_000 }, () => {
     expect(gone.status).toBe(404);
     expect(JSON.stringify(gone.body)).not.toContain(RIFT_ID);
 
-    const created = await call('POST', '/api/games', { body: { gameName: 'เกม', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234' } });
+    const created = await call('POST', '/api/games', { body: { gameName: 'เกม', mode: 'online', humanGm: true, name: 'จีเอ็ม' } });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     expect(JSON.stringify(created.body)).not.toContain(RIFT_ID);
     const token = (created.body as { token: string }).token;

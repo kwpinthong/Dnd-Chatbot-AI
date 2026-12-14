@@ -1,7 +1,7 @@
 import { AdminInviteCodeResponse, AdminMembersResponse, ApiError, CreateGameResponse, GameView, JoinResponse } from '@isekai/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import type { PhaseResolver } from '../src/room/resolver.ts';
 import { ensurePhaseState, recordAction, savePhaseState } from '../src/room/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
@@ -52,7 +52,7 @@ describe('ISK-018 admin kick + members + invite code', { timeout: 120_000 }, () 
     resolveCalls = 0;
     turnGate = null;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: (line) => logLines.push(line), rng: null, phaseResolver: resolver },
     );
     call = caller(server);
@@ -286,13 +286,12 @@ describe('ISK-018 admin kick + members + invite code', { timeout: 120_000 }, () 
     // where ISK-017's "re-check the lobby start" goes. Write this test when ISK-017 is merged.
   });
 
-  it('C9: the members answer has no PIN hash, session token or invite code', async () => {
+  it('C9: the members answer has no session token or invite code', async () => {
     const g = await lobbyGame();
     const res = await membersOf(await admin(), g.gameId);
     expect(res.status).toBe(200);
     const text = JSON.stringify(res.body);
-    const pinHashes = (server!.db.prepare('select pin_hash as h from member where game_id = ?').all(g.gameId) as { h: string }[]).map((r) => r.h);
-    for (const secret of [...pinHashes, g.owner.token, g.b.token, g.inviteCode]) expect(text).not.toContain(secret);
+    for (const secret of [g.owner.token, g.b.token, g.inviteCode]) expect(text).not.toContain(secret);
     expect(text).not.toMatch(/pin|token|hash|invite/i);
   });
 });

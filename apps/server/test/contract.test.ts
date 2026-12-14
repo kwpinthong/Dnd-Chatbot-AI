@@ -4,7 +4,7 @@ import { SeededRng } from '@isekai/rules';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { providerFor } from '../src/ai/registry.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { runStyleEval } from '../src/eval/style-eval.ts';
 import { playerKeyOf } from '../src/learning/style.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
@@ -40,7 +40,7 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
   beforeEach(async () => {
     ({ dir: dataDir, cleanup } = makeTempDir());
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: new SeededRng(99) },
     );
   });
@@ -110,14 +110,14 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await hit(call, 'GET /health');
     // ISK-017: every setting is given here once; a wrong one is a 400 naming its field. ISK-244: no create code, no scenario.
     await hit(call, 'POST /api/games', {
-      body: { gameName: '', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234' },
+      body: { gameName: '', mode: 'online', humanGm: true, name: 'จีเอ็ม' },
     });
     const created = await hit(call, 'POST /api/games', {
-      body: { gameName: 'เกมสัญญา', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234', tone: 'B', npcDialogue: 'high' },
+      body: { gameName: 'เกมสัญญา', mode: 'online', humanGm: true, name: 'จีเอ็ม', tone: 'B', npcDialogue: 'high' },
     });
     const lobby = CreateGameResponse.parse(created.body);
     const gm = lobby.token;
-    const joinAs = async (name: string) => JoinResponse.parse((await hit(call, 'POST /api/join', { body: { inviteCode: lobby.game.inviteCode, name, pin: '1111' } })).body);
+    const joinAs = async (name: string) => JoinResponse.parse((await hit(call, 'POST /api/join', { body: { inviteCode: lobby.game.inviteCode, name } })).body);
     const p1 = await joinAs('พี');
     const p2 = await joinAs('คิว');
     await hit(call, 'GET /api/me', { token: p1.token });
@@ -156,7 +156,7 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
 
     // ISK-015: a newcomer joins a started game (its own table, so the turns below never wait for them) and spawns.
     const lateTable = await startedTable(server!, false);
-    const late = JoinResponse.parse((await hit(call, 'POST /api/join', { body: { inviteCode: lateTable.inviteCode, name: 'มาสาย', pin: '1111' } })).body);
+    const late = JoinResponse.parse((await hit(call, 'POST /api/join', { body: { inviteCode: lateTable.inviteCode, name: 'มาสาย' } })).body);
     await hit(call, 'POST /api/game/character', { token: late.token, body: { ...DARIN, name: 'อรุณ' } });
     seedChosenLoot(server!.db, late.member.id);
     await hit(call, 'POST /api/game/spawn', { token: late.token });
@@ -427,14 +427,14 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
 
     // --- ISK-017: everyone ready while the AI GM is not: 503 + lobby_start_blocked to the lobby (same database) ---
     const solo = CreateGameResponse.parse(
-      (await call('POST', '/api/games', { body: { gameName: 'รอ AI', mode: 'single', humanGm: false, name: 'โซโล่', pin: '1234' } })).body,
+      (await call('POST', '/api/games', { body: { gameName: 'รอ AI', mode: 'single', humanGm: false, name: 'โซโล่' } })).body,
     );
     server!.db.prepare('insert into character (member_id, created_at) values (?, ?)').run(solo.member.id, CLOCK);
     seedChosenLoot(server!.db, solo.member.id);
     await Promise.all(sockets.splice(0).map((s) => s.close()));
     await server!.close();
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'anthropic' }), aiLog: () => {}, rng: new SeededRng(99) },
     );
     const noAi = caller(server);

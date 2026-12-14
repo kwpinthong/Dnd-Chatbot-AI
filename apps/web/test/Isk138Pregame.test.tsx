@@ -79,7 +79,7 @@ describe('ISK-138 pregame pages', () => {
     const fetchMock = stubApi({ 'POST /api/games': () => Response.json(created) });
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl="" onCreated={onCreated} onBack={noop} />);
-    for (const [label, value] of [['ชื่อเกม', 'เมืองของ GM'], ['ชื่อผู้เล่นของคุณ', 'ต้น'], ['PIN ของคุณ', '1234']] as const) {
+    for (const [label, value] of [['ชื่อเกม', 'เมืองของ GM'], ['ชื่อผู้เล่นของคุณ', 'ต้น']] as const) {
       const input = screen.getByLabelText(label);
       fireEvent.change(input, { target: { value } });
       fireEvent.blur(input);
@@ -93,7 +93,6 @@ describe('ISK-138 pregame pages', () => {
     expect(body).toMatchObject({
       gameName: 'เมืองของ GM',
       name: 'ต้น',
-      pin: '1234',
       mode: 'online',
       tone: toneText.tones[1].value,
       npcDialogue: npcDialogueText.levels[0].value,
