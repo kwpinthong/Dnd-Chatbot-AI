@@ -148,6 +148,9 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     }
     await watch.waitFor((m) => m.type === 'lobby_ready');
     await hit(call, 'POST /api/game/ready', { token: p2.token, body: { ready: true } });
+    // ISK-232: only the room's owner (the GM who made it) starts it; a player gets 403 not_owner.
+    await hit(call, 'POST /api/game/start', { token: p1.token });
+    await hit(call, 'POST /api/game/start', { token: gm });
     await hit(call, 'GET /api/game/origin', { token: p1.token });
     await hit(call, 'GET /api/game/origin', { token: gm });
 

@@ -46,6 +46,8 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'GET /api/personality-options': { method: 'GET', path: '/api/personality-options' },
     // ISK-017: the lobby's ready (the game here has started: the 409 is scanned).
     'POST /api/game/ready': { method: 'POST', path: '/api/game/ready', body: { ready: true } },
+    // ISK-232: the owner's start (the game here has started: the 409 is scanned).
+    'POST /api/game/start': { method: 'POST', path: '/api/game/start' },
     // ISK-023: the new round after the end (the game here is being played: the 409 is scanned) and its session.
     'POST /api/game/rematch-ready': { method: 'POST', path: '/api/game/rematch-ready', body: { ready: true } },
     'POST /api/game/rematch/session': { method: 'POST', path: '/api/game/rematch/session' },

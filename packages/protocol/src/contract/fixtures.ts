@@ -43,6 +43,8 @@ const gameView: In<typeof p.GameView> = {
   status: 'lobby',
   startedAt: null,
   you: { memberId: ME, role: 'player' },
+  ownerMemberId: ME,
+  youAreOwner: true,
   members: [
     { id: ME, name: 'นก', role: 'player', ready: true, hasCharacter: true },
     { id: 'm-bell', name: 'เบล', role: 'player', ready: false, hasCharacter: true },

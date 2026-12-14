@@ -97,6 +97,8 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
 
   const error = (body: unknown) => ApiError.parse(body);
   const ready = (token: string, value = true) => call('POST', '/api/game/ready', { token, body: { ready: value } });
+  // ISK-232: an Online / Human GM game starts on its owner's (the creator's) start.
+  const ownerStart = (token: string) => call('POST', '/api/game/start', { token });
 
   it('C1: a right create code + Online + Human GM gives an invite code and the creator is the GM', async () => {
     await start();
@@ -282,7 +284,8 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
 
     seedCharacter(ton.member.id);
     seedCharacter(pla.member.id);
-    const started = await ready(pla.token);
+    expect(ApiError.parse((await ownerStart(bel.token)).body).code).toBe('not_owner');
+    const started = await ownerStart(created.token);
     expect(started.status).toBe(200);
     expect(GameView.parse(started.body)).toMatchObject({ status: 'started', startBlockers: [] });
   });
@@ -299,6 +302,7 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
 
     for (const p of [bel, ton, pla]) expect((await ready(p.token)).status).toBe(200);
     expect((await getGame(created.token)).startBlockers).toEqual(['ยังไม่ได้เลือกของติดตัว: ต้น, ปลา']);
+    expect(ApiError.parse((await ownerStart(created.token)).body).code).toBe('not_ready');
     expect((await getGame(created.token)).status).toBe('lobby');
 
     // An offer on the table is not a choice yet.
@@ -307,7 +311,7 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
     expect((await getGame(created.token)).startBlockers).toEqual(['ยังไม่ได้เลือกของติดตัว: ปลา']);
 
     seedChosenLoot(server!.db, pla.member.id);
-    const started = await ready(pla.token);
+    const started = await ownerStart(created.token);
     expect(started.status).toBe(200);
     expect(GameView.parse(started.body)).toMatchObject({ status: 'started', startBlockers: [] });
   });
@@ -345,7 +349,8 @@ describe('games: create, members, ready + start (GEN-025, ISK-017)', { timeout: 
     seedCharacter(created.member.id);
     seedCharacter(bel.member.id);
     expect((await ready(created.token)).status).toBe(200);
-    expect(GameView.parse((await ready(bel.token)).body).status).toBe('started');
+    expect((await ready(bel.token)).status).toBe(200);
+    expect(GameView.parse((await ownerStart(created.token)).body).status).toBe('started');
 
     const newcomer = await postJoin(created.game.inviteCode, 'ปลา');
     expect(newcomer.status).toBe(200);

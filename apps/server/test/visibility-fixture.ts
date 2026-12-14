@@ -93,14 +93,19 @@ export async function startedTable(server: RunningServer, humanGm: boolean, extr
   const a = await withCharacter(humanGm ? await join('นก') : owner, LIN);
   const b = await withCharacter(await join('บี'), DARIN);
   const c = await withCharacter(await join('ซี'), MEKHA);
-  await readyAll(call, [a, b, c]);
+  await readyAll(call, [a, b, c], owner);
   return { call, inviteCode: game.game.inviteCode, ...(humanGm ? { gm: owner } : {}), a, b, c };
 }
 
-/** ISK-017: every player presses ready; the last one starts the game (no host). */
-export async function readyAll(call: Call, players: readonly { token: string }[]): Promise<void> {
+/**
+ * ISK-017: every player presses ready. ISK-232: then the room's owner (the creator; default the first player) starts
+ * the game with POST /api/game/start (a Single game has already started on its ready).
+ */
+export async function readyAll(call: Call, players: readonly { token: string }[], owner: { token: string } = players[0]!): Promise<void> {
   let last: { status: number; body: unknown } | undefined;
   for (const p of players) last = await call('POST', '/api/game/ready', { token: p.token, body: { ready: true } });
+  expect(last?.status, JSON.stringify(last?.body)).toBe(200);
+  if ((last?.body as { status?: string }).status !== 'started') last = await call('POST', '/api/game/start', { token: owner.token });
   expect(last?.status, JSON.stringify(last?.body)).toBe(200);
   expect((last?.body as { status?: string }).status, JSON.stringify(last?.body)).toBe('started');
 }

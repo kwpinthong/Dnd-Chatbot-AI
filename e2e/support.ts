@@ -60,6 +60,8 @@ export async function startGame(humanGm: boolean, players: 2 | 3 = 2): Promise<{
     seats.push(c);
   }
   for (const s of seats) await call('POST', '/api/game/ready', s.token, { ready: true });
+  // ISK-232: the room's owner (the creator) starts the game once everyone is ready.
+  await call('POST', '/api/game/start', owner.token);
   return { ...(humanGm ? { gm: owner } : {}), a, b, ...(seats[2] ? { c: seats[2] } : {}) };
 }
 

@@ -107,8 +107,10 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
     seedChosenLoot(server!.db, memberId);
   }
 
-  async function startBy(...players: { token: string }[]) {
+  /** Every player ready, then (ISK-232) the room's owner starts the game. */
+  async function startBy(owner: { token: string }, ...players: { token: string }[]) {
     for (const p of players) expect((await call('POST', '/api/game/ready', { token: p.token, body: { ready: true } })).status).toBe(200);
+    expect((await call('POST', '/api/game/start', { token: owner.token })).status).toBe(200);
   }
 
   const newEvent = (patch: Record<string, unknown> = {}) => ({
@@ -194,7 +196,7 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
     // After the start too.
     seedCharacter(nok.member.id);
     seedCharacter(bel.member.id);
-    await startBy(nok, bel);
+    await startBy(gm, nok, bel);
     responses.push((await call('GET', '/api/game', { token: nok.token })).text);
 
     expectNoScenarioContent(responses, saved);
@@ -295,7 +297,7 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
     const { gm, nok, bel } = await gmGame();
     seedCharacter(nok.member.id);
     seedCharacter(bel.member.id);
-    await startBy(nok, bel);
+    await startBy(gm, nok, bel);
 
     const read = await getScenario(gm.token);
     expect(read.locked).toBe(true);

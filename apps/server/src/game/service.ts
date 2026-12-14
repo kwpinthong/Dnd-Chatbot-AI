@@ -123,6 +123,20 @@ export function memberInRound(db: Db | Tx, me: MemberRow, gameId: string): Membe
   return found?.kickedAt === null ? found : undefined;
 }
 
+/**
+ * ISK-232: the room's owner: the stored owner while they are still in the game, else (no owner stored) the earliest
+ * active player, else the earliest active member. A kick moves the stored owner itself (`blockMember`).
+ */
+export function ownerOf(row: GameRow, members: MemberRow[]): string | null {
+  if (row.ownerMemberId !== null && members.some((m) => m.id === row.ownerMemberId)) return row.ownerMemberId;
+  return (members.find((m) => m.role === 'player') ?? members[0])?.id ?? null;
+}
+
+function ownerFields(row: GameRow, members: MemberRow[], viewer: MemberRow): Pick<GameView, 'ownerMemberId' | 'youAreOwner'> {
+  const owner = ownerOf(row, members) ?? '';
+  return { ownerMemberId: owner, youAreOwner: owner === viewer.id };
+}
+
 export function gameView(db: Db | Tx, gameId: string, viewer: MemberRow): GameView {
   const row = db.select().from(game).where(eq(game.id, gameId)).get();
   if (!row) throw new Error(`game ${gameId} is gone`);
@@ -142,6 +156,7 @@ export function gameView(db: Db | Tx, gameId: string, viewer: MemberRow): GameVi
     status: row.startedAt === null ? 'lobby' : 'started',
     startedAt: row.startedAt === null ? null : new Date(row.startedAt).toISOString(),
     you: { memberId: viewer.id, role: viewer.role },
+    ...ownerFields(row, members, viewer),
     members: members.map((m) => ({
       id: m.id,
       name: m.name,
@@ -246,18 +261,45 @@ export type ReadyOutcome =
   | { kind: 'not_in_lobby' }
   | { kind: 'ai_not_ready'; message: string };
 
+/** ISK-232: only a Single game without a Human GM starts on its ready; every other game waits for the owner's start. */
+const startsOnReady = (row: GameRow) => row.mode === 'single' && !row.humanGm;
+
 /**
- * ISK-017: a player's ready in the lobby, then the start check in the same transaction (so two last readies at
- * once start the game once). An AI GM that is not ready keeps the ready and only refuses the start.
+ * ISK-017: a player's ready in the lobby, then (ISK-232: Single only) the start check in the same transaction (so two
+ * last readies at once start the game once). An AI GM that is not ready keeps the ready and only refuses the start.
  */
 export function setReady(db: Db, me: MemberRow, ready: boolean, now: Clock, assets: GameAssets, rng: Rng | null, aiReady: () => AiReadiness): ReadyOutcome {
   return db.transaction((tx): ReadyOutcome => {
     const row = tx.select().from(game).where(eq(game.id, me.gameId)).get();
     if (!row || row.startedAt !== null || me.role !== 'player') return { kind: 'not_in_lobby' };
     tx.update(member).set({ readyAt: ready ? now() : null }).where(eq(member.id, me.id)).run();
+    if (!startsOnReady(row)) return { kind: 'ok', view: gameView(tx, row.id, me), started: false };
     const start = tryStart(tx, row, now, assets, rng, aiReady);
     if (start.kind === 'ai_not_ready') return start;
     return { kind: 'ok', view: gameView(tx, row.id, me), started: start.kind === 'started' };
+  });
+}
+
+export type OwnerStartOutcome =
+  | { kind: 'ok'; view: GameView }
+  | { kind: 'game_started' }
+  | { kind: 'not_owner' }
+  | { kind: 'not_ready' }
+  | { kind: 'ai_not_ready'; message: string };
+
+/**
+ * ISK-232: the room's owner starts the game, by the same rule as `tryStart` (every player ready, no start blockers,
+ * the AI GM ready), in one transaction so two presses start it once.
+ */
+export function startByOwner(db: Db, me: MemberRow, now: Clock, assets: GameAssets, rng: Rng | null, aiReady: () => AiReadiness): OwnerStartOutcome {
+  return db.transaction((tx): OwnerStartOutcome => {
+    const row = tx.select().from(game).where(eq(game.id, me.gameId)).get();
+    if (!row || row.startedAt !== null) return { kind: 'game_started' };
+    if (ownerOf(row, activeMembers(tx, row.id)) !== me.id) return { kind: 'not_owner' };
+    const start = tryStart(tx, row, now, assets, rng, aiReady);
+    if (start.kind === 'ai_not_ready') return start;
+    if (start.kind === 'waiting') return { kind: 'not_ready' };
+    return { kind: 'ok', view: gameView(tx, row.id, me) };
   });
 }
 
@@ -336,10 +378,17 @@ export function renewGameInviteCode(tx: Db | Tx, gameId: string): string {
   });
 }
 
-/** ISK-018: kicked = blocked: sessions are deleted and the row stays so the name + PIN cannot rejoin. */
+/**
+ * ISK-018: kicked = blocked: sessions are deleted and the row stays so the name + PIN cannot rejoin.
+ * ISK-232: a kicked owner hands the room to the earliest active player (same transaction as the kick).
+ */
 export function blockMember(tx: Db | Tx, memberId: string, at: number): void {
   tx.update(member).set({ kickedAt: at }).where(eq(member.id, memberId)).run();
   tx.delete(session).where(eq(session.memberId, memberId)).run();
+  const row = tx.select().from(game).where(eq(game.ownerMemberId, memberId)).get();
+  if (!row) return;
+  const next = activeMembers(tx, row.id).find((m) => m.role === 'player');
+  if (next) tx.update(game).set({ ownerMemberId: next.id }).where(eq(game.id, row.id)).run();
 }
 
 /**

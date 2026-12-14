@@ -41,7 +41,10 @@ test('ISK_166_C1_close_in_play', async ({ browser, request }) => {
   const { token: tokenB } = (await joined.json()) as { token: string };
 
   await setUp(request, tokenA, 'อรุณ');
-  await setUp(request, tokenB, 'บุษบา'); // the second ready starts the game
+  await setUp(request, tokenB, 'บุษบา');
+  // ISK-232: the owner (อรุณ, the creator) starts the game once both are ready.
+  const started = await request.post('/api/game/start', { headers: { Authorization: `Bearer ${tokenA}` } });
+  expect(started.status(), await started.text()).toBe(200);
 
   const players = [];
   for (const token of [tokenA, tokenB]) {

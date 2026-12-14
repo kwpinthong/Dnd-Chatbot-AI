@@ -87,7 +87,10 @@ export function createGameFieldErrors(input: unknown): Partial<Record<CreateGame
   return errors;
 }
 
-/** ISK-017: body of POST /api/game/ready (players only, in the lobby). The game starts by itself once everyone is ready. */
+/**
+ * ISK-017: body of POST /api/game/ready (players only, in the lobby). ISK-232: a Single game (no Human GM) starts by
+ * itself once its player is ready; any other game waits for the owner's POST /api/game/start.
+ */
 export const GameReadyRequest = z.object({ ready: z.boolean() });
 export type GameReadyRequest = z.infer<typeof GameReadyRequest>;
 
@@ -119,6 +122,13 @@ export const GameView = z.object({
   status: z.enum(['lobby', 'started']),
   startedAt: z.string().nullable(),
   you: z.object({ memberId: z.string(), role: MemberRole }),
+  /**
+   * ISK-232: the room's owner (the creator; a kicked owner hands it to the earliest active player) and whether the
+   * caller is that owner: only they start the game (POST /api/game/start). The server always sends both; optional
+   * for older web fixtures.
+   */
+  ownerMemberId: z.string().optional(),
+  youAreOwner: z.boolean().optional(),
   members: z.array(GameMember),
   players: z.object({ count: z.number().int(), min: z.number().int(), max: z.number().int() }),
   /**
