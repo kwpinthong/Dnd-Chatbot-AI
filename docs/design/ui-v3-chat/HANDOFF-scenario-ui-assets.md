@@ -6,7 +6,7 @@
 ## 1. เป้าหมาย
 
 สร้างชุด UI asset แบบภาพวาดให้หน้าเว็บเกม Isekai Chronicles (AI-GM text RPG) ตามแบบ **B+C แชตซ้าย-ขวา** ที่ Nok เลือก
-แล้วตัด / แปลงไฟล์ใส่ repo `C:\Users\kwpin\Documents\Dnd Project` ตามกฎของ `apps/web/src/assets/README.md`
+แล้วตัด / แปลงไฟล์ใส่ repo `repo นี้` ตามกฎของ `apps/web/src/assets/README.md`
 
 - แบบหน้าจอ (canvas): https://claude.ai/artifact/CDnwSr2hTFpaTKKPfWVE3U (แถวล่างสุด `BC_Play`, `BC_Mobile`)
 - สเปกหน้าจอ: `docs/design/ui-v3-chat/README.md` (ไฟล์อยู่โฟลเดอร์เดียวกับเอกสารนี้)
