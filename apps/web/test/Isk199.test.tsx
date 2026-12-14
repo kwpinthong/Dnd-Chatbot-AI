@@ -22,7 +22,7 @@ function playRoom(scenario: string) {
   return baseUrl;
 }
 const bar = async () => {
-  const f = await screen.findByRole('form', { name: 'ส่ง action' });
+  const f = await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' });
   await screen.findByText('เชื่อมต่อแล้ว');
   return f;
 };
@@ -47,9 +47,9 @@ describe('ISK-199', () => {
     const f = within(form);
     const send = f.getByRole('button', { name: 'ส่ง action' });
     expect(send.textContent).toBe('ส่ง');
-    const tools = ['ใช้สกิล', 'การกระทำลับ', 'ประเภท'].map((name) => f.getByRole('button', { name }));
+    const tools = ['ใช้สกิล', 'การกระทำลับ', 'พูดคุย'].map((name) => f.getByRole('button', { name }));
     for (let i = 0; i < tools.length - 1; i++) expect(tools[i]!.compareDocumentPosition(tools[i + 1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(form.getAttribute('data-design')).toBe('action-bar');
+    expect(form.getAttribute('data-design')).toBe('action-dock');
     expect(f.getByText('ส่งแล้วแก้ได้จนหมดเวลา')).toBeTruthy();
   });
 
@@ -71,7 +71,7 @@ describe('ISK-199', () => {
     expect(form.contains(drowsy)).toBe(true);
     const open = within(form).getByText(/^เปิดเผย/);
     expect(form.contains(open)).toBe(true);
-    expect(form.getAttribute('data-design')).toBe('action-bar');
+    expect(form.getAttribute('data-design')).toBe('action-dock');
     cleanup();
     playRoom('design-play');
     const other = await bar();

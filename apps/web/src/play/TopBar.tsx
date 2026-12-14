@@ -1,5 +1,5 @@
 import { fallbackIcon, weatherText, type CharacterView, type RoomState } from '@isekai/protocol';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { GameIcon, Button, playText } from '../ui/index.ts';
 import { statusArt } from '../ui/gen-art.ts';
 import { feedbackText } from '../ui/strings.ts';
@@ -80,26 +80,43 @@ function StatusButton({ status }: { status: CharacterView['statuses'][number] })
   );
 }
 
-function PartyCard({ name, own, online, character }: { name: string; own: boolean; online: boolean; character: CharacterView | null | undefined }) {
+type Status = CharacterView['statuses'][number];
+
+/** ISK-253: with `onStatus` (the phone) our card is a button with the stamina bar and the first status's icon (UI-M1). */
+function PartyCard({ name, own, online, character, onStatus }: { name: string; own: boolean; online: boolean; character: CharacterView | null | undefined; onStatus?: ((status: Status, from: HTMLElement) => void) | undefined }) {
   const art = own ? avatarArt(character?.avatarId) : null;
   const cls = `pm ${own ? 'me' : 'other'}${online ? '' : ' off'}`;
-  return (
-    <div className={cls} data-design="party-card">
+  const status = own && onStatus ? character?.statuses[0] : undefined; // the phone only (`onStatus`): the desktop has [สถานะ] at the right
+  const statusArtSrc = status ? statusArt(status.label) : null;
+  const body = (
+    <>
       {own && art && <img src={art.src} srcSet={art.srcSet} alt="" />}
       <strong>
         <span className="pm-name">{name}</span>
         {own && <i>{playText.chat.partyOwner}</i>}
+        {status && <span className="pm-st" aria-hidden="true">{statusArtSrc ? <img src={statusArtSrc} alt="" /> : <GameIcon icon={status.icon ?? null} label="" size={18} fallback={fallbackIcon({ status: status.kind })} />}</span>}
       </strong>
       {own && character && <progress className="hp" max={character.hp.max} value={character.hp.current} aria-label={`${m.hp} ${name} ${character.hp.current}/${character.hp.max}`} />}
+      {own && onStatus && character && <progress className="st pm-sta" max={character.stamina.max} value={character.stamina.current} aria-label={`${m.stamina} ${name} ${character.stamina.current}/${character.stamina.max}`} />}
       {!online && <span className="sr-only">{t.offline}</span>}
+    </>
+  );
+  return status && onStatus ? (
+    <button type="button" className={cls} data-design="party-card" aria-label={`${name}: ${m.status(status.label)}`} aria-haspopup="dialog" onClick={(e) => onStatus(status, e.currentTarget)}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls} data-design="party-card">
+      {body}
     </div>
   );
 }
 
 /**
- * ISK-249, mockup UI-P1 header.masthead (desktop; the phone has `CompactHudBar`): the brand and the room, four icon buttons
- * (bag, skills, map, relations: they open what the right panel used to hold), the party cards, then at the right our own HP and
- * Stamina, the first status, the clock and the menu. Only your own card has a face and HP: the server sends nobody else's.
+ * ISK-249, mockup UI-P1 header.masthead: the brand and the room, four icon buttons (bag, skills, map, relations: they open what
+ * the right panel used to hold), the party cards, then at the right our own HP and Stamina, the first status, the clock and the
+ * menu. Only your own card has a face and HP: the server sends nobody else's. ISK-253 (UI-M1, `onStatus` given): the same
+ * element on the phone, two rows: the buttons, the clock and the menu; then the cards (ours with HP, Stamina and the status).
  */
 export function TopBar({
   room,
@@ -107,13 +124,18 @@ export function TopBar({
   gameName,
   menuOpen = false,
   onMenu,
+  menuRef,
   onPick,
+  onStatus,
 }: {
   room: RoomState;
   character?: CharacterView | null | undefined;
   gameName?: string | undefined;
   menuOpen?: boolean;
   onMenu?: () => void;
+  menuRef?: Ref<HTMLButtonElement>;
+  /** Given = the phone's masthead (UI-M1): a press on your own card opens its first status (the sheet of M2). */
+  onStatus?: (status: Status, from: HTMLElement) => void;
   /** The icon buttons; `from` is the button, where the focus returns when the sheet or dialog closes. */
   onPick?: (kind: MastPick, from: HTMLButtonElement) => void;
 }) {
@@ -125,18 +147,21 @@ export function TopBar({
     </button>
   );
   const first = character?.statuses[0];
+  const phone = onStatus !== undefined; // UI-M1: no brand, no meters / status button (they are in our card), no dial, no period line
   return (
     <header className="mast" role="banner" data-design="masthead">
       <div className="mast-in">
-        <div className="brand">
-          <div className="crest" aria-hidden="true">
-            <Icon name="compass" />
+        {!phone && (
+          <div className="brand">
+            <div className="crest" aria-hidden="true">
+              <Icon name="compass" />
+            </div>
+            <div>
+              <h3>{t.brand}</h3>
+              <small>{gameName ? m.room(gameName) : playText.room}</small>
+            </div>
           </div>
-          <div>
-            <h3>{t.brand}</h3>
-            <small>{gameName ? m.room(gameName) : playText.room}</small>
-          </div>
-        </div>
+        )}
         <nav className="toolbar" aria-label={m.nav}>
           {icon('bag', m.bag, 'bag')}
           {icon('skills', m.skill, 'spark')}
@@ -147,27 +172,29 @@ export function TopBar({
           {room.members
             .filter((p) => p.role === 'player')
             .map((p) => (
-              <PartyCard key={p.memberId} name={p.name} own={p.memberId === room.you.memberId} online={p.online} character={character} />
+              <PartyCard key={p.memberId} name={p.name} own={p.memberId === room.you.memberId} online={p.online} character={character} onStatus={onStatus} />
             ))}
         </div>
         <div className="player-strip">
-          {character && (
+          {!phone && character && (
             <div className="mast-meters">
               <Meter label={m.hp} now={character.hp.current} max={character.hp.max} kind="hp" />
               <Meter label={m.stamina} now={character.stamina.current} max={character.stamina.max} kind="st" />
             </div>
           )}
-          {first && <StatusButton status={first} />}
+          {!phone && first && <StatusButton status={first} />}
           <div className="mast-clock" role="group" aria-label={m.clock}>
-            <span className="mast-dial">
-              <Icon name={night ? 'moon' : 'sun'} />
-            </span>
+            {!phone && (
+              <span className="mast-dial">
+                <Icon name={night ? 'moon' : 'sun'} />
+              </span>
+            )}
             <span>
               <strong data-design="clock-line1">{m.line1(room.day, room.turn)}</strong>
-              <small data-design="clock-line2">{m.line2(PERIOD_WORD[room.phase], weather)}</small>
+              {!phone && <small data-design="clock-line2">{m.line2(PERIOD_WORD[room.phase], weather)}</small>}
             </span>
           </div>
-          <button type="button" className="icon-button" title={t.menu} aria-label={t.menu} aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
+          <button ref={menuRef} type="button" className="icon-button" title={t.menu} aria-label={t.menu} aria-haspopup="dialog" aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
             <Icon name="settings" />
           </button>
         </div>

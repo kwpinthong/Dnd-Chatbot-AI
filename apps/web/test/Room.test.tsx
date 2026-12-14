@@ -467,7 +467,7 @@ describe('GEN-055 skills and items (web)', () => {
     const skills = await screen.findByRole('dialog', { name: /สกิล/ });
     const row = await within(skills).findByRole('button', { name: 'Ward of Light' });
     expect(row.textContent).toContain('Ward of Light');
-    expect(row.querySelector('.skill-dlg__rank')?.textContent).toBe('B');
+    expect(row.querySelector('.skill-dlg__cat')?.textContent?.endsWith(' · B')).toBe(true); // ISK-252: "<kind> · <rank>" in one chip
     fireEvent.click(within(skills).getByRole('button', { name: 'ปิด' }));
     tab('กระเป๋า');
     const panel = await screen.findByRole('region', { name: 'ความสามารถและของ' });
@@ -511,7 +511,8 @@ describe('GEN-155 the bag reloads when your own turn log says an item moved', ()
     const held = { items: [] as (typeof prism)[] };
     const socket = await open(held);
     fireEvent.click(await screen.findByRole('button', { name: 'เมนู' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'กระเป๋า' }));
+    // ISK-253: the masthead has a [กระเป๋า] too: this one is the menu's
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'เมนู' })).getByRole('button', { name: 'กระเป๋า' }));
     const sheet = await screen.findByRole('dialog', { name: 'แผงข้อมูล' });
     await within(sheet).findByText('ยังไม่มีของติดตัว');
     held.items = [prism];
@@ -594,8 +595,7 @@ describe('GEN-063 time system (web)', () => {
     // the penalty in words: players never get the d20 change as a number (GEN-088 C3)
     expect(screen.getByRole('note').textContent).toBe('ง่วงซึมทั้งวัน: ทอยยากขึ้น เหนื่อยขึ้นทุก action');
     fireEvent.change(actionText(), { target: { value: 'นอนที่โรงเตี๊ยม' } });
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'พัก' }));
+    fireEvent.click(screen.getByRole('button', { name: 'พักผ่อน' }));
     expect(actionText().value).toBe('พัก นอนที่โรงเตี๊ยม');
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     // GEN-137 (Q-301 B): the button only fills the word; the server reads REST from the text (GEN-113).
@@ -609,18 +609,13 @@ describe('GEN-063 time system (web)', () => {
     const socket = await enterRoom();
     socket.receive(roomState());
     const before = socket.sent.length;
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'สังเกต' }));
-    expect(actionText().value).toBe('สังเกต');
+    fireEvent.click(screen.getByRole('button', { name: 'ค้นหาเบาะแส' }));
+    expect(actionText().value).toBe('สืบค้น');
     expect(socket.sent.length).toBe(before);
     fireEvent.change(actionText(), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'พัก' }));
+    fireEvent.click(screen.getByRole('button', { name: 'พักผ่อน' }));
     expect(actionText().value).toBe('พัก');
     expect(socket.sent.length).toBe(before);
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    expect(screen.getByRole('menuitem', { name: 'พัก' }).getAttribute('aria-pressed')).toBeNull();
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     expect(socket.sent.at(-1)).toEqual({ type: 'action', text: 'พัก', visibility: 'public', rest: false });
   });
@@ -630,21 +625,61 @@ describe('GEN-069 TRAIN at the guild (web)', () => {
   it('TRAIN is sent with the action (not with REST), the refusal is shown, and the sent action says TRAIN', async () => {
     const socket = await enterRoom();
     socket.receive(roomState({}));
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'พัก' }));
     fireEvent.change(actionText(), { target: { value: 'ฝึกซ้อมที่ลานกิลด์' } });
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'ฝึก TRAIN' }));
-    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
-    expect(screen.getByRole('menuitem', { name: 'พัก' }).getAttribute('aria-pressed')).toBeNull();
-    expect(screen.getByRole('menuitemcheckbox', { name: 'ฝึก TRAIN' }).getAttribute('aria-checked')).toBe('true');
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'ฝึก TRAIN' }));
+    expect(screen.getByRole('button', { name: 'ฝึก TRAIN' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     expect(socket.sent.at(-1)).toEqual({ type: 'action', text: 'ฝึกซ้อมที่ลานกิลด์', visibility: 'public', rest: false, train: true });
     socket.receive({ type: 'action_rejected', code: 'train_used', message: 'วันนี้ฝึกที่กิลด์ไปแล้ว ฝึกได้วันละ 1 ครั้ง' });
     expect(await screen.findByText('วันนี้ฝึกที่กิลด์ไปแล้ว ฝึกได้วันละ 1 ครั้ง')).toBeTruthy();
     socket.receive(roomState({}, { action: { text: 'ฝึกซ้อมที่ลานกิลด์', visibility: 'public', rest: false, train: true } }));
     expect(screen.getByText('ส่งแล้ว (เปิดเผย · TRAIN): ฝึกซ้อมที่ลานกิลด์')).toBeTruthy();
+  });
+});
+
+describe('ISK-251 the action dock (web)', () => {
+  const phone = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === COMPACT_QUERY, addEventListener() {}, removeEventListener() {} }));
+
+  it('ISK-251_C3_phone_kind_menu', async () => {
+    phone();
+    const socket = await enterRoom();
+    socket.receive(roomState());
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท: พูดคุย' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ต่อสู้' }));
+    expect(screen.getByRole('button', { name: 'ประเภท: ต่อสู้' })).toBeTruthy();
+    expect(actionText().value.startsWith('โจมตี')).toBe(true);
+  });
+
+  it('ISK-251_C4_chip_pressed', async () => {
+    const socket = await enterRoom();
+    socket.receive(roomState());
+    const chip = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
+    expect(chip('พูดคุย')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'ค้นหาเบาะแส' }));
+    expect(chip('ค้นหาเบาะแส')).toBe('true');
+    expect(['พูดคุย', 'ต่อสู้', 'พักผ่อน'].map(chip)).toEqual(['false', 'false', 'false']);
+    expect(actionText().value.startsWith('สืบค้น')).toBe(true);
+    fireEvent.change(actionText(), { target: { value: '' } });
+    expect(chip('พูดคุย')).toBe('true');
+    expect(chip('ค้นหาเบาะแส')).toBe('false');
+  });
+
+  it('ISK-251_C5_send_text', async () => {
+    const socket = await enterRoom();
+    socket.receive(roomState());
+    fireEvent.change(actionText(), { target: { value: 'โจมตีงู' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
+    expect(socket.sent.at(-1)).toEqual({ type: 'action', text: 'โจมตีงู', visibility: 'public', rest: false });
+  });
+
+  it('ISK-251_C6_send_disabled_and_limit', async () => {
+    const socket = await enterRoom();
+    socket.receive(roomState());
+    expect((screen.getByRole('button', { name: 'ส่ง action' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(actionText(), { target: { value: 'a'.repeat(200) } });
+    fireEvent.change(actionText(), { target: { value: 'a'.repeat(201) } });
+    expect(screen.getByText('200/200')).toBeTruthy();
+    expect(actionText().value).toHaveLength(200);
   });
 });
 

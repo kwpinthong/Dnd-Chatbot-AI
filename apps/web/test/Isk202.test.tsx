@@ -30,36 +30,33 @@ const banner = async () => {
   await waitFor(() => expect(within(head).getByText('ไค')).toBeTruthy());
   return within(head);
 };
-const chipRow = async () => within(await screen.findByRole('group', { name: 'สถานะและคำเตือน' }));
 
 describe('ISK-202', () => {
   it('ISK-202_C1_header_and_chip_row', async () => {
     playRoom();
+    // ISK-253 (UI-M1): HP / Stamina are the bars of our card, the clock is the day and the turn, the status is on our card
     const head = await banner();
-    expect(head.getByText('HP 28/40')).toBeTruthy();
-    expect(head.getByText('ST 14/30')).toBeTruthy();
-    expect(head.getByText('วัน 3 · ดึก')).toBeTruthy();
+    expect(await head.findByRole('progressbar', { name: 'HP ไค 28/40' })).toBeTruthy();
+    expect(head.getByRole('progressbar', { name: 'Stamina ไค 14/30' })).toBeTruthy();
+    expect(head.getByText('วันที่ 3 · ตา 2/2')).toBeTruthy();
     // the phone frame is what rendered (☰ in the header), so "no meter" means something
     expect(head.getByRole('button', { name: 'เมนู' })).toBeTruthy();
-    expect(head.getByRole('button', { name: 'รายละเอียดตัวละคร' })).toBeTruthy();
     expect(head.queryByRole('meter')).toBeNull();
-    const row = await chipRow();
-    expect(row.getByRole('button', { name: 'หวาดกลัว' })).toBeTruthy();
-    expect(row.queryByRole('button', { name: 'อวยพร' })).toBeNull();
-    expect(row.getByText('ตา 2/2 · ส่งแล้ว 3/4')).toBeTruthy();
-    // the chips are under the header, not in it
-    expect(head.queryByRole('button', { name: 'หวาดกลัว' })).toBeNull();
-    expect(row.getByText(/^เปิดเผย/)).toBeTruthy();
+    expect(head.getByRole('button', { name: 'ไค: สถานะ: หวาดกลัว' })).toBeTruthy();
+    expect(head.queryByRole('button', { name: /อวยพร/ })).toBeNull();
+    // the turn and who sent are the head of the story (the board's chat-head)
+    expect(screen.getByText('ตา 2/2')).toBeTruthy();
+    expect(screen.getByText('ส่งแล้ว 3/4')).toBeTruthy();
   });
 
   it('ISK-202_C2_box_row_and_secret_send', async () => {
     const baseUrl = playRoom();
     const receive = vi.spyOn(mockRoom(baseUrl), 'receive');
-    const form = within(await screen.findByRole('form', { name: 'ส่ง action' }));
+    const form = within(await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' }));
     await screen.findByText('เชื่อมต่อแล้ว');
     const box = form.getByRole('textbox', { name: 'พิมพ์สิ่งที่จะทำ' });
     expect(box.getAttribute('placeholder')).toBe('เจ้าจะทำอะไรต่อ…');
-    for (const name of ['ประเภท', 'การกระทำลับ', 'ส่ง action']) expect(form.getByRole('button', { name })).toBeTruthy();
+    for (const name of ['ประเภท: พูดคุย', 'การกระทำลับ', 'ส่ง action']) expect(form.getByRole('button', { name })).toBeTruthy();
     expect(form.queryByText('ส่งแล้วแก้ได้จนหมดเวลา')).toBeNull();
     fireEvent.change(box, { target: { value: 'แอบดูกล่อง' } });
     fireEvent.click(form.getByRole('button', { name: 'การกระทำลับ' }));
@@ -72,28 +69,28 @@ describe('ISK-202', () => {
     playRoom();
     const row = within(await screen.findByRole('group', { name: 'สกิล' }));
     const icon = await row.findByRole('button', { name: 'Luminous Strike' });
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของไค' })).toBeNull();
     fireEvent.click(icon);
-    const sheet = await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
-    expect(sheet.getAttribute('data-design')).toBe('skill-sheet');
+    const sheet = await screen.findByRole('dialog', { name: 'สกิลของไค' });
+    expect(sheet.getAttribute('data-design')).toBe('skill-dialog');
     const rows = within(sheet).getAllByRole('listitem');
     expect(rows).toHaveLength(6);
     expect(within(rows[0]!).getByText('Blessing of Hearth')).toBeTruthy();
-    expect(within(rows[0]!).getByText('บัฟ')).toBeTruthy();
+    expect(within(rows[0]!).getByText('บัฟ · B')).toBeTruthy();
     const mine = within(sheet).getByRole('button', { name: 'Luminous Strike' });
-    expect(document.activeElement).toBe(mine);
+    // ISK-252: the one skill window: it takes the focus itself (no row is picked yet)
+    expect(document.activeElement).toBe(sheet);
     expect(within(sheet).queryByRole('button', { name: 'ใช้ Luminous Strike' })).toBeNull();
     fireEvent.click(mine);
     expect(within(sheet).getByRole('button', { name: 'ใช้ Luminous Strike' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'สกิลของไค' })).toBeNull());
     expect(document.activeElement).toBe(icon);
   });
 
   it('ISK-202_C4_status_sheet_close_focus', async () => {
     playRoom();
-    const row = await chipRow();
-    const chip = await row.findByRole('button', { name: 'หวาดกลัว' });
+    const chip = await (await banner()).findByRole('button', { name: 'ไค: สถานะ: หวาดกลัว' });
     chip.focus();
     fireEvent.click(chip);
     const sheet = await screen.findByRole('dialog', { name: 'หวาดกลัว' });

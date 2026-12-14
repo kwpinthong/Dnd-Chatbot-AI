@@ -12,22 +12,10 @@
   flex-direction: column;
 }
 
-/* the dock under the stage is the height of the board's (125px): the box is one line + the row of tools */
+/* the dock under the stage is its own height (UI-P1 section.action-dock, dock.css) */
 .v3--core > .v3-bar {
   flex: none;
   padding-bottom: 12px;
-}
-
-.play .v3--core .v3-bar form.chat-bar {
-  height: 113.2px;
-}
-
-.play .v3--core .v3-bar form.chat-bar .chat-input {
-  height: 42px;
-}
-
-.v3--core .v3-bar .chat-compose {
-  min-height: 49px;
 }
 
 main.stage {
@@ -52,7 +40,7 @@ main.stage .stage-backdrop {
   height: 100%;
   object-fit: cover;
   object-position: center 52%;
-  animation: place-art-in 0.45s ease both;
+  animation: place-art-in 0.45s ease backwards; /* not `both`: a held end state keeps the picture on its own layer and the text above loses its sub-pixel edges */
 }
 
 @media (prefers-reduced-motion: reduce) {

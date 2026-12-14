@@ -55,14 +55,14 @@ describe('ISK-143', () => {
     }
     expect(screen.queryByRole('button', { name: /^ใช้ / })).toBeNull();
     fireEvent.click(within(row).getByRole('button', { name: 'The First Light' }));
-    // ISK-202 (M2): the icon opens the list of skills; a tap on a row shows its words (the row has them too) and [ใช้ …]
-    const sheet = await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
+    // ISK-252 / Q-802: the icon opens the skill window; a tap on a row picks it (its words are in the row only, no detail) and the main button says [ใช้ …]
+    const sheet = await screen.findByRole('dialog', { name: 'สกิลของลิน' });
     expect(sheet.getAttribute('aria-modal')).toBe('true');
     fireEvent.click(within(sheet).getByRole('button', { name: 'The First Light' }));
-    expect(within(sheet).getAllByText('The First Light ช่วยให้ผ่านด่านได้')).toHaveLength(2);
+    expect(within(sheet).getAllByText('The First Light ช่วยให้ผ่านด่านได้')).toHaveLength(1);
     fireEvent.click(within(sheet).getByRole('button', { name: 'ใช้ The First Light' }));
     expect((screen.getByLabelText('พิมพ์สิ่งที่จะทำ') as HTMLInputElement).value).toContain('The First Light');
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของลิน' })).toBeNull();
   });
 
   it('ISK-143_C2_sheet_esc_backdrop_focus', async () => {
@@ -71,14 +71,14 @@ describe('ISK-143', () => {
     const opener = await within(await screen.findByRole('group', { name: 'สกิล' })).findByRole('button', { name: 'The First Light' });
     opener.focus();
     fireEvent.click(opener);
-    await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
+    await screen.findByRole('dialog', { name: 'สกิลของลิน' });
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของลิน' })).toBeNull();
     expect(document.activeElement).toBe(opener);
     fireEvent.click(opener);
-    await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
-    fireEvent.click(document.querySelector('.phone-sheet__backdrop')!);
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    await screen.findByRole('dialog', { name: 'สกิลของลิน' });
+    fireEvent.click(document.querySelector('.skill-dlg__backdrop')!);
+    expect(screen.queryByRole('dialog', { name: 'สกิลของลิน' })).toBeNull();
 
     // the component alone: the close button, Esc and the backdrop each call onClose once
     const onClose = vi.fn();
@@ -100,8 +100,8 @@ describe('ISK-143', () => {
 
   it('ISK-143_C3_status_detail_sheet', async () => {
     playRoom('statuses');
-    // ISK-178: the status chips sit in the header
-    const chip = await within(await screen.findByRole('list', { name: 'สถานะ' })).findByRole('button', { name: 'หวาดกลัว' });
+    // ISK-253 (UI-M1): the status is the icon of our card in the masthead
+    const chip = await within(await screen.findByRole('banner')).findByRole('button', { name: /สถานะ: หวาดกลัว$/ });
     fireEvent.click(chip);
     const sheet = await screen.findByRole('dialog', { name: 'หวาดกลัว' });
     expect(within(sheet).getByRole('heading', { name: 'หวาดกลัว' })).toBeTruthy();

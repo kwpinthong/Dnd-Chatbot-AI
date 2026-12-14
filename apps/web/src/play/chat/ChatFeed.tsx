@@ -187,6 +187,8 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
       <div
         className="chat-scroll"
         ref={scroller}
+        role="log"
+        aria-label={t.chat.feedMain}
         tabIndex={0}
         onScroll={(e) => {
           const el = e.currentTarget;

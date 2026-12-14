@@ -29,7 +29,7 @@ function slowScripts() {
   uninstall = installMock({ timeScale: 0.5, latencyMs: 0 });
 }
 const form = async () => {
-  const f = await screen.findByRole('form', { name: 'ส่ง action' });
+  const f = await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' });
   await screen.findByText('เชื่อมต่อแล้ว');
   return within(f);
 };
@@ -41,34 +41,32 @@ describe('ISK-177', () => {
     const f = await form();
     expect(f.getByRole('textbox', { name: 'พิมพ์สิ่งที่จะทำ' })).toBeTruthy();
     expect(f.getByRole('status').textContent).toContain(`0/${PLAYER_TEXT_MAX}`);
-    for (const name of ['ส่ง action', 'ใช้สกิล', 'การกระทำลับ', 'ประเภท']) expect(f.getByRole('button', { name })).toBeTruthy();
+    // ISK-251: the four type chips are buttons of the dock; the other four words have no button
+    for (const name of ['ส่ง action', 'ใช้สกิล', 'การกระทำลับ', 'พูดคุย', 'ค้นหาเบาะแส', 'ต่อสู้', 'พักผ่อน']) expect(f.getByRole('button', { name })).toBeTruthy();
+    expect(f.queryByRole('button', { name: 'ประเภท' })).toBeNull();
     expect(f.queryByRole('button', { name: 'โจมตี' })).toBeNull();
     expect(f.queryByRole('checkbox', { name: 'ลับ' })).toBeNull();
   });
 
   it('ISK-177_C2_role_menu', async () => {
+    // ISK-251: the [ประเภท] menu is four chips on the desktop; a press only fills the box, no menu opens
     playRoom('normal');
     const f = await form();
-    const opener = f.getByRole('button', { name: 'ประเภท' });
-    fireEvent.click(opener);
-    const menu = screen.getByRole('menu');
-    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['พูดคุย', 'สังเกต', 'สืบค้น', 'โจมตี', 'ป้องกัน', 'สวด', 'ลอบเร้น', 'พัก']);
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'สังเกต' }));
-    expect((await box()).value).toBe(prefillAction('', 'สังเกต'));
-    expect(screen.queryByRole('menu')).toBeNull();
-    fireEvent.click(f.getByRole('button', { name: 'ประเภท' }));
-    expect(screen.getByRole('menu')).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-    expect(screen.queryByRole('menu')).toBeNull();
-    expect(document.activeElement).toBe(f.getByRole('button', { name: 'ประเภท' }));
+    expect(f.queryByRole('menu')).toBeNull();
+    fireEvent.click(f.getByRole('button', { name: 'ต่อสู้' }));
+    expect((await box()).value).toBe(prefillAction('', 'โจมตี'));
+    expect(f.getByRole('button', { name: 'ต่อสู้' }).getAttribute('aria-pressed')).toBe('true');
+    expect(f.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(await box());
   });
 
   it('ISK-177_C3_secret_used_and_place_chip', async () => {
     playRoom('secret-used');
     const f = await form();
-    fireEvent.click(f.getByRole('button', { name: 'ประเภท' }));
-    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'พัก (5 เหรียญ)' }));
+    const chip = f.getByRole('button', { name: 'พัก (5 เหรียญ)' });
+    fireEvent.click(chip);
     expect((await box()).value).toBe('พัก (5 เหรียญ)');
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
     expect((f.getByRole('button', { name: 'การกระทำลับ' }) as HTMLButtonElement).disabled).toBe(true);
     expect(f.getByText('ใช้ลับวันนี้แล้ว รีเซ็ตเช้าวันที่ 4')).toBeTruthy();
   });
@@ -78,19 +76,20 @@ describe('ISK-177', () => {
     const f = await form();
     const opener = f.getByRole('button', { name: 'ใช้สกิล' });
     fireEvent.click(opener);
-    const dialog = within(screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' }));
-    // ISK-201 (P2): the row already shows the words; the press adds the detail (a second copy) and [ใช้ ...]
+    const dialog = within(screen.getByRole('dialog', { name: 'สกิลของลิน' }));
+    // ISK-252: the row shows the words; a press only picks it (no detail under the list) and turns the main button into [ใช้ ...]
     expect(dialog.getAllByText('มองทะลุคำโกหกของคนตรงหน้า').length).toBe(1);
     expect(dialog.queryByRole('button', { name: 'ใช้ Glare of Truth' })).toBeNull();
     fireEvent.click(await dialog.findByRole('button', { name: 'Glare of Truth' }));
-    expect(dialog.getAllByText('มองทะลุคำโกหกของคนตรงหน้า').length).toBe(2);
+    expect(dialog.getAllByText('มองทะลุคำโกหกของคนตรงหน้า').length).toBe(1);
+    expect(dialog.getByRole('button', { name: 'Glare of Truth' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(dialog.getByRole('button', { name: 'ใช้ Glare of Truth' }));
-    expect(screen.queryByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของลิน' })).toBeNull();
     expect((await box()).value.startsWith('ใช้ Glare of Truth: ')).toBe(true);
     fireEvent.click(f.getByRole('button', { name: 'ใช้สกิล' }));
-    expect(screen.getByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'สกิลของลิน' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'เลือกสกิลที่จะใช้' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของลิน' })).toBeNull();
     expect(document.activeElement).toBe(f.getByRole('button', { name: 'ใช้สกิล' }));
   });
 

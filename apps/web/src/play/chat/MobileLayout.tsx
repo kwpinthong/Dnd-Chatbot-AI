@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { fallbackIcon, type InventoryView } from '@isekai/protocol';
+import { fallbackIcon, type CharacterView, type InventoryView, type StatusView } from '@isekai/protocol';
 import { BottomSheet, GameIcon, playText } from '../../ui/index.ts';
 import { skillArt } from '../../ui/gen-art.ts';
 import { feedbackText } from '../../ui/strings.ts';
 import { InfoTabs, PHONE_TAB_DEFS, type InfoTab } from './InfoPanel.tsx';
-import { SkillSheet } from './PhoneSheets.tsx';
+import { PhoneStatusSheet } from './PhoneSheets.tsx';
+import { SkillDialog } from './SkillDialog.tsx';
 import { useInfoSheet } from './useInfoSheet.ts';
+import '../phone-core.css';
 
 const t = playText.chat.panel;
 
@@ -47,7 +49,7 @@ export interface MobileMenuActions {
  * The row of skill icons above the box (mockup M1): a tap opens that skill's sheet (M2) with its words and [ใช้ <สกิล>].
  * Nothing to show while the inventory loads or failed; a loaded empty one says so in one line.
  */
-function SkillRow({ inventory, onUse }: { inventory: InventoryView | null | undefined; onUse: ((name: string) => void) | null }) {
+function SkillRow({ inventory, character, onUse }: { inventory: InventoryView | null | undefined; character: CharacterView | null | undefined; onUse: ((name: string) => void) | null }) {
   const [open, setOpen] = useState<string | null>(null);
   const btns = useRef(new Map<string, HTMLButtonElement>());
   if (!inventory) return null;
@@ -74,9 +76,15 @@ function SkillRow({ inventory, onUse }: { inventory: InventoryView | null | unde
           </button>
         ))}
       </div>
-      {chosen && <SkillSheet skills={inventory.skills} focusId={chosen.id} onUse={onUse} onClose={() => setOpen(null)} returnTo={back} />}
+      <SkillDialog open={chosen !== undefined} onClose={() => setOpen(null)} returnTo={back} skills={inventory.skills} character={character} onUse={onUse} />
     </>
   );
+}
+
+/** ISK-253: what the masthead's buttons open inside the frame. */
+export interface MobileHudOpen {
+  tab: (tab: InfoTab, from?: HTMLElement) => void;
+  status: (status: StatusView, from: HTMLElement) => void;
 }
 
 /**
@@ -87,26 +95,27 @@ function SkillRow({ inventory, onUse }: { inventory: InventoryView | null | unde
  */
 export function MobileLayout({
   hud,
-  status,
   notices,
   feed,
   actions,
   panel,
   inventory,
+  character,
   onUseSkill = null,
   onMap,
   menu,
 }: {
   /** ISK-157: the 'แผนที่' item; null / left out = none (an Astral Spirit) */
   onMap?: (() => void) | null;
-  hud: ReactNode;
-  /** ISK-202: the row of status chips and warnings under the header */
-  status?: ReactNode;
+  /** The masthead; a function gets what opens the frame's own sheets (the info sheet at a tab, the sheet of a status). */
+  hud: ReactNode | ((open: MobileHudOpen) => ReactNode);
   notices?: ReactNode;
-  feed: ReactNode;
+  /** The middle: the stage. A function gets what opens the sheets, like `hud`. */
+  feed: ReactNode | ((open: MobileHudOpen) => ReactNode);
   actions: ReactNode;
   panel: (tab: InfoTab, close: () => void) => ReactNode;
   inventory?: InventoryView | null | undefined;
+  character?: CharacterView | null | undefined;
   onUseSkill?: ((name: string) => void) | null;
   menu: { open: boolean; onClose: () => void; trigger: RefObject<HTMLElement | null>; actions: MobileMenuActions };
 }) {
@@ -120,30 +129,42 @@ export function MobileLayout({
     go();
   };
 
-  // The info sheet is not a BottomSheet: Escape closes it here and the focus goes back to [☰].
+  // The info sheet is not a BottomSheet: Escape closes it here and the focus goes back to what opened it (the masthead's button, else [☰]).
+  const sheetFrom = useRef<HTMLElement | null>(null);
   const { tab: sheetTab, close: closeSheet } = sheet;
   useEffect(() => {
     if (!sheetTab) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       closeSheet();
-      menu.trigger.current?.focus();
+      (sheetFrom.current ?? menu.trigger.current)?.focus();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [sheetTab, closeSheet, menu.trigger]);
 
+  const [statusSheet, setStatusSheet] = useState<StatusView | null>(null);
+  const statusFrom = useRef<HTMLElement | null>(null);
+
+  const open: MobileHudOpen = {
+    tab: (tab, from) => {
+      sheetFrom.current = from ?? null;
+      sheet.show(tab);
+    },
+    status: (s, from) => {
+      statusFrom.current = from;
+      setStatusSheet(s);
+    },
+  };
   return (
     <div className="v3m" ref={frame} data-design="mobile-play">
-      <header className="v3m-hud">{hud}</header>
-      {status}
+      <div className="v3m-hud">{typeof hud === 'function' ? hud(open) : hud}</div>
       <div className="v3-notices">{notices}</div>
-      {/* v3-story: the feed's words, bubbles and cards are styled by it (mockup P1 and M1 are one design); v3m-feed undoes its frame */}
-      <main className="v3-story v3-feed v3m-feed" aria-label={playText.chat.feedMain}>
-        {feed}
-      </main>
+      {/* the stage (ISK-253: the desktop's `Stage`, shaped by CSS under `.v3m`) is the whole middle */}
+      <div className="v3m-main">{typeof feed === 'function' ? feed(open) : feed}</div>
+      {statusSheet && <PhoneStatusSheet status={statusSheet} onClose={() => setStatusSheet(null)} returnTo={statusFrom} />}
       <footer className="v3m-bar">
-        <SkillRow inventory={inventory} onUse={onUseSkill} />
+        <SkillRow inventory={inventory} character={character} onUse={onUseSkill} />
         {actions}
       </footer>
       {sheet.tab && (
@@ -154,7 +175,7 @@ export function MobileLayout({
               className="v3m-sheet__close"
               onClick={() => {
                 sheet.close();
-                menu.trigger.current?.focus();
+                (sheetFrom.current ?? menu.trigger.current)?.focus();
               }}
             >
               {playText.chat.bar.close}
@@ -170,7 +191,7 @@ export function MobileLayout({
           <ul>
             {(['place', 'bag', 'people'] as const).map((id) => (
               <li key={id}>
-                <button type="button" className="v3m-menu__item" aria-haspopup="dialog" onClick={pick(() => sheet.show(id))}>
+                <button type="button" className="v3m-menu__item" aria-haspopup="dialog" onClick={pick(() => open.tab(id))}>
                   {t[id]}
                 </button>
               </li>

@@ -30,12 +30,12 @@ describe('ISK-178', () => {
   it('ISK-178_C1_header_character_meters_time_no_dial_no_tabbar', async () => {
     playRoom('normal');
     const head = await header();
-    await waitFor(() => expect(head.getByText('ลิน')).toBeTruthy());
-    // ISK-202 (M1): the numbers are words (no bars), the date is a short chip
-    expect(head.getByText(/^HP 22\//)).toBeTruthy();
-    expect(head.getByText(/^ST 18\//)).toBeTruthy();
+    // ISK-253 (UI-M1): HP and Stamina are the bars of our card (named with the numbers); the clock is the day and the turn
+    await waitFor(() => expect(head.getByRole('progressbar', { name: /^HP / })).toBeTruthy());
+    expect(head.getByRole('progressbar', { name: /^HP .+ 22\// })).toBeTruthy();
+    expect(head.getByRole('progressbar', { name: /^Stamina .+ 18\// })).toBeTruthy();
     expect(head.queryByRole('meter')).toBeNull();
-    expect(head.getByText('วัน 3 · บ่าย')).toBeTruthy();
+    expect(head.getByText(/^วันที่ 3 · ตา \d\/2$/)).toBeTruthy();
     // the phone frame is really what rendered (a header with the ☰ button), so the zeros below mean something
     expect(head.getByRole('button', { name: 'เมนู' })).toBeTruthy();
     expect(document.querySelector('.v3m')).not.toBeNull();
@@ -52,23 +52,21 @@ describe('ISK-178', () => {
     expect(row.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const skill = await within(row).findByRole('button', { name: 'Glare of Truth' });
     expect(screen.queryByRole('dialog', { name: 'Glare of Truth' })).toBeNull();
-    // ISK-202 (M2): a tap on the icon opens the list "สกิลของเจ้า"; a tap on its row shows the words and [ใช้ …]
+    // ISK-252 (M2): a tap on the icon opens the skill window; a tap on its row picks it and the main button says [ใช้ …]
     fireEvent.click(skill);
-    const sheet = await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
+    const sheet = await screen.findByRole('dialog', { name: 'สกิลของลิน' });
     expect(within(sheet).queryByRole('button', { name: 'ใช้ Glare of Truth' })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Glare of Truth' }));
-    expect(within(sheet).getAllByText('มองทะลุคำโกหกของคนตรงหน้า')).toHaveLength(2); // its row and the detail
+    expect(within(sheet).getAllByText('มองทะลุคำโกหกของคนตรงหน้า')).toHaveLength(1); // its row (no detail under the list)
     fireEvent.click(within(sheet).getByRole('button', { name: 'ใช้ Glare of Truth' }));
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของลิน' })).toBeNull();
     expect((screen.getByRole('textbox', { name: 'พิมพ์สิ่งที่จะทำ' }) as HTMLInputElement).value.startsWith('ใช้ Glare of Truth: ')).toBe(true);
   });
 
   it('ISK-178_C3_status_chip_sheet_esc_focus', async () => {
     playRoom('statuses');
-    // ISK-202: the chips are the row under the header, not in it
-    const row = within(await screen.findByRole('group', { name: 'สถานะและคำเตือน' }));
-    const chip = await row.findByRole('button', { name: 'หวาดกลัว' });
-    expect((await header()).queryByRole('button', { name: 'หวาดกลัว' })).toBeNull();
+    // ISK-253 (UI-M1): the status is the icon of our card in the masthead; a tap on the card opens its sheet
+    const chip = await (await header()).findByRole('button', { name: /สถานะ: หวาดกลัว$/ });
     chip.focus();
     fireEvent.click(chip);
     const sheet = await screen.findByRole('dialog', { name: 'หวาดกลัว' });
@@ -81,7 +79,7 @@ describe('ISK-178', () => {
   it('ISK-178_C4_menu_items_people_escape', async () => {
     playRoom('normal');
     const head = await header();
-    await waitFor(() => expect(head.getByText('ลิน')).toBeTruthy());
+    await waitFor(() => expect(head.getByRole('progressbar', { name: /^HP / })).toBeTruthy());
     const opener = head.getByRole('button', { name: 'เมนู' });
     opener.focus();
     fireEvent.click(opener);

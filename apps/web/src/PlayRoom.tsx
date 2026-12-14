@@ -4,19 +4,18 @@ import type { GameClosure } from './GameClosed.tsx';
 import { GameSummaryPage } from './GameHistory.tsx';
 import { GmConsole } from './GmConsole.tsx';
 import { GmNarrating } from './play/GmNarrating.tsx';
-import { ActionBar, ActionChips, EMPTY_DRAFT, type ActionDraft } from './play/chat/ActionBar.tsx';
+import { ActionBar, EMPTY_DRAFT, type ActionDraft } from './play/chat/ActionBar.tsx';
 import { ChatFeed } from './play/chat/ChatFeed.tsx';
 import { DesktopLayout } from './play/chat/DesktopLayout.tsx';
 import { HitPin } from './play/chat/HitPin.tsx';
 import { placeNotes } from './play/chat/chat-model.ts';
-import { CompactHudBar, CompactStatusRow, HudBar } from './play/chat/Hud.tsx';
+import { HudBar } from './play/chat/Hud.tsx';
 import { PartyColumn } from './play/chat/PartyColumn.tsx';
-import { InfoTabBody, InfoTabs, type InfoData } from './play/chat/InfoPanel.tsx';
+import { InfoTabBody, InfoTabs, type InfoData, type InfoTab } from './play/chat/InfoPanel.tsx';
 import { Stage, type StageNotes } from './play/chat/Stage.tsx';
 import { MobileLayout } from './play/chat/MobileLayout.tsx';
 import { SkillDialog } from './play/chat/SkillDialog.tsx';
 import { useInfoSheet } from './play/chat/useInfoSheet.ts';
-import { SceneStage } from './play/chat/SceneStage.tsx';
 import { TurnBar } from './play/chat/TurnBar.tsx';
 import { NpcChatBox, httpNpcChatApi } from './play/chat/NpcChat.tsx';
 import { useCompact } from './play/chat/useCompact.ts';
@@ -376,14 +375,33 @@ export function PlayRoom({
         // C5: the NPC left (a new turn or a move reloads who is here): the talk closes with it.
         const talkNpc = chatWith && data.npcs.find((n) => n.ref === chatWith.ref);
         const notes = placeNotes(entries, room.day);
-        const feed = (
-          <>
-            {you.place && !you.astral && <SceneStage place={you.place} phase={room.phase} npcs={data.npcs} companions={data.companions} entries={entries} talkingTo={chatWith?.ref} />}
-            <HitPin pinned={pinned} onAcknowledge={acknowledge} />
-            {chatFeed({ core: false })}
-            {sheets}
-            {chatWith && talkNpc && <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => talk(null)} />}
-          </>
+        // ISK-253: the desktop and the phone are the same stage; `showTab` opens the info sheet of the frame it is in
+        const stageEl = (showTab: (tab: InfoTab) => void, openTab: InfoTab | null) => (
+          <Stage
+            place={you.astral ? null : (you.place ?? null)}
+            phase={room.phase}
+            npcs={data.npcs}
+            companions={data.companions}
+            entries={entries}
+            talkingTo={chatWith?.ref}
+            notes={mock?.scene}
+            counts={{ news: notes.news.length, clues: notes.clues.length }}
+            onNews={() => showTab('place')}
+            onClues={() => showTab('place')}
+            onTalk={talk}
+            story={
+              <>
+                <TurnBar room={room} />
+                <HitPin pinned={pinned} onAcknowledge={acknowledge} />
+                {chatFeed({
+                  core: true,
+                  tail: talkOpen && talkNpc && chatWith ? <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => talk(null)} inline={{ self: data.character ?? undefined }} /> : undefined,
+                })}
+              </>
+            }
+            overlay={sheets}
+            lock={you.astral && !openTab ? you.lock?.message : undefined} // the info sheet's place tab says it too: once
+          />
         );
         const info: InfoData = {
           room,
@@ -410,15 +428,30 @@ export function PlayRoom({
             }}
           />
         ) : (
-          <ActionBar room={room} seenBy={data.seenBy} draft={draft} setDraft={setDraft} problem={problem} sending={waitingReply} onSend={sendAction} onRetry={() => conn.current?.sendRetry()} compact={compact} skills={data.inventory?.skills} onUseSkill={info.onUse} />
+          <ActionBar room={room} seenBy={data.seenBy} draft={draft} setDraft={setDraft} problem={problem} sending={waitingReply} onSend={sendAction} onRetry={() => conn.current?.sendRetry()} compact={compact} skills={data.inventory?.skills} character={data.character} onUseSkill={info.onUse} />
         );
         return (
         <>
           <div className="play-frame" hidden={historyOpen}>
             {compact ? (
               <MobileLayout
-                hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} menuRef={menuBtn} info={info} />}
-                status={<CompactStatusRow room={room} character={data.character} warnings={you.astral ? null : <ActionChips room={room} seenBy={data.seenBy} draft={draft} />} />}
+                hud={(open) => (
+                  <TopBar
+                    room={room}
+                    character={data.character}
+                    menuOpen={menuOpen}
+                    onMenu={() => setMenuOpen((v) => !v)}
+                    menuRef={menuBtn}
+                    onStatus={open.status}
+                    onPick={(kind, from) => {
+                      if (kind === 'skills') {
+                        mastFrom.current = from;
+                        setSkillsOpen(true);
+                      } else if (kind === 'map') info.onMap?.();
+                      else open.tab(kind, from);
+                    }}
+                  />
+                )}
                 menu={{
                   open: menuOpen,
                   onClose: () => setMenuOpen(false),
@@ -426,7 +459,7 @@ export function PlayRoom({
                   actions: { onHistory: () => setHistoryOpen(true), onBack, onGameList, onFeedback: () => setFeedbackOpen(true) },
                 }}
                 notices={notices}
-                feed={feed}
+                feed={(open) => stageEl(open.tab, null)}
                 onMap={info.onMap ?? null}
                 // ISK-143: [เดินทาง] / [คุย] open their box in the feed, under this sheet: the sheet steps aside first.
                 panel={(tab, close) => (
@@ -442,6 +475,7 @@ export function PlayRoom({
                   </>
                 )}
                 inventory={data.inventory}
+                character={data.character}
                 onUseSkill={info.onUse}
                 actions={actions}
               />
@@ -463,40 +497,14 @@ export function PlayRoom({
                   />
                 }
                 notices={notices}
-                stage={
-                  <Stage
-                    place={you.astral ? null : (you.place ?? null)}
-                    phase={room.phase}
-                    npcs={data.npcs}
-                    companions={data.companions}
-                    entries={entries}
-                    talkingTo={chatWith?.ref}
-                    notes={mock?.scene}
-                    counts={{ news: notes.news.length, clues: notes.clues.length }}
-                    onNews={() => sheet.show('place')}
-                    onClues={() => sheet.show('place')}
-                    onTalk={talk}
-                    story={
-                      <>
-                        <TurnBar room={room} />
-                        <HitPin pinned={pinned} onAcknowledge={acknowledge} />
-                        {chatFeed({
-                          core: true,
-                          tail: talkOpen && talkNpc && chatWith ? <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => talk(null)} inline={{ self: data.character ?? undefined }} /> : undefined,
-                        })}
-                      </>
-                    }
-                    overlay={sheets}
-                    lock={you.astral && !sheet.tab ? you.lock?.message : undefined} // the info sheet's place tab says it too: once
-                  />
-                }
+                stage={stageEl(sheet.show, sheet.tab)}
                 actions={actions}
               />
             )}
           </div>
+          <SkillDialog open={skillsOpen} onClose={() => setSkillsOpen(false)} returnTo={mastFrom} skills={data.inventory?.skills ?? []} character={data.character} onUse={info.onUse} />
           {!compact && (
             <>
-              <SkillDialog open={skillsOpen} onClose={() => setSkillsOpen(false)} returnTo={mastFrom} skills={data.inventory?.skills ?? []} onUse={info.onUse} />
               {/* ISK-249: what the right panel holds opens as the phone's sheet, from the masthead's buttons */}
               {sheet.tab && (
                 <div className="v3m-sheet v3d-sheet" role="dialog" aria-modal="true" aria-label={t.chat.panel.label}>
