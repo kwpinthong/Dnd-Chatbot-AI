@@ -53,7 +53,7 @@ export function createAnthropicProvider(config: AiConfig): AiProvider {
           ...(req.signal ? { signal: req.signal } : {}),
         });
       } catch (error) {
-        const { kind, retryable, detail } = classify(error);
+        const { kind, retryable, detail } = classify(error, req, scrub);
         return failure(kind, scrub(detail), null, retryable, latency());
       }
 
@@ -127,16 +127,30 @@ function failure(error: AiErrorKind, detail: string, usage: AiTokenUsage | null,
   return { ok: false, error, detail, usage, retryable, latencyMs };
 }
 
-/** Maps SDK errors to the adapter's kinds. Detail is status + API error type, not the message body. */
-function classify(error: unknown): { kind: AiErrorKind; retryable: boolean; detail: string } {
+const MAX_API_MESSAGE_CHARS = 300;
+
+/** ISK-275: numbers and role names only (never prompt text), so a 400 can be told apart from the log. */
+function requestShape(req: AiCallRequest): string {
+  const params = toParams(req);
+  const system = Array.isArray(params.system) ? params.system : [];
+  const lengths = system.map((block) => block.text.length);
+  const cached = system.filter((block) => block.cache_control).length;
+  const messages = params.messages.map((message) => `${message.role}:${typeof message.content === 'string' ? message.content.length : 0}`);
+  return `shape system=[${lengths.join(',')}] cache=${cached} messages=[${messages.join(',')}] max_tokens=${params.max_tokens}`;
+}
+
+/** Maps SDK errors to the adapter's kinds. Detail is status + API error type + the API's message (scrubbed, cut to 300); a 400 adds the request shape. */
+function classify(error: unknown, req: AiCallRequest, scrub: (text: string) => string): { kind: AiErrorKind; retryable: boolean; detail: string } {
   if (error instanceof Anthropic.APIConnectionTimeoutError) return { kind: 'timeout', retryable: true, detail: 'timeout' };
   if (error instanceof Anthropic.APIUserAbortError) return { kind: 'provider_error', retryable: false, detail: 'aborted' };
   if (error instanceof Anthropic.APIConnectionError) return { kind: 'provider_error', retryable: true, detail: 'connection error' };
   if (error instanceof Anthropic.APIError) {
     const status = error.status ?? 0;
-    const body = error.error as { error?: { type?: unknown } } | undefined;
+    const body = error.error as { error?: { type?: unknown; message?: unknown } } | undefined;
     const type = typeof body?.error?.type === 'string' ? body.error.type : 'unknown';
-    const detail = `http ${status} ${type}`;
+    const apiMessage = typeof body?.error?.message === 'string' ? body.error.message : error.message;
+    const message = Array.from(scrub(apiMessage)).slice(0, MAX_API_MESSAGE_CHARS).join('');
+    const detail = `http ${status} ${type}: ${message}${status === 400 ? ` | ${requestShape(req)}` : ''}`;
     if (error instanceof Anthropic.RateLimitError) return { kind: 'rate_limited', retryable: true, detail };
     return { kind: 'provider_error', retryable: status >= 500 || status === 408 || status === 409, detail };
   }
