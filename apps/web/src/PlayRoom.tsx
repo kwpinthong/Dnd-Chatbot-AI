@@ -17,7 +17,7 @@ import { MobileLayout } from './play/chat/MobileLayout.tsx';
 import { SkillDialog } from './play/chat/SkillDialog.tsx';
 import { useInfoSheet } from './play/chat/useInfoSheet.ts';
 import { TurnBar } from './play/chat/TurnBar.tsx';
-import { NpcChatBox, httpNpcChatApi } from './play/chat/NpcChat.tsx';
+import { NpcChatBox, httpNpcChatApi, type NpcChatSent } from './play/chat/NpcChat.tsx';
 import { useCompact } from './play/chat/useCompact.ts';
 import { useEntryVotes } from './play/chat/useEntryVotes.ts';
 import { OmenBox, TravelSheet } from './play/PlaceColumn.tsx';
@@ -123,6 +123,11 @@ export function PlayRoom({
   const [chatWith, setChatWith] = useState<{ ref: string; name: string } | null>(mock?.talkingTo ? { ref: mock.talkingTo, name: '' } : null);
   /** ISK-250: on the desktop stage, whether the talk's answers and its text box are in the feed (the mock starts talking without them). */
   const [talkOpen, setTalkOpen] = useState(false);
+  /** ISK-269: 'แนะนำ' lines of the NPC replies we got, by the reply's entry seq (the feed draws them; a reload drops them). */
+  const [hints, setHints] = useState<ReadonlyMap<number, string>>(() => new Map());
+  const keepHint = ({ seq, hint }: NpcChatSent) => {
+    if (hint !== null) setHints((all) => new Map(all).set(seq, hint));
+  };
   const talk = (npc: { ref: string; name: string } | null) => {
     setChatWith(npc);
     setTalkOpen(npc !== null);
@@ -335,7 +340,7 @@ export function PlayRoom({
 
       {room && you && isPlayer && (() => {
         const chatFeed = (extra: { core: boolean; tail?: ReactNode }) => (
-          <ChatFeed entries={entries} day={room.day} placeId={you.place?.id ?? null} placeName={you.place?.name} astral={Boolean(you.astral)} acknowledged={acked} ownAction={you.action} self={data.character ?? undefined} voting={voting} live={live.current} {...extra} />
+          <ChatFeed entries={entries} day={room.day} placeId={you.place?.id ?? null} placeName={you.place?.name} astral={Boolean(you.astral)} acknowledged={acked} ownAction={you.action} self={data.character ?? undefined} voting={voting} live={live.current} hints={hints} {...extra} />
         );
         const sheets = (
           <>
@@ -395,7 +400,7 @@ export function PlayRoom({
                 <HitPin pinned={pinned} onAcknowledge={acknowledge} />
                 {chatFeed({
                   core: true,
-                  tail: talkOpen && talkNpc && chatWith ? <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => talk(null)} inline={{ self: data.character ?? undefined }} /> : undefined,
+                  tail: talkOpen && talkNpc && chatWith ? <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => talk(null)} onSent={keepHint} inline /> : undefined,
                 })}
               </>
             }

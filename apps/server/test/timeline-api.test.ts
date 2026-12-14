@@ -92,6 +92,8 @@ describe('timeline over the API: start = day 1 Morning, players see no future ev
       const res = await call('POST', '/api/game/ready', { token: p.token, body: { ready: true } });
       expect(res.status, res.text).toBe(200);
     }
+    // ISK-232: the GM made the game, so the GM (the room's owner) starts it.
+    expect((await call('POST', '/api/game/start', { token: created.token })).status).toBe(200);
     return {
       gameId,
       gm: created.token,

@@ -43,6 +43,8 @@ const gameView: In<typeof p.GameView> = {
   status: 'lobby',
   startedAt: null,
   you: { memberId: ME, role: 'player' },
+  ownerMemberId: ME,
+  youAreOwner: true,
   members: [
     { id: ME, name: 'นก', role: 'player', ready: true, hasCharacter: true },
     { id: 'm-bell', name: 'เบล', role: 'player', ready: false, hasCharacter: true },
@@ -422,6 +424,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
     { code: 'cannot_start', message: 'ยังเริ่มไม่ได้', reasons: ['ยังไม่สร้างตัวละคร: ต้น'] },
     { code: 'join_closed_day', message: 'เกมเลยวันที่ 9 แล้ว รับคนเพิ่มไม่ได้' },
     { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยชื่อและ PIN เดิม' },
+    { code: 'game_deleted', message: 'เจ้าของห้องลบเกมนี้แล้ว' },
   ],
   JoinRequest: [{ inviteCode: 'K7Q-2MX', name: 'นก', pin: '1234' }],
   JoinResponse: [{ token: 't0k3n', expiresAt: '2026-12-22T00:00:00.000Z', created: true, member }],
@@ -685,6 +688,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
   GameClosedEvent: [{ type: 'game_closed', reason: 'ทดสอบระบบ', hasSummary: true }, { type: 'game_closed', reason: null, hasSummary: false }],
   LobbyReadyEvent: [{ type: 'lobby_ready', memberId: 'm-bell', ready: true }, { type: 'lobby_ready', memberId: 'm-bell', ready: false }],
   LobbyStartBlockedEvent: [{ type: 'lobby_start_blocked', reason: 'ยังไม่ได้ตั้งค่า AI' }],
+  RoomDeletedEvent: [{ type: 'room_deleted' }],
   RematchReadyEvent: [{ type: 'rematch_ready', memberId: 'm-bell', ready: true }, { type: 'rematch_ready', memberId: 'm-bell', ready: false }],
   RematchStartedEvent: [{ type: 'rematch_started', gameId: 'g-round-2' }],
   AdminGamesResponse: [{ games: [adminGameRow, { ...adminGameRow, id: 'g-lobby', name: 'ห้องรอ', phase: 'lobby', day: null, period: null, playerCount: 2, lastActionAt: null, aiUsd: 0 }] }, { games: [] }],
@@ -1004,8 +1008,8 @@ export const CONTRACT_FIXTURES: Fixtures = {
   NpcChatRequest: [{ npc: 'r-merchant', text: 'วันนี้ตลาดคึกคักไหม' }, { npc: 'r-merchant', text: 'ขอดาบเล่มนั้นได้ไหม', whisper: true }],
   NpcChatStatus: [{ perPeriod: 5, left: 3 }, { perPeriod: 5, left: 0 }],
   NpcChatResponse: [
-    { reply: 'คึกคักสิ พ่อค้าจากแดนเหนือเพิ่งมาถึง', suggestion: null, status: { perPeriod: 5, left: 4 } },
-    { reply: 'ของดีแบบนี้ไม่ได้ให้กันง่ายๆ หรอกนะ', suggestion: 'ลองต่อรองซื้อดาบเป็น action ของเทิร์นนี้', status: { perPeriod: 5, left: 0 } },
+    { reply: 'คึกคักสิ พ่อค้าจากแดนเหนือเพิ่งมาถึง', suggestion: null, status: { perPeriod: 5, left: 4 }, entrySeq: 12 },
+    { reply: 'ของดีแบบนี้ไม่ได้ให้กันง่ายๆ หรอกนะ', suggestion: 'ลองต่อรองซื้อดาบเป็น action ของเทิร์นนี้', status: { perPeriod: 5, left: 0 }, entrySeq: 31 },
   ],
   // ISK-010: Report & Feedback
   FeedbackInput: [{ type: 'bug', text: 'ปุ่มส่งค้าง', page: 'play', userAgent: 'Mozilla/5.0' }, { type: 'idea', text: 'อยากให้มีแผนที่', page: 'lobby' }],

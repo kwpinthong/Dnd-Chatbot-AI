@@ -81,6 +81,8 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
   }
 
   const ready = (seat: Seat, value = true) => call('POST', '/api/game/ready', { token: seat.token, body: { ready: value } });
+  // ISK-232: an Online / Human GM game starts on its owner's POST /api/game/start.
+  const start = (seat: Seat) => call('POST', '/api/game/start', { token: seat.token });
   const view = async (seat: Seat) => GameView.parse((await call('GET', '/api/game', { token: seat.token })).body);
   const readyOf = async (seat: Seat) => Object.fromEntries((await view(seat)).members.map((m) => [m.id, m.ready]));
   const startedAt = (gameId: string) => (server!.db.prepare('select started_at as t from game where id = ?').get(gameId) as { t: number | null }).t;
@@ -104,14 +106,15 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     expect(watchers.every(heard)).toBe(true);
   }
 
-  it('C1: online, 3 players, 2 ready: the 3rd ready starts the game once; everyone sees it started', async () => {
+  it('C1: online, 3 players, 2 ready: the 3rd ready + the owner\'s start (ISK-232) starts the game once; everyone sees it started', async () => {
     const t = await lobby({ joiners: ['บี', 'ซี'] });
     const [a, b, c] = t.players as [Seat, Seat, Seat];
     expect((await ready(a)).status).toBe(200);
     expect((await ready(b)).status).toBe(200);
     expect((await view(a)).status).toBe('lobby');
 
-    const last = await ready(c);
+    expect(GameView.parse((await ready(c)).body)).toMatchObject({ status: 'lobby', startBlockers: [] });
+    const last = await start(a);
     expect(last.status, JSON.stringify(last.body)).toBe(200);
     expect(GameView.parse(last.body)).toMatchObject({ status: 'started', startBlockers: [] });
     const at = startedAt(t.gameId);
@@ -175,14 +178,16 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     expect(after.messages.some((m) => m.type === 'room')).toBe(true);
   });
 
-  it('C5: the last two ready at the same time: startGame runs once', async () => {
+  it('C5: the last two ready at the same time, then two starts at once (ISK-232): startGame runs once', async () => {
     await reboot({ rng: new SeededRng(7) });
     const t = await lobby({ joiners: ['บี', 'ซี'] });
     const [a, b, c] = t.players as [Seat, Seat, Seat];
     expect((await ready(a)).status).toBe(200);
     const both = await Promise.all([ready(b), ready(c)]);
     for (const res of both) expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(both.map((r) => GameView.parse(r.body).status)).toContain('started');
+    expect(both.map((r) => GameView.parse(r.body).status)).toEqual(['lobby', 'lobby']);
+    const starts = await Promise.all([start(a), start(a)]);
+    expect(starts.map((r) => r.status).sort()).toEqual([200, 409]);
     expect((await view(a)).status).toBe('started');
     // One start: one origin per player and one private narration each (narrated by the request that started).
     const count = (sql: string) => (server!.db.prepare(sql).get(t.gameId) as { n: number }).n;
@@ -190,7 +195,7 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     expect(count("select count(*) as n from ai_usage where game_id = ? and purpose = 'narrate_player'")).toBe(3);
   });
 
-  it('C6: AI GM not ready: the last ready gets 503 + lobby_start_blocked, nothing starts, ready stays; once the AI is ready a ready true starts it', async () => {
+  it('C6: AI GM not ready: the owner\'s start (ISK-232) gets 503 + lobby_start_blocked, nothing starts, ready stays; once the AI is ready the start works', async () => {
     const t = await lobby({ joiners: ['บี'] });
     const [a, b] = t.players as [Seat, Seat];
     expect((await ready(a)).status).toBe(200);
@@ -198,7 +203,8 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     const watchers = [await lobbySocket(a), await lobbySocket(b)];
     await primed(watchers, a, true);
 
-    const blocked = await ready(b);
+    expect((await ready(b)).status).toBe(200);
+    const blocked = await start(a);
     expect(blocked.status).toBe(503);
     const error = ApiError.parse(blocked.body);
     expect(error.code).toBe('ai_not_ready');
@@ -210,7 +216,7 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     expect(await readyOf(a)).toEqual({ [a.memberId]: true, [b.memberId]: true });
 
     await reboot();
-    const again = await ready(b);
+    const again = await start(a);
     expect(again.status, JSON.stringify(again.body)).toBe(200);
     expect(GameView.parse(again.body).status).toBe('started');
   });
@@ -226,8 +232,7 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
       ['POST', '/api/game/scenario/reset', undefined],
       ['POST', '/api/game/invite-code', undefined],
       ['DELETE', `/api/game/members/${b.memberId}`, undefined],
-      ['DELETE', '/api/game', { confirmName: 'ห้องรอ' }],
-      ['POST', '/api/game/start', undefined],
+      // ISK-233: DELETE /api/game is the owner's delete before the start again (isk-233-delete-game.test.ts).
     ];
     for (const [method, path, body] of attempts) {
       const res = await call(method, path, { token: t.creator.token, ...(body === undefined ? {} : { body }) });
@@ -329,6 +334,8 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     // ISK-153's known places.
     sqlite.prepare('drop table known_place').run();
     sqlite.prepare('drop table player_style_item_pref').run();
+    // ISK-233's deleted-game sessions.
+    sqlite.prepare('drop table deleted_game_session').run();
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(readyWhen).changes).toBeGreaterThanOrEqual(1);
     const owner = (sqlite.prepare('select owner_member_id as o from game where id = ?').get(t.gameId) as { o: string }).o;
     sqlite.close();
@@ -344,7 +351,9 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
       [b.memberId, false, true],
     ]);
     expect((await ready(b)).status).toBe(200);
-    expect(GameView.parse((await ready(a)).body).status).toBe('started');
+    expect((await ready(a)).status).toBe(200);
+    // ISK-232: the stored owner (a, the creator) starts it.
+    expect(GameView.parse((await start(a)).body).status).toBe('started');
 
     // Additive only: the migration adds the column and touches no data.
     const sql = readFileSync(join(migrationsFolder, `${journal.entries.find((e) => e.tag.endsWith('_member_ready'))!.tag}.sql`), 'utf8');

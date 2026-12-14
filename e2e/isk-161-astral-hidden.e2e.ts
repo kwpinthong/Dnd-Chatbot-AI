@@ -63,6 +63,9 @@ test('ISK_161_C6_create_game_then_travel_sheet_hides_secret_place', async ({ bro
   // two players join and get ready (the game starts); pick one who was not dealt the secret place as a start
   const players = [await joinAndReady(inviteCode, 'นก', 'avatar-01'), await joinAndReady(inviteCode, 'บี', 'avatar-05')];
   for (const p of players) await call('POST', '/api/game/ready', p.token, { ready: true });
+  // ISK-232: the GM created the game, so the GM (the room's owner) starts it.
+  const gmToken = await page.evaluate((key) => localStorage.getItem(key), TOKEN_KEY);
+  await call('POST', '/api/game/start', gmToken);
   const placeOf = async (p: Seat) => (await call<{ you: { placeId: string } | null }>('GET', '/api/game/map', p.token)).you?.placeId;
   let player: Seat | undefined;
   for (const p of players) if ((await placeOf(p)) !== RIFT && !player) player = p;

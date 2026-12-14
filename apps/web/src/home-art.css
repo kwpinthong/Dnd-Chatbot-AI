@@ -33,6 +33,26 @@
   background: linear-gradient(to bottom, transparent 25%, var(--bg) 100%);
 }
 
+/* ISK-260: the line after [ออกจากห้อง]: the seat is still there. A plain bar above the hero + the join form. */
+.home__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.home__left span {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
 .home__hero {
   display: flex;
   flex-direction: column;
@@ -83,6 +103,13 @@
     gap: var(--space-7);
     min-height: calc(100dvh - 64px);
     padding: var(--space-7);
+  }
+
+  .home__left {
+    position: absolute;
+    top: var(--space-4);
+    left: var(--space-7);
+    max-width: 38rem; /* the hero's column: never under the join frame on the right */
   }
 
   .home__art {

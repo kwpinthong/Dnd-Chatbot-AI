@@ -40,7 +40,7 @@ import { spawnLateJoiner } from './late-join.ts';
 import { chooseLoot, getLoot, LOOT_AI_FAILED, rollLoot, type LootOutcome } from './loot.ts';
 import { getOrigin, narrateOrigins } from './origin.ts';
 import { closureOf } from '../admin/games.ts';
-import { createGame, gameView, rematchSession, setReady, setRematchReady, type MemberRow } from './service.ts';
+import { createGame, deleteByOwner, gameView, isDeletedGameToken, rematchSession, setReady, setRematchReady, startByOwner, type MemberRow } from './service.ts';
 
 export interface GameRouteOptions {
   /** scrypt hash of the create code (from CREATE_CODE, or CREATE_CODE_HASH); without it nobody can create a game. */
@@ -171,12 +171,14 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     return reply.code(200).send(body);
   });
 
-  /** The caller's member row, or a 401 already sent. */
+  /** The caller's member row, or a 401 already sent (ISK-233: 410 `game_deleted` for a token of a game its owner deleted). */
   function caller(request: FastifyRequest, reply: FastifyReply): MemberRow | undefined {
     const token = bearerToken(request.headers.authorization);
     const found = token ? memberRowForToken(db, token, now) : undefined;
-    if (!found) void sendError(reply, 401, noSession(request.headers.authorization));
-    return found;
+    if (found) return found;
+    if (token && isDeletedGameToken(db, token)) void sendError(reply, 410, { code: 'game_deleted', message: 'เจ้าของห้องลบเกมนี้แล้ว' });
+    else void sendError(reply, 401, noSession(request.headers.authorization));
+    return undefined;
   }
 
   // Scenario (GEN-046): the Human GM reads it; ISK-017: it is set once at creation, nobody edits it afterwards.
@@ -198,7 +200,18 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     return reply.send({ ...gameView(db, me.gameId, me), closed: closureOf(db, me.gameId) });
   });
 
-  // ISK-017: no host. Each player presses ready; the server starts the game itself once everyone is.
+  // ISK-233: the room's owner deletes the game before it starts; the lobby sockets hear `room_deleted` and close.
+  app.delete('/api/game', async (request, reply) => {
+    const me = caller(request, reply);
+    if (!me) return reply;
+    const outcome = deleteByOwner(db, me, now());
+    if (outcome.kind === 'game_started') return sendError(reply, 409, { code: 'game_started', message: 'เกมเริ่มแล้ว ลบเกมไม่ได้' });
+    if (outcome.kind === 'not_owner') return sendError(reply, 403, { code: 'not_owner', message: 'เฉพาะเจ้าของห้องลบเกมได้' });
+    options.lobby.deleted(me.gameId);
+    return reply.code(204).send();
+  });
+
+  // ISK-017: each player presses ready. ISK-232: only a Single game starts itself then; others wait for the owner's start.
   app.post('/api/game/ready', async (request, reply) => {
     const me = caller(request, reply);
     if (!me) return reply;
@@ -214,6 +227,27 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     // The start scenarios are already stored; the private narrations follow. A failed one stays null and
     // is written on the player's next GET /api/game/origin (GEN-065 C8).
     if (outcome.started) await narrateOrigins(db, options.ai, options.assets, me.gameId, now, options.weather);
+    return reply.code(200).send(outcome.view);
+  });
+
+  // ISK-232: the room's owner starts an Online / Human GM game once every player is ready.
+  app.post('/api/game/start', async (request, reply) => {
+    const me = caller(request, reply);
+    if (!me) return reply;
+    const outcome = startByOwner(db, me, now, options.assets, options.rng, () => options.ai.ready());
+    switch (outcome.kind) {
+      case 'game_started':
+        return sendError(reply, 409, { code: 'game_started', message: 'เกมเริ่มแล้ว' });
+      case 'not_owner':
+        return sendError(reply, 403, { code: 'not_owner', message: 'เฉพาะเจ้าของห้องกดเริ่มผจญภัยได้' });
+      case 'not_ready':
+        return sendError(reply, 409, { code: 'not_ready', message: 'ยังเริ่มไม่ได้ รอทุกคนสร้างตัวละครและกดพร้อมก่อน' });
+      case 'ai_not_ready':
+        options.lobby.send(me.gameId, { type: 'lobby_start_blocked', reason: outcome.message });
+        return sendError(reply, 503, { code: 'ai_not_ready', message: outcome.message });
+    }
+    // The start scenarios are stored; the private narrations follow (as the Single start on ready does).
+    await narrateOrigins(db, options.ai, options.assets, me.gameId, now, options.weather);
     return reply.code(200).send(outcome.view);
   });
 
