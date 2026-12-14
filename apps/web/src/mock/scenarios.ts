@@ -1,4 +1,4 @@
-import { defaultScenario, GameView, OriginResponse, isVotableEntry, RoomEntry, RoomState, SurroundingsResponse, type CharacterView, type LobbyReadyEvent, type LobbyStartBlockedEvent } from '@isekai/protocol';
+import { defaultScenario, GameView, OriginResponse, isVotableEntry, RoomEntry, RoomState, SurroundingsResponse, type CharacterView, type LobbyReadyEvent, type LobbyStartBlockedEvent, type RoomDeletedEvent } from '@isekai/protocol';
 import { CONTRACT_FIXTURES as F, CONTRACT_SCREENS, type ScreenId } from '@isekai/protocol/contract';
 import type { CreateDraft } from '../CreateGameForm.tsx';
 import type { KnownSession } from '../session.ts';
@@ -43,7 +43,7 @@ export interface MockScenario {
     entries: readonly RoomEntry[];
     script: readonly MockStep[];
     /** ISK-019: what a lobby socket (`hello` + `lobby: true`) hears right after its hello. */
-    lobby?: readonly (LobbyReadyEvent | LobbyStartBlockedEvent)[];
+    lobby?: readonly (LobbyReadyEvent | LobbyStartBlockedEvent | RoomDeletedEvent)[];
   };
   /** ISK-019: the create form's half-filled state (the gallery's `create-game` frame). */
   createDraft?: CreateDraft;
@@ -533,6 +533,8 @@ export const SCENARIOS: readonly MockScenario[] = [
       'GET /api/game/character': ok(DRAFT_CHARACTER),
       'POST /api/game/ready': ok(E4_GAME),
       'POST /api/game/start': START_NOT_READY,
+      // ISK-233: the owner's [ลบเกม] (ISK-210 draws it): 204, everyone leaves the room.
+      'DELETE /api/game': { status: 204, body: null },
     },
     room: room(BASE_ROOM),
   },

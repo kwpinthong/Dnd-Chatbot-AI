@@ -446,6 +446,11 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     }
     await waiting.waitFor((m) => m.type === 'lobby_start_blocked');
 
+    // --- ISK-233: the owner deletes the lobby game: 204 + room_deleted to the lobby socket; the old token = 410 ---
+    await hit(noAi, 'DELETE /api/game', { token: solo.token });
+    await waiting.waitFor((m) => m.type === 'room_deleted');
+    await hit(noAi, 'GET /api/game', { token: solo.token });
+
     // --- Socket frames: each passes the schema the contract names for its `type` ---
     const schemaOf = new Map(READY_SERVER_EVENTS.map((i) => [i.type, i.schema]));
     const seenTypes = new Set<string>();

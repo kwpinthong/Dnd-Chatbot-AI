@@ -232,7 +232,7 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
       ['POST', '/api/game/scenario/reset', undefined],
       ['POST', '/api/game/invite-code', undefined],
       ['DELETE', `/api/game/members/${b.memberId}`, undefined],
-      ['DELETE', '/api/game', { confirmName: 'ห้องรอ' }],
+      // ISK-233: DELETE /api/game is the owner's delete before the start again (isk-233-delete-game.test.ts).
     ];
     for (const [method, path, body] of attempts) {
       const res = await call(method, path, { token: t.creator.token, ...(body === undefined ? {} : { body }) });
@@ -334,6 +334,8 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     // ISK-153's known places.
     sqlite.prepare('drop table known_place').run();
     sqlite.prepare('drop table player_style_item_pref').run();
+    // ISK-233's deleted-game sessions.
+    sqlite.prepare('drop table deleted_game_session').run();
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(readyWhen).changes).toBeGreaterThanOrEqual(1);
     const owner = (sqlite.prepare('select owner_member_id as o from game where id = ?').get(t.gameId) as { o: string }).o;
     sqlite.close();

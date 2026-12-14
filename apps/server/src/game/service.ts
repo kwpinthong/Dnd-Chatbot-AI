@@ -11,11 +11,11 @@ import {
 } from '@isekai/protocol';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
-import { isUniqueViolation, openSession, type Clock } from '../auth/join.ts';
+import { hashToken, isUniqueViolation, openSession, type Clock } from '../auth/join.ts';
 import { hashPin } from '../auth/pin.ts';
 import { snapshotVotes } from '../admin/vote-review.ts';
 import type { Db } from '../db/client.ts';
-import { character, game, learningEntry, member, memberStyle, session } from '../db/schema.ts';
+import { character, deletedGameSession, game, learningEntry, member, memberStyle, session } from '../db/schema.ts';
 import { closureOf } from '../admin/games.ts';
 import { gameEnded } from '../rating/store.ts';
 import { canEditScenario } from '../scenario/editor.ts';
@@ -245,13 +245,44 @@ export async function createGame(db: Db, input: CreateGameRequest, now: Clock, d
 
 /**
  * GEN-112: removes a game; every table cascades. GEN-189: its 👍/👎 are kept first as vote snapshots.
- * ISK-017: no player route calls it any more (players cannot delete a game); kept for the server owner (ISK-018).
+ * ISK-233: the room's owner deletes a game that has not started through `deleteByOwner` (DELETE /api/game).
  */
-export function deleteGame(db: Db, gameId: string, now: number): void {
+export function deleteGame(db: Db | Tx, gameId: string, now: number): void {
   db.transaction((tx) => {
     snapshotVotes(tx, gameId, now);
     tx.delete(game).where(eq(game.id, gameId)).run();
   });
+}
+
+export type OwnerDeleteOutcome = { kind: 'ok' } | { kind: 'game_started' } | { kind: 'not_owner' };
+
+/**
+ * ISK-233: the room's owner deletes the game before it starts (same check order as `startByOwner`). Every session
+ * of the game is kept first by its token hash only (`deleted_game_session`, never the token), in the same
+ * transaction as the delete, so an old token is told `game_deleted` instead of `session_expired`.
+ */
+export function deleteByOwner(db: Db, me: MemberRow, now: number): OwnerDeleteOutcome {
+  return db.transaction((tx): OwnerDeleteOutcome => {
+    const row = tx.select().from(game).where(eq(game.id, me.gameId)).get();
+    if (!row || row.startedAt !== null) return { kind: 'game_started' };
+    if (ownerOf(row, activeMembers(tx, row.id)) !== me.id) return { kind: 'not_owner' };
+    const sessions = tx
+      .select({ tokenHash: session.tokenHash })
+      .from(session)
+      .innerJoin(member, eq(member.id, session.memberId))
+      .where(eq(member.gameId, row.id))
+      .all();
+    if (sessions.length > 0) {
+      tx.insert(deletedGameSession).values(sessions.map((s) => ({ tokenHash: s.tokenHash, deletedAt: now }))).onConflictDoNothing().run();
+    }
+    deleteGame(tx, row.id, now);
+    return { kind: 'ok' };
+  });
+}
+
+/** ISK-233: true when `token` belonged to a game its owner deleted (only the hash is compared). */
+export function isDeletedGameToken(db: Db, token: string): boolean {
+  return db.select({ tokenHash: deletedGameSession.tokenHash }).from(deletedGameSession).where(eq(deletedGameSession.tokenHash, hashToken(token))).get() !== undefined;
 }
 
 export type AiReadiness = { ok: true } | { ok: false; message: string };

@@ -187,6 +187,7 @@ describe('ISK-120 uploaded images', { timeout: 60_000 }, () => {
     // Drizzle only runs migrations newer than the last applied one, so the later ones (ISK-153's known places) go too.
     sqlite.exec('drop table known_place');
     sqlite.exec('drop table player_style_item_pref');
+    sqlite.exec('drop table deleted_game_session');
     const undone = journal.entries.filter((e) => e.when >= when).length;
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(when).changes).toBe(undone);
     const tables = (sqlite.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'").all() as { name: string }[]).map((t) => t.name);
