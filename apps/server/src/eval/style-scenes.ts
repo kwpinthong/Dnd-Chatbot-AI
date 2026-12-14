@@ -115,6 +115,7 @@ function chatScene(
         player: { token: '{{p:p_a}}', look: 'ผมเปียยาว สะพายกระเป๋าหนังเก่า', socialTitle: A.title },
         scene: { day: 2, playersHere: [], npcsHere: [], ...scene },
         recent: opt.recent ?? [],
+        said: [],
         message,
         whisper: opt.whisper ?? false,
         memory: [],

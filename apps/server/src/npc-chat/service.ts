@@ -5,7 +5,7 @@ import type { GameAssets } from '../assets/load.ts';
 import type { SystemRuleRecord } from '../assets/model.ts';
 import { changeNpcAffinity, npcIdForRef } from '../companions/store.ts';
 import type { Db } from '../db/client.ts';
-import { npcChat, npcMemory } from '../db/schema.ts';
+import { npcChat, npcMemory, roomEntry, roomEntryRecipient } from '../db/schema.ts';
 import { activeMembers, type MemberRow } from '../game/service.ts';
 import { loadWorld, npcToken, playerToken } from '../gm/context.ts';
 import { renderTokens } from '../gm/loop.ts';
@@ -13,9 +13,10 @@ import { dialoguePrompt } from '../gm/npc-examples.ts';
 import { clampLine, cutLine, npcPrompt, npcsHereNow, withVoice } from '../gm/npc-lines.ts';
 import { MEMORY_LIMITS } from '../gm/npc-memory.ts';
 import { namesOf, topicsForPrompt, topicsOf } from '../gm/player-memory.ts';
+import { repeatIssues, REPEAT_LIMITS } from '../gm/repeat-check.ts';
 import { gateStyle, styleIssues } from '../gm/style-check.ts';
 import { gameTone, toneBlock } from '../gm/tone.ts';
-import { ensurePhaseState, insertEntry, karmaOf, type RoomEntryRow } from '../room/store.ts';
+import { type EntryMeta, ensurePhaseState, insertEntry, karmaOf, type RoomEntryRow } from '../room/store.ts';
 import { npcBondsOf, presenceOf, presencesInGame } from '../visibility/store.ts';
 import { weatherAt } from '../weather/service.ts';
 import { NPC_CHAT_BLOCK, NpcChatAnswer, type NpcChatContext } from './prompt.ts';
@@ -34,6 +35,8 @@ const NPC_CHAT_MAX_OUTPUT_TOKENS = 1000;
 const SUGGESTION_CHARS = 300;
 /** Lines of the earlier talk of the pair in the prompt. */
 const RECENT = 6;
+/** ISK-271: how many of the player's latest `npc` entries are scanned for this NPC's lines (other NPCs' lines are skipped). */
+const SAID_SCAN = 60;
 
 /** Q-309: the System_Rules row of category "NPC Chat": its first whole number is the quota; none = the default. */
 export function npcChatPerPeriod(rules: readonly Pick<SystemRuleRecord, 'category' | 'parameters'>[]): number {
@@ -122,6 +125,19 @@ export async function sendNpcChat(deps: NpcChatDeps, me: MemberRow, input: { npc
     .all()
     .reverse()
     .flatMap((r) => [{ from: 'player' as const, text: r.text }, { from: 'npc' as const, text: r.reply }]);
+  // ISK-271: the latest lines this NPC said where this player could read them (the turn's dialogue and the chats), oldest first.
+  const said = db
+    .select({ text: roomEntry.text, meta: roomEntry.meta })
+    .from(roomEntry)
+    .innerJoin(roomEntryRecipient, eq(roomEntryRecipient.entryId, roomEntry.id))
+    .where(and(eq(roomEntry.gameId, me.gameId), eq(roomEntryRecipient.memberId, me.id), eq(roomEntry.kind, 'npc')))
+    .orderBy(desc(roomEntry.id))
+    .limit(SAID_SCAN)
+    .all()
+    .filter((r) => r.meta !== null && (JSON.parse(r.meta) as EntryMeta).npc?.id === npcId)
+    .slice(0, REPEAT_LIMITS.lines)
+    .reverse()
+    .map((r) => tokenise(r.text));
   const others = presencesInGame(db, me.gameId).filter((p) => p.locationId === here.locationId && p.memberId !== me.id);
   const context: NpcChatContext = {
     npc: { token: npcToken(npc.id), ...npcView! },
@@ -135,6 +151,7 @@ export async function sendNpcChat(deps: NpcChatDeps, me: MemberRow, input: { npc
       npcsHere: npcsHereNow(db, assets, me.gameId, here.locationId, karma).filter((n) => n.id !== npcId).map((n) => `${npcToken(n.id)} (${n.alias})`),
     },
     recent,
+    said,
     message: tokenise(text),
     whisper: input.whisper,
     // ISK-098 (6): the player's own memory, the topics naming this NPC first; only when the speaker alone reads the reply (topics hold B's whispers to A).
@@ -159,7 +176,11 @@ export async function sendNpcChat(deps: NpcChatDeps, me: MemberRow, input: { npc
     timeoutMs: deps.styleRewriteMs,
     label: `game=${me.gameId} purpose=npc_chat npc=${npcId}`,
     log: deps.log,
-    issuesOf: (v) => styleIssues(assets.voice, v.reply, 'dialogue', npcId, npcView!.form),
+    // ISK-271: the reply also must not repeat what the NPC just told this player (said + the chat replies in `recent`).
+    issuesOf: (v) => [
+      ...styleIssues(assets.voice, v.reply, 'dialogue', npcId, npcView!.form),
+      ...repeatIssues(v.reply, [...said, ...recent.filter((r) => r.from === 'npc').map((r) => r.text)], npcId),
+    ],
     rewrite: async (issues, signal) => {
       const again = await ask(
         [

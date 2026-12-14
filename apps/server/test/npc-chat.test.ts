@@ -5,7 +5,8 @@ import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest } from '../src/ai/provider.ts';
 import { createMockProvider } from '../src/ai/providers/mock.ts';
 import { npcChatPerPeriod } from '../src/npc-chat/service.ts';
-import { ensurePhaseState, entriesFor, savePhaseState } from '../src/room/store.ts';
+import { NPC_CHAT_BLOCK } from '../src/npc-chat/prompt.ts';
+import { ensurePhaseState, entriesFor, insertEntry, savePhaseState } from '../src/room/store.ts';
 import type { RunningServer } from '../src/server.ts';
 import { setStyleSettings, styleFlagStats } from '../src/gm/style-check.ts';
 import { moveCharacter } from '../src/visibility/store.ts';
@@ -20,6 +21,9 @@ const away = defaultScenario().locations.find((l) => l.id !== MARKET)!.id;
 /** What the NPC answers next (the mock's `npc_chat` reply). */
 let answer: Record<string, unknown> = { reply: 'ตลาดวันนี้คึกคักดี', suggestion: null, mood: 'same' };
 
+/** ISK-271: answers for the next npc_chat calls, in order; when empty `answer` is used. */
+let answers: Record<string, unknown>[] = [];
+
 describe('GEN-149 NPC chat', { timeout: 60_000 }, () => {
   let dir = '';
   let cleanup = () => {};
@@ -27,6 +31,7 @@ describe('GEN-149 NPC chat', { timeout: 60_000 }, () => {
   const sockets: RoomClient[] = [];
 
   beforeEach(() => {
+    answers = [];
     ({ dir, cleanup } = makeTempDir());
     answer = { reply: 'ตลาดวันนี้คึกคักดี', suggestion: null, mood: 'same' };
   });
@@ -39,7 +44,7 @@ describe('GEN-149 NPC chat', { timeout: 60_000 }, () => {
 
   async function start(env: Record<string, string> = {}, aiLog?: (line: string) => void, humanGm = false) {
     const config = loadAiConfig({ AI_PROVIDER: 'mock', ...env });
-    const provider = createMockProvider(config, undefined, (req: AiCallRequest) => (req.purpose === 'npc_chat' ? answer : undefined));
+    const provider = createMockProvider(config, undefined, (req: AiCallRequest) => (req.purpose === 'npc_chat' ? (answers.shift() ?? answer) : undefined));
     server = await startTestServer(dir, { ai: config, aiProvider: provider, ...(aiLog ? { aiLog } : {}) });
     const t = await startedTable(server, humanGm);
     moveCharacter(server.orm, t.a.memberId, MARKET, CLOCK);
@@ -354,6 +359,72 @@ describe('GEN-149 NPC chat', { timeout: 60_000 }, () => {
     const said = entriesOf(a).find((e) => e.kind === 'player');
     expect(said?.text).toBe(SAID);
     expect(said?.actor?.name).toBe(aName);
+  });
+
+  // ISK-271: the NPC does not answer with the line it just said to this player.
+  const STOCK = 'สินค้าเหลือน้อยแล้ว มาซื้อเร็วๆ ก่อนตลาดวาย';
+  const POWER = 'พลังมิใช่สิ่งที่ขอได้ด้วยปาก';
+  const contextOf = (r: AiCallRequest) => JSON.parse(r.messages[0]!.text) as { said: string[]; message: string; recent: { from: string; text: string }[] };
+  const merchantSays = (gameId: string, text: string, to: string[]) => {
+    const s = ensurePhaseState(server!.orm, gameId, CLOCK);
+    insertEntry(server!.orm, gameId, { kind: 'npc', at: { day: s.day, phase: s.phase, turn: s.turn }, locationId: MARKET, text, meta: { npc: { id: merchant.id, kind: 'dialogue' } } }, to, CLOCK);
+  };
+
+  it('ISK_271_C1_said_has_turn_line_with_token', async () => {
+    const { t, ref, gameId, provider } = await start();
+    const bName = (server!.db.prepare('select name from character where member_id = ?').get(t.b.memberId) as { name: string }).name;
+    merchantSays(gameId, `${bName} เพิ่งมาซื้อดาบเมื่อเช้า สินค้าเหลือน้อยแล้ว`, [t.a.memberId]);
+    expect((await chat(t, t.a.token, { npc: ref, text: SAID, whisper: false })).status).toBe(200);
+    const ctx = contextOf(npcChatCalls(provider)[0]!);
+    expect(ctx.said).toHaveLength(1);
+    expect(ctx.said[0]).toMatch(/^\{\{p:[^}]+\}\} เพิ่งมาซื้อดาบเมื่อเช้า สินค้าเหลือน้อยแล้ว$/);
+    expect(JSON.stringify(ctx)).not.toContain(bName);
+    expect(ctx.message).toBe(SAID);
+  });
+
+  it('ISK_271_C2_repeat_is_rewritten_once', async () => {
+    const { t, ref, gameId, provider } = await start();
+    merchantSays(gameId, STOCK, [t.a.memberId]);
+    answers = [{ reply: STOCK, suggestion: null, mood: 'same' }, { reply: POWER, suggestion: null, mood: 'same' }];
+    const res = await chat(t, t.a.token, { npc: ref, text: SAID, whisper: false });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(NpcChatResponse.parse(res.body).reply).toBe(POWER);
+    const calls = npcChatCalls(provider);
+    expect(calls).toHaveLength(2);
+    expect(JSON.parse(calls[1]!.messages[2]!.text).styleIssues.map((i: { rule: string }) => i.rule)).toEqual(['repeat']);
+  });
+
+  it('ISK_271_C3_still_repeating_goes_out_logged_quota_used', async () => {
+    const logs: string[] = [];
+    const { t, ref, gameId, provider } = await start({}, (l) => logs.push(l));
+    merchantSays(gameId, STOCK, [t.a.memberId]);
+    answers = [{ reply: STOCK, suggestion: null, mood: 'same' }, { reply: STOCK, suggestion: null, mood: 'same' }];
+    const res = await chat(t, t.a.token, { npc: ref, text: SAID, whisper: false });
+    expect(res.status).toBe(200);
+    expect(NpcChatResponse.parse(res.body).reply).toBe(STOCK);
+    expect(npcChatCalls(provider)).toHaveLength(2);
+    expect(await status(t, t.a.token)).toEqual({ perPeriod: 5, left: 4 });
+    expect(logs.some((l) => l.includes('[repeat]') && l.includes('still=true'))).toBe(true);
+  });
+
+  it('ISK_271_C4_said_is_only_what_the_speaker_saw', async () => {
+    const { t, ref, gameId, provider } = await start();
+    merchantSays(gameId, STOCK, [t.a.memberId]);
+    expect(entriesFor(server!.orm, gameId, t.a.memberId, 0).some((e) => e.text === STOCK)).toBe(true);
+    expect(entriesFor(server!.orm, gameId, t.b.memberId, 0).some((e) => e.text === STOCK)).toBe(false);
+    expect((await chat(t, t.a.token, { npc: ref, text: SAID, whisper: false })).status).toBe(200);
+    expect((await chat(t, t.b.token, { npc: ref, text: SAID, whisper: false })).status).toBe(200);
+    const [forA, forB] = npcChatCalls(provider).map(contextOf);
+    expect(forA!.said).toEqual([STOCK]);
+    // B read A's chat reply (they share the place), but never the line the merchant said to A alone.
+    expect(forB!.said).not.toContain(STOCK);
+    expect(forB!.said).toEqual(['ตลาดวันนี้คึกคักดี']);
+  });
+
+  it('ISK_271_C5_chat_rules_say_never_repeat_and_stay_cached', () => {
+    expect(NPC_CHAT_BLOCK.text).toContain('said');
+    expect(NPC_CHAT_BLOCK.text).toContain('never repeat');
+    expect(NPC_CHAT_BLOCK.cache).toBe(true);
   });
 
   it('the Human GM and empty / too long messages are refused', async () => {
