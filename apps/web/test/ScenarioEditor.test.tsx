@@ -1,10 +1,12 @@
-// GEN-046 scenario editor. ISK-019: it is a step of the create-game form (the Human GM's game) and its scenario goes
-// in POST /api/games; in the lobby the GM only reads it.
+// GEN-046 scenario editor. ISK-244: no longer a step of the create form (a new game gets the default scenario); the editor
+// is tested on its own, and in the lobby the GM only reads the game's scenario.
 import { defaultScenario, type GameView, type Scenario } from '@isekai/protocol';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.tsx';
-import { CreateGameForm } from '../src/CreateGameForm.tsx';
+import { ScenarioEditor } from '../src/ScenarioEditor.tsx';
+import { createGameText } from '../src/ui/strings.ts';
 import { TOKEN_KEY } from '../src/session.ts';
 
 type Handler = (url: string, init: RequestInit | undefined) => Response | Promise<Response>;
@@ -51,36 +53,38 @@ function view(patch: Partial<GameView> = {}): GameView {
 
 const created = { token: 'tok-new', expiresAt: '2026-12-22T12:00:00.000Z', member: gm, game: view() };
 
-/** The create form of a Human GM game with the scenario step open; POST /api/games answered by `answer`. */
-async function openEditor(answer: Handler = () => Response.json(created)) {
-  const fetchMock = stubApi({ 'POST /api/games': answer, 'GET /api/scenario/default': () => Response.json(defaultScenario()) });
-  render(<CreateGameForm apiBaseUrl="" onCreated={() => {}} onBack={() => {}} />);
-  for (const [label, value] of [['Create code', 'ลับเฉพาะ'], ['ชื่อเกม', 'ห้องทดสอบ'], ['ชื่อผู้เล่นของคุณ', 'ต้น'], ['PIN ของคุณ', '1234']] as const) {
-    const input = screen.getByLabelText(label);
-    fireEvent.change(input, { target: { value } });
-    fireEvent.blur(input);
-  }
-  fireEvent.click(screen.getByLabelText(/มี GM คน/));
-  fireEvent.click(screen.getByRole('button', { name: 'แก้ scenario' }));
-  await screen.findByRole('region', { name: 'แก้ scenario' });
-  return fetchMock;
+/**
+ * ISK-244: the create form has no scenario step any more; the editor is rendered on its own (as the GM will use it
+ * after creating, task #2). create reads what the editor holds; a refusal shows the given messages at their fields.
+ */
+let latest: Scenario | undefined;
+let pending: Record<string, string> | undefined;
+let showFields: (fields: Record<string, string>) => void = () => {};
+function Harness() {
+  const [value, setValue] = useState<Scenario>(defaultScenario());
+  const [fields, setFields] = useState<Record<string, string>>({});
+  latest = value;
+  showFields = setFields;
+  return <ScenarioEditor value={value} onChange={setValue} fields={fields} error={Object.keys(fields).length > 0 ? createGameText.scenarioRefused : undefined} />;
 }
 
-/** Back to the form and create the game: the scenario that was sent. */
-async function create(fetchMock: ReturnType<typeof stubApi>): Promise<Scenario> {
-  fireEvent.click(screen.getByRole('button', { name: 'กลับไปฟอร์ม' }));
-  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
-  await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/games')).toHaveLength(1));
-  return (JSON.parse(String((callsTo(fetchMock, 'POST', '/api/games')[0]![1] as RequestInit).body)) as { scenario: Scenario }).scenario;
+async function openEditor(refusal?: Record<string, string>) {
+  latest = undefined;
+  pending = refusal;
+  render(<Harness />);
+  await screen.findByRole('region', { name: 'แก้ scenario' });
 }
 
-const refused = (fields: Record<string, string>) => () => Response.json({ code: 'invalid_input', message: 'scenario ไม่ถูกต้อง', fields }, { status: 400 });
-/** Create, get refused, and the step opens again with the messages. */
-async function createRefused(fetchMock: ReturnType<typeof stubApi>) {
-  fireEvent.click(screen.getByRole('button', { name: 'กลับไปฟอร์ม' }));
-  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+/** The scenario the editor holds now (what the GM would save). */
+async function create(): Promise<Scenario> {
+  return latest!;
+}
+
+const refused = (fields: Record<string, string>) => fields;
+/** The save is refused: the messages show at their fields. */
+async function createRefused() {
+  act(() => showFields(pending ?? {}));
   await screen.findByRole('region', { name: 'แก้ scenario' });
-  expect(callsTo(fetchMock, 'POST', '/api/games')).toHaveLength(1);
 }
 
 const events = () => screen.getAllByRole('group', { name: /^เหตุการณ์ / });
@@ -95,7 +99,7 @@ function loggedIn(game: GameView) {
   });
 }
 
-describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
+describe('Scenario editor (GEN-046; ISK-244: on its own)', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
@@ -108,8 +112,8 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     sessionStorage.clear();
   });
 
-  it('C1: the GM adds an event on day 4 afternoon and it goes in the create request', async () => {
-    const fetchMock = await openEditor();
+  it('C1: the GM adds an event on day 4 afternoon and the editor holds it', async () => {
+    await openEditor();
     const before = events().length;
 
     fireEvent.click(screen.getByRole('button', { name: 'เพิ่มเหตุการณ์' }));
@@ -119,13 +123,13 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     fireEvent.change(within(added).getByLabelText('หัวข้อ'), { target: { value: 'คาราวานมาถึง' } });
     fireEvent.change(within(added).getByLabelText('ผลถ้าไม่มีใครแทรกแซง'), { target: { value: 'ถูกปล้นตอนค่ำ' } });
 
-    const sent = await create(fetchMock);
+    const sent = await create();
     expect(sent.timeline.at(-1)).toMatchObject({ day: 4, phase: 'NOCTHERION', title: 'คาราวานมาถึง', outcome: 'ถูกปล้นตอนค่ำ' });
     expect(sent.timeline.at(-1)!.id).toMatch(/^[a-z0-9][a-z0-9-]*$/);
   });
 
   it('C1: the GM edits the Legendary condition and an NPC secret note', async () => {
-    const fetchMock = await openEditor();
+    await openEditor();
 
     fireEvent.click(screen.getByRole('tab', { name: 'ตำนานลับ' }));
     const legendary = screen.getAllByRole('group', { name: /^ตำนาน / })[0]!;
@@ -136,7 +140,7 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     const npc = screen.getAllByRole('group', { name: /^NPC / })[0]!;
     fireEvent.change(within(npc).getByLabelText('โน้ตลับของ GM'), { target: { value: 'เป็นสายลับ' } });
 
-    const sent = await create(fetchMock);
+    const sent = await create();
     expect(sent.legendaries[0]).toMatchObject({ condition: 'ช่วยเด็กกำพร้า 3 วันติด', target: 3 });
     expect(sent.npcs[0]!.gmNote).toBe('เป็นสายลับ');
   });
@@ -168,9 +172,9 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
   });
 
   it('C5: a refused scenario shows each message at its field', async () => {
-    const fetchMock = await openEditor(refused({ 'timeline.5.day': 'วันต้องอยู่ระหว่าง 1 ถึง 12', 'timeline.5.title': 'ห้ามว่าง' }));
+    await openEditor(refused({ 'timeline.5.day': 'วันต้องอยู่ระหว่าง 1 ถึง 12', 'timeline.5.title': 'ห้ามว่าง' }));
     fireEvent.click(screen.getByRole('button', { name: 'เพิ่มเหตุการณ์' }));
-    await createRefused(fetchMock);
+    await createRefused();
 
     const added = events()[5]!;
     expect(within(added).getByText('วันต้องอยู่ระหว่าง 1 ถึง 12')).toBeTruthy();
@@ -189,19 +193,8 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     expect((within(events()[0]!).getByLabelText('หัวข้อ') as HTMLInputElement).disabled).toBe(true);
   });
 
-  it('C7: [ใช้ค่ามาตรฐาน] asks first, puts the template back, and nothing is sent as scenario', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => true));
-    const fetchMock = await openEditor();
-    fireEvent.change(within(events()[0]!).getByLabelText('หัวข้อ'), { target: { value: 'แก้แล้ว' } });
-
-    fireEvent.click(screen.getByRole('button', { name: 'ใช้ค่ามาตรฐาน' }));
-    expect(confirm).toHaveBeenCalled();
-    expect((within(events()[0]!).getByLabelText('หัวข้อ') as HTMLInputElement).value).toBe(defaultScenario().timeline[0]!.title);
-    expect(await create(fetchMock)).toBeUndefined();
-  });
-
   it('GEN-071 C5: each sheet event shows its period range and turns; the GM sets an end period and it is sent', async () => {
-    const fetchMock = await openEditor();
+    await openEditor();
     expect(events()).toHaveLength(5);
     expect(events().map((g) => g.querySelector('legend')!.textContent)).toEqual([
       expect.stringMatching(/วัน 1 EOSORIA.* · 2 เทิร์น$/),
@@ -221,20 +214,20 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     expect(day7.querySelector('legend')!.textContent).toMatch(/ถึง NOCTHERION.* · 4 เทิร์น$/);
     fireEvent.change(within(day7).getByLabelText('ผลที่ผู้เล่นแทรกแซงได้'), { target: { value: 'ช่วยชาวบ้านหนีทัน' } });
 
-    const sent = await create(fetchMock);
+    const sent = await create();
     expect(sent.timeline[2]).toMatchObject({ endPhase: 'NOCTHERION', interventionEffects: 'ช่วยชาวบ้านหนีทัน' });
     expect(sent.timeline[1]).toMatchObject({ endPhase: null, foreshadowAt: { day: 4, phase: 'EOSORIA' } });
   });
 
   it('GEN-071 C5: the server refusing an end period shows the message at that field', async () => {
-    const fetchMock = await openEditor(refused({ 'timeline.2.endPhase': 'ช่วงสิ้นสุดต้องไม่อยู่ก่อนช่วงเริ่ม' }));
+    await openEditor(refused({ 'timeline.2.endPhase': 'ช่วงสิ้นสุดต้องไม่อยู่ก่อนช่วงเริ่ม' }));
     fireEvent.change(within(events()[2]!).getByLabelText('ถึงช่วง'), { target: { value: 'SOLARION' } });
-    await createRefused(fetchMock);
+    await createRefused();
     expect(within(events()[2]!).getByText('ช่วงสิ้นสุดต้องไม่อยู่ก่อนช่วงเริ่ม')).toBeTruthy();
   });
 
   it('GEN-096: the GM sets start / end turns, the legend counts them and they are sent', async () => {
-    const fetchMock = await openEditor();
+    await openEditor();
     const day7 = events()[2]!;
     expect((within(day7).getByLabelText('เริ่มเทิร์น') as HTMLInputElement).value).toBe('1');
     expect((within(day7).getByLabelText('จบเทิร์น') as HTMLInputElement).value).toBe('2');
@@ -244,22 +237,22 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     fireEvent.change(within(day12).getByLabelText('จบเทิร์น'), { target: { value: '1' } });
     expect(day12.querySelector('legend')!.textContent).toMatch(/ถึง NOCTHERION.* เทิร์น 1 · 3 เทิร์น \(ฉากจบ\)$/);
 
-    const sent = await create(fetchMock);
+    const sent = await create();
     expect(sent.timeline[2]).toMatchObject({ startTurn: 2, endTurn: 2 });
     expect(sent.timeline[4]).toMatchObject({ startTurn: 1, endTurn: 1 });
   });
 
   it('GEN-096 C4: turn 3 is sent as typed and the server refusal shows at that field', async () => {
-    const fetchMock = await openEditor(refused({ 'timeline.2.startTurn': 'เทิร์นต้องเป็น 1 หรือ 2' }));
+    await openEditor(refused({ 'timeline.2.startTurn': 'เทิร์นต้องเป็น 1 หรือ 2' }));
     fireEvent.change(within(events()[2]!).getByLabelText('เริ่มเทิร์น'), { target: { value: '3' } });
-    await createRefused(fetchMock);
+    await createRefused();
     expect(within(events()[2]!).getByText('เทิร์นต้องเป็น 1 หรือ 2')).toBeTruthy();
-    const body = JSON.parse(String((callsTo(fetchMock, 'POST', '/api/games')[0]![1] as RequestInit).body)) as { scenario: Scenario };
+    const body = { scenario: latest! };
     expect(body.scenario.timeline[2]!.startTurn).toBe(3);
   });
 
   it('GEN-097: the GM picks several places for an event, or the whole town, and it is sent', async () => {
-    const fetchMock = await openEditor();
+    await openEditor();
     const placeName = (id: string) => defaultScenario().locations.find((l) => l.id === id)!.name;
     const day10 = within(events()[3]!).getByRole('group', { name: 'สถานที่' });
     expect((within(day10).getByLabelText(placeName('temple')) as HTMLInputElement).checked).toBe(true);
@@ -274,18 +267,18 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     const day1 = within(events()[0]!).getByRole('group', { name: 'สถานที่' });
     fireEvent.click(within(day1).getByLabelText('ทั้งเมือง'));
 
-    const sent = await create(fetchMock);
+    const sent = await create();
     expect(sent.timeline.map((e) => e.locationIds)).toEqual([null, null, ['community', 'temple', 'fountain'], ['temple', 'fountain'], null]);
   });
 
   it('ISK103_C5_GEN-097 an empty place list is sent and the server refusal shows at the places', async () => {
-    const fetchMock = await openEditor(refused({ 'timeline.2.locationIds': 'ต้องมีสถานที่อย่างน้อย 1 แห่ง', 'timeline.3.locationIds.1': 'ไม่มีสถานที่ id "atlantis"' }));
+    await openEditor(refused({ 'timeline.2.locationIds': 'ต้องมีสถานที่อย่างน้อย 1 แห่ง', 'timeline.3.locationIds.1': 'ไม่มีสถานที่ id "atlantis"' }));
     const day7 = within(events()[2]!).getByRole('group', { name: 'สถานที่' });
     for (const id of ['community', 'temple']) fireEvent.click(within(day7).getByLabelText(defaultScenario().locations.find((l) => l.id === id)!.name));
-    await createRefused(fetchMock);
+    await createRefused();
     expect(within(events()[2]!).getByText('ต้องมีสถานที่อย่างน้อย 1 แห่ง')).toBeTruthy();
     expect(within(events()[3]!).getByText('ไม่มีสถานที่ id "atlantis"')).toBeTruthy();
-    const body = JSON.parse(String((callsTo(fetchMock, 'POST', '/api/games')[0]![1] as RequestInit).body)) as { scenario: Scenario };
+    const body = { scenario: latest! };
     expect(body.scenario.timeline[2]!.locationIds).toEqual([]);
   });
 

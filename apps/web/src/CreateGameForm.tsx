@@ -1,26 +1,24 @@
-import { createGameFieldErrors, MEMORY_MAX_SOURCES, type CreateGameField, type GameView, type Member, type MemorySourceGame, type Scenario } from '@isekai/protocol';
+import { createGameFieldErrors, MEMORY_MAX_SOURCES, type CreateGameField, type GameView, type Member, type MemorySourceGame } from '@isekai/protocol';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useFieldErrors } from './form-state.ts';
-import { defaultScenarioCall, memorySourcesCall, postCreateGame, type CreateGameInput } from './game-api.ts';
+import { memorySourcesCall, postCreateGame, type CreateGameInput } from './game-api.ts';
 import { NpcDialoguePicker } from './NpcDialoguePicker.tsx';
-import { ScenarioEditor } from './ScenarioEditor.tsx';
 import { TonePicker } from './TonePicker.tsx';
 import { createGameText, toneText } from './ui/strings.ts';
 import { PinInput } from './PinInput.tsx';
-import { Button, Divider, ErrorState, Field, Panel, Skeleton } from './ui/index.ts';
+import { Button, Divider, Field, Panel } from './ui/index.ts';
 import './pregame.css';
 
-type TextField = 'createCode' | 'gameName' | 'name' | 'pin';
-type Base = Omit<CreateGameInput, 'playerCode' | 'noStyle' | 'memory' | 'scenario'>;
+type TextField = 'gameName' | 'name' | 'pin';
+type Base = Omit<CreateGameInput, 'playerCode' | 'noStyle' | 'memory'>;
 
-/** ISK-019: the half-filled form of this tab. The create code and the PIN are never kept. */
+/** ISK-019: the half-filled form of this tab. The PIN is never kept. */
 export const CREATE_DRAFT_KEY = 'createDraft';
 export interface CreateDraft {
   values: Partial<Base>;
-  scenario?: Scenario;
 }
 
-const EMPTY: Base = { createCode: '', gameName: '', mode: 'online', humanGm: false, npcDialogue: 'normal', name: '', pin: '' };
+const EMPTY: Base = { gameName: '', mode: 'online', humanGm: false, npcDialogue: 'normal', name: '', pin: '' };
 
 // sessionStorage can throw (blocked site data, private mode): the form then simply works without a draft.
 function loadDraft(): CreateDraft | undefined {
@@ -47,17 +45,16 @@ function dropDraft(): void {
   }
 }
 
-const listSizes = (s: Scenario | undefined) => (s ? `${s.timeline.length}/${s.npcs.length}/${s.legendaries.length}` : '');
-
 const endedOn = (iso: string) => new Date(iso).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
 
 /**
- * Create game v2 (GEN-090, Screens and Flows v2 §2): create code, game name, mode, Human GM and the
- * creator's own login. A field says what is wrong once the creator leaves it; the create button stays off
- * until everything passes (C2). "ความทรงจำจากเกมก่อน" (GEN-083, off by default) lists the ended games found by
- * the creator's player code (Q-225); with none the toggle stays off and says why.
- * ISK-019: every setting is fixed here, in one POST /api/games; the Human GM's game has a scenario step (skipped = the
- * default). The half-filled form is kept in sessionStorage until the game is created or [ยกเลิก].
+ * Create game v2 (GEN-090, Screens and Flows v2 §2): game name, mode, Human GM and the creator's own login.
+ * A field says what is wrong once the creator leaves it; the create button stays off until everything passes (C2).
+ * "ความทรงจำจากเกมก่อน" (GEN-083, off by default) lists the ended games found by the creator's player code (Q-225);
+ * with none the toggle stays off and says why.
+ * ISK-019: every setting is fixed here, in one POST /api/games. ISK-244: no create code and no scenario step (a new
+ * game starts with the default scenario; the Human GM edits it after creating); the 5-rooms-a-day refusal is shown
+ * under the create button. The half-filled form is kept in sessionStorage until the game is created or [ยกเลิก].
  */
 export function CreateGameForm({
   apiBaseUrl,
@@ -72,21 +69,21 @@ export function CreateGameForm({
   draft?: CreateDraft;
 }) {
   const [start] = useState(() => given ?? loadDraft());
-  const [values, setValues] = useState<Base>(() => ({ ...EMPTY, ...start?.values, ...(given ? {} : { createCode: '', pin: '' }) }));
-  const [scenario, setScenario] = useState<Scenario | undefined>(start?.scenario);
-  const [scenarioOpen, setScenarioOpen] = useState(false);
-  const [scenarioFields, setScenarioFields] = useState<Record<string, string>>({});
-  // ISK-161: the default scenario comes from the server when the step needs it (the bundle has none).
-  const [standard, setStandard] = useState<Awaited<ReturnType<typeof defaultScenarioCall>> | { kind: 'loading' }>();
-  const standardScenario = standard?.kind === 'ok' ? standard.scenario : undefined;
+  const [values, setValues] = useState<Base>(() => {
+    // ISK-244: a draft saved before this change may still hold a create code; it is not sent any more.
+    const { createCode: _old, ...kept } = (start?.values ?? {}) as Partial<Base> & { createCode?: unknown };
+    return { ...EMPTY, ...kept, ...(given ? {} : { pin: '' }) };
+  });
   const [formError, setFormError] = useState<string>();
+  // ISK-244: the 429 `create_limit` message, shown under the create button.
+  const [limitError, setLimitError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (given) return;
-    const { createCode: _code, pin: _pin, ...kept } = values;
-    saveDraft({ values: kept, ...(scenario ? { scenario } : {}) });
-  }, [values, scenario]);
+    const { pin: _pin, ...kept } = values;
+    saveDraft({ values: kept });
+  }, [values]);
 
   const [memoryOn, setMemoryOn] = useState(false);
   const [playerCode, setPlayerCode] = useState('');
@@ -99,8 +96,6 @@ export function CreateGameForm({
 
   // Single is AI GM only, so the Human GM choice is dropped with it.
   const base: Base = { ...values, humanGm: values.mode === 'online' && values.humanGm };
-  // Q-028: only the Human GM's game has a scenario step; in an AI GM game the creator is a player, who never sees it.
-  const scenarioStep = base.humanGm;
   const errors = useFieldErrors<CreateGameField>(createGameFieldErrors(base));
   const noSources = !sources || sources.length === 0;
   const memoryMissing = memoryOn && picked.length === 0;
@@ -109,6 +104,7 @@ export function CreateGameForm({
   async function submit(event: FormEvent) {
     event.preventDefault();
     setFormError(undefined);
+    setLimitError(undefined);
     if (blocked) return errors.touchAll();
     if (busy) return;
 
@@ -118,7 +114,6 @@ export function CreateGameForm({
       ...(code === '' ? {} : { playerCode: code }),
       ...(noStyle ? { noStyle } : {}),
       ...(memoryOn ? { memory: { enabled: true, sourceGameIds: picked } } : {}),
-      ...(scenarioStep && scenario ? { scenario } : {}),
     };
     setBusy(true);
     const result = await postCreateGame(apiBaseUrl, body);
@@ -129,73 +124,13 @@ export function CreateGameForm({
     }
     errors.setServer(result.fields);
     // Q-400: a memory refusal (409 not_allowed) is a message for the whole form.
-    setFormError(result.form ?? (result.scenarioFields ? createGameText.scenarioRefused : undefined));
-    if (result.scenarioFields) {
-      setScenarioFields(result.scenarioFields);
-      setScenarioOpen(true);
-    }
-  }
-
-  function editScenario(next: Scenario) {
-    // An added / removed row moves the paths the server's messages point at.
-    if (listSizes(next) !== listSizes(scenario ?? standardScenario)) setScenarioFields({});
-    setScenario(next);
-  }
-
-  function loadStandard() {
-    setStandard({ kind: 'loading' });
-    void defaultScenarioCall(apiBaseUrl, values.createCode).then(setStandard);
-  }
-
-  /** Loads the default once it is shown: not loaded yet, or the last try failed. */
-  function needStandard() {
-    if (standard === undefined || standard.kind === 'error') loadStandard();
-  }
-
-  function openScenario() {
-    setScenarioOpen(true);
-    if (!scenario) needStandard();
-  }
-
-  function useDefault() {
-    if (!window.confirm(createGameText.defaultConfirm)) return;
-    setScenario(undefined);
-    setScenarioFields({});
-    needStandard();
+    setFormError(result.form);
+    setLimitError(result.limit);
   }
 
   function cancel() {
     dropDraft();
     onBack();
-  }
-
-  const shownScenario = scenario ?? standardScenario;
-  if (scenarioOpen && !shownScenario) {
-    return (
-      <div className="pregame">
-        <Panel title={`Scenario: ${createGameText.scenarioStandard}`} className="pregame__panel">
-          {standard?.kind === 'error' ? <ErrorState message={standard.message} onRetry={loadStandard} /> : <Skeleton lines={4} label={createGameText.scenarioLoading} />}
-          <Button onClick={() => setScenarioOpen(false)}>{createGameText.scenarioDone}</Button>
-        </Panel>
-      </div>
-    );
-  }
-  if (scenarioOpen && shownScenario) {
-    return (
-      <>
-        <ScenarioEditor
-          value={shownScenario}
-          onChange={editScenario}
-          fields={scenarioFields}
-          error={Object.keys(scenarioFields).length > 0 ? createGameText.scenarioRefused : undefined}
-          actions={
-            <>
-              <Button onClick={() => setScenarioOpen(false)}>{createGameText.scenarioDone}</Button> <Button onClick={useDefault}>{createGameText.scenarioDefault}</Button>
-            </>
-          }
-        />
-      </>
-    );
   }
 
   async function lookUpSources() {
@@ -227,14 +162,6 @@ export function CreateGameForm({
             {createGameText.cancel}
           </Button>
           <h2 className="pregame__title">สร้างเกมใหม่</h2>
-          <Field
-            id="create-createCode"
-            label="Create code"
-            hint="รหัสสร้างเกมของ server ขอจากคนดูแล server (ไม่ใช่โค้ดเกม)"
-            error={errors.errorOf('createCode')}
-          >
-            {(control) => <input {...control} {...bind('createCode')} type="password" autoComplete="off" />}
-          </Field>
           <Field id="create-gameName" label="ชื่อเกม" error={errors.errorOf('gameName')}>
             {(control) => <input {...control} {...bind('gameName')} autoComplete="off" />}
           </Field>
@@ -264,13 +191,6 @@ export function CreateGameForm({
                 </p>
               )}
             </fieldset>
-          )}
-          {scenarioStep && (
-            <div className="lobby__row">
-              <span>Scenario: {scenario ? createGameText.scenarioEdited : createGameText.scenarioStandard}</span>
-              <Button onClick={openScenario}>{createGameText.scenarioOpen}</Button>
-              <small>{createGameText.scenarioNote}</small>
-            </div>
           )}
           <Divider />
           <NpcDialoguePicker value={values.npcDialogue ?? 'normal'} onChange={(npcDialogue) => setValues((v) => ({ ...v, npcDialogue }))} />
@@ -357,11 +277,16 @@ export function CreateGameForm({
               disabled={blocked}
               loading={busy}
               loadingText="กำลังสร้างเกม…"
-              disabledReason={errors.invalid ? 'ใส่ create code ชื่อเกม ชื่อผู้เล่น และ PIN ให้ครบก่อน' : 'เลือกเกมของความทรงจำก่อน'}
+              disabledReason={errors.invalid ? 'ใส่ชื่อเกม ชื่อผู้เล่น และ PIN ให้ครบก่อน' : 'เลือกเกมของความทรงจำก่อน'}
             >
               สร้างเกมและรับโค้ด
             </Button>
           </div>
+          {limitError && (
+            <p className="field-error pregame__form-error" role="alert">
+              {limitError}
+            </p>
+          )}
         </form>
       </Panel>
     </div>

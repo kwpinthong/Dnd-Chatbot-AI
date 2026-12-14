@@ -9,7 +9,7 @@ import { insertEntry } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, startedTable, type Table } from './visibility-fixture.ts';
+import { CLOCK, DARIN, LIN, MEKHA, startedTable, type Table } from './visibility-fixture.ts';
 
 /**
  * GEN-178: the style review round. Every 5 ended games (or "run now" in /admin) the server counts the new 👎 (with
@@ -42,7 +42,7 @@ describe('GEN-178 style review round', { timeout: 120_000 }, () => {
     const config = loadAiConfig({ AI_PROVIDER: 'mock', AI_RETRY_DELAY_MS: '0' });
     provider = createMockProvider(config, undefined, (req: AiCallRequest) => (req.purpose === 'style_review' ? answer() : undefined));
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => clock, ai: config, aiProvider: provider, aiLog: (line) => logs.push(line), rng: null },
     );
   });

@@ -41,11 +41,11 @@ const gameName = z
  * Body of POST /api/games. The creator joins the new game in the same call with `name` + `pin`
  * (like POST /api/join): the GM when `humanGm`, otherwise its first player. ISK-017: every setting is given here
  * once and locked; nobody edits the game afterwards (no owner).
- * `createCode` is the server-level secret (Q-021), not the game's invite code.
+ * ISK-244: no create code (anyone may create, 5 rooms a day per IP) and no scenario (a new game always starts with the
+ * default one; the Human GM edits it after creating). An old client's `createCode` / `scenario` is stripped, not refused.
  */
 export const CreateGameRequest = z
   .object({
-    createCode: z.string({ error: 'กรุณาใส่ create code' }).min(1, 'กรุณาใส่ create code').max(200, 'create code ยาวเกินไป'),
     gameName,
     mode: z.enum(GameMode.options, { error: 'เลือกโหมด Online หรือเล่นคนเดียว' }),
     humanGm: z.boolean({ error: 'เลือกว่ามี GM คนหรือไม่' }),
@@ -61,12 +61,6 @@ export const CreateGameRequest = z
     noStyle: z.boolean().optional(),
     /** GEN-083: absent = off. */
     memory: GameMemorySetting.optional(),
-    /**
-     * ISK-017: the game's `Scenario`, set once here (as the old PUT /api/game/scenario took it); absent = the default.
-     * Typed unknown: the server checks it with parseScenario (one message per field), and the contract's number scan
-     * would read the Scenario's own reputation rule as a leak.
-     */
-    scenario: z.unknown().optional(),
   })
   .refine((v) => !(v.mode === 'single' && v.humanGm), {
     path: ['humanGm'],

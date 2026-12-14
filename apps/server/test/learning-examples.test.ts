@@ -4,7 +4,7 @@ import { deleteLearningEntry, examplesFor, npcCandidates, syncExamples } from '.
 import { ensurePhaseState, insertEntry, recordAction, savePhaseState, type EntryMeta } from '../src/room/store.ts';
 import type { RunningServer } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot, withLooks } from './helpers.ts';
-import { caller, CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, readyAll, startTestServer, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, DARIN, LIN, MEKHA, readyAll, startTestServer, type Call } from './visibility-fixture.ts';
 
 /**
  * GEN-081: good_example / avoid entries from the per-message votes of ended games (voteVerdict, Q-286 / Q-287), stored
@@ -37,8 +37,8 @@ describe('GEN-081 good examples + avoid from per-message votes', { timeout: 120_
   /** A started 4-player game (A owns it); `seats` in join order. */
   async function fourTable(): Promise<{ call: Call; gameId: string; seats: Seat[] }> {
     const call = caller(server!);
-    const created = await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234' } });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    const created = await call('POST', '/api/games', { body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234' } });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const owner = { token: game.token, memberId: game.member.id };
     const join = async (name: string) => {

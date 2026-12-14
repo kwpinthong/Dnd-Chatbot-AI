@@ -24,7 +24,7 @@ import { buildEventContext, foreshadowingFor } from '../src/timeline/context.ts'
 import { advanceTimeline, getEventOutcomes, getTimeline } from '../src/timeline/store.ts';
 import { startPhaseEvents } from '../src/timeline/trigger.ts';
 import { makeTempDir } from './helpers.ts';
-import { caller, CREATE_CODE, startTestServer } from './visibility-fixture.ts';
+import { caller, startTestServer } from './visibility-fixture.ts';
 
 /** GEN-071: the default scenario comes from the sheet (World_Timeline 5 events, NPC roster, Location names). */
 
@@ -255,18 +255,24 @@ describe('GEN-071 scenario editor and old games over HTTP', { timeout: 60_000 },
     cleanup();
   });
 
-  // ISK-017: the scenario is given in the create form; the GM only reads it afterwards.
-  const postGame = (scenario?: unknown) =>
-    caller(server!)('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'ห้องทดสอบ', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234', ...(scenario === undefined ? {} : { scenario }) },
-    });
-
+  // ISK-244: POST /api/games ignores a `scenario` (every game starts with the default); a GM's own scenario is stored on
+  // the game afterwards, checked by the same parseScenario.
   async function gmGame(scenario?: unknown) {
     const call = caller(server!);
-    const res = await postGame(scenario);
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const res = await call('POST', '/api/games', { body: { gameName: 'ห้องทดสอบ', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234' } });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
     const created = CreateGameResponse.parse(res.body);
+    if (scenario !== undefined) expect(updateGameScenario(server!.orm, created.game.id, scenario).ok).toBe(true);
     return { call, token: created.token, gameId: created.game.id };
+  }
+
+  /** The refusal of scenario as field → first message (what the old create answer's `fields` held). */
+  function refusedFields(gameId: string, scenario: unknown): Record<string, string> {
+    const result = updateGameScenario(server!.orm, gameId, scenario);
+    if (result.ok || result.code !== 'invalid') throw new Error(JSON.stringify(result));
+    const fields: Record<string, string> = {};
+    for (const issue of result.errors) fields[issue.path || 'scenario'] ??= issue.message;
+    return fields;
   }
 
   it('C1 / C5: a new game\'s GM sees the 5 sheet events by period range; a game created with another range keeps it', async () => {
@@ -286,22 +292,16 @@ describe('GEN-071 scenario editor and old games over HTTP', { timeout: 60_000 },
   });
 
   it('C5: a period that does not exist, or a range that ends before it starts, is refused naming the field', async () => {
-    const { call, token } = await gmGame();
+    const { call, token, gameId } = await gmGame();
     const got = GameScenarioResponse.parse((await call('GET', '/api/game/scenario', { token })).body).scenario;
     const at = got.timeline.findIndex((e) => e.day === 7);
     const withAt = (patch: Record<string, unknown>) => ({ ...got, timeline: got.timeline.map((e, i) => (i === at ? { ...e, ...patch } : e)) });
 
-    const unknown = await postGame(withAt({ endPhase: 'EVENING' }));
-    expect(unknown.status).toBe(400);
-    expect((unknown.body as { fields: Record<string, string> }).fields).toEqual({ [`timeline.${at}.endPhase`]: expect.stringMatching(/เช้า.*บ่าย.*ค่ำ/) });
+    expect(refusedFields(gameId, withAt({ endPhase: 'EVENING' }))).toEqual({ [`timeline.${at}.endPhase`]: expect.stringMatching(/เช้า.*บ่าย.*ค่ำ/) });
 
-    const backwards = await postGame(withAt({ endPhase: 'SOLARION' }));
-    expect(backwards.status).toBe(400);
-    expect((backwards.body as { fields: Record<string, string> }).fields).toEqual({ [`timeline.${at}.endPhase`]: expect.stringMatching(/ก่อนช่วงเริ่ม/) });
+    expect(refusedFields(gameId, withAt({ endPhase: 'SOLARION' }))).toEqual({ [`timeline.${at}.endPhase`]: expect.stringMatching(/ก่อนช่วงเริ่ม/) });
 
-    const lateHint = await postGame(withAt({ foreshadowAt: { day: 8, phase: 'EOSORIA' } }));
-    expect(lateHint.status).toBe(400);
-    expect((lateHint.body as { fields: Record<string, string> }).fields).toEqual({ [`timeline.${at}.foreshadowAt`]: expect.stringMatching(/ก่อนเหตุการณ์/) });
+    expect(refusedFields(gameId, withAt({ foreshadowAt: { day: 8, phase: 'EOSORIA' } }))).toEqual({ [`timeline.${at}.foreshadowAt`]: expect.stringMatching(/ก่อนเหตุการณ์/) });
   });
 
   it('C6: a game whose stored copy is the previous default scenario still opens in the editor', async () => {

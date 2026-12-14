@@ -58,7 +58,7 @@ export default defineRailway(() => {
       BACKUP_DIR: `${VOLUME_MOUNT}/backups`,
       // engines.node is ">=26"; pin the major so Railpack does not pick a newer non-LTS Node.
       RAILPACK_NODE_VERSION: '26',
-      // scrypt hash of the create code (Q-021) from `create-code:hash`; Nok fills it in the dashboard, never in the repo.
+      // ISK-244: the server no longer reads CREATE_CODE_HASH / CREATE_CODE; preserved (untouched) until Nok deletes them in the dashboard.
       CREATE_CODE_HASH: preserve(),
       // scrypt hash of the server owner's admin code (GEN-061) from `admin-code:hash`; opens the AI usage dashboard.
       ADMIN_CODE_HASH: preserve(),

@@ -9,7 +9,7 @@ import { insertEntry } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, startedTable, type Table } from './visibility-fixture.ts';
+import { CLOCK, DARIN, LIN, MEKHA, startedTable, type Table } from './visibility-fixture.ts';
 
 /**
  * GEN-151: the server owner's NPC example library. Messages with a 👍 (GEN-107) and "แก้เป็น" pairs marked for the
@@ -27,7 +27,7 @@ describe('GEN-151 NPC example library', { timeout: 60_000 }, () => {
     const tmp = makeTempDir();
     cleanup = tmp.cleanup;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
   });

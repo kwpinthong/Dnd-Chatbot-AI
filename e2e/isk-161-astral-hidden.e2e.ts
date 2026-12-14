@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { E2E_CREATE_CODE } from '../playwright.config.ts';
 
-// ISK-161 C6: the GM creates a Human GM game in the browser (the form loads the default scenario from the server),
+// ISK-161 C6: the GM creates a Human GM game in the browser (ISK-244: it gets the default scenario; the GM reads it after),
 // two players join and start it through the real HTTP routes, and a player who has never been to the secret place
 // opens the travel sheet: the secret place is not there, by name or by id.
 const SERVER = 'http://127.0.0.1:3100';
@@ -38,22 +37,11 @@ async function joinAndReady(inviteCode: string, name: string, avatarId: string):
 }
 
 test('ISK_161_C6_create_game_then_travel_sheet_hides_secret_place', async ({ browser, page }) => {
-  const scenario = await call<{ locations: { id: string; name: string }[] }>('GET', '/api/scenario/default', null, undefined, {
-    'x-create-code': encodeURIComponent(E2E_CREATE_CODE),
-  });
-  const riftName = scenario.locations.find((l) => l.id === RIFT)!.name;
-
-  // the GM creates the game in the browser; the scenario step shows the default scenario loaded from the server
+  // the GM creates the game in the browser (ISK-244: no create code, no scenario step: the game gets the default scenario)
   await page.goto('/');
   await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
-  await page.getByLabel('Create code').fill(E2E_CREATE_CODE);
   await page.getByLabel('ชื่อเกม').fill('เกมทดสอบที่ลับ');
   await page.getByLabel(/มี GM คน/).check();
-  await page.getByRole('button', { name: 'แก้ scenario' }).click();
-  const editor = page.getByRole('region', { name: 'แก้ scenario' });
-  await expect(editor).toBeVisible({ timeout: 15_000 });
-  for (const place of scenario.locations) await expect(editor.getByText(place.name).first()).toBeVisible();
-  await page.getByRole('button', { name: 'กลับไปฟอร์ม' }).first().click();
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('จีเอ็ม');
   await page.getByLabel('PIN ของคุณ').fill('1234');
   await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
@@ -65,6 +53,9 @@ test('ISK_161_C6_create_game_then_travel_sheet_hides_secret_place', async ({ bro
   for (const p of players) await call('POST', '/api/game/ready', p.token, { ready: true });
   // ISK-232: the GM created the game, so the GM (the room's owner) starts it.
   const gmToken = await page.evaluate((key) => localStorage.getItem(key), TOKEN_KEY);
+  // the GM reads the game's own scenario (the default, with the secret place in it)
+  const own = await call<{ scenario: { locations: { id: string; name: string }[] } }>('GET', '/api/game/scenario', gmToken);
+  const riftName = own.scenario.locations.find((l) => l.id === RIFT)!.name;
   await call('POST', '/api/game/start', gmToken);
   const placeOf = async (p: Seat) => (await call<{ you: { placeId: string } | null }>('GET', '/api/game/map', p.token)).you?.placeId;
   let player: Seat | undefined;

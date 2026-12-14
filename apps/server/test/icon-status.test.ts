@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { buildGameAssets, readRawDataSets } from '../src/assets/load.ts';
 import { TAB_SCHEMAS } from '../src/assets/model.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { gameStatus } from '../src/db/schema.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
@@ -13,7 +12,6 @@ import { CLOCK, startedTable, startTestServer } from './visibility-fixture.ts';
 /** ISK-118: the shared shapes (icon on skills / items / curses, StatusView, the Status data set). */
 
 const raw = readRawDataSets();
-const CREATE_CODE = 'ลับเฉพาะ-2026';
 const FEAR = { name: 'หวาดกลัว', kind: 'debuff', description: 'ใจสั่น', sources: ['Venom of Despair'] };
 
 describe('ISK-118 data sets', () => {
@@ -73,8 +71,7 @@ describe('ISK-118 on the server', { timeout: 60_000 }, () => {
   });
 
   it('ISK-118_C6_icons: inventory and a loot offer from the server parse and carry the fallback icon', async () => {
-    const createCodeHash = await hashPin(CREATE_CODE);
-    server = await startServer({ host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash }, { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {} });
+    server = await startServer({ host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` }, { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {} });
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const res = await fetch(`${server!.url}${path}`, {
         method,
@@ -84,7 +81,7 @@ describe('ISK-118 on the server', { timeout: 60_000 }, () => {
       const text = await res.text();
       return { status: res.status, body: text ? (JSON.parse(text) as unknown) : undefined };
     };
-    const created = CreateGameResponse.parse((await call('POST', '/api/games', undefined, { createCode: CREATE_CODE, gameName: 'เกมไอคอน', mode: 'online', humanGm: false, name: 'นกฮูก', pin: '1234' })).body);
+    const created = CreateGameResponse.parse((await call('POST', '/api/games', undefined, { gameName: 'เกมไอคอน', mode: 'online', humanGm: false, name: 'นกฮูก', pin: '1234' })).body);
     const me = withLooks({ name: 'ลิน', appearance: 'หญิงผ้าคลุมเทา', personality: 'ช่างสังเกต พูดน้อย ขี้ระแวง กลัวความมืด' });
     expect((await call('POST', '/api/game/character', created.token, me)).status).toBe(201);
     const offer = LootResponse.parse((await call('POST', '/api/game/character/loot', created.token)).body).loot.offer!;

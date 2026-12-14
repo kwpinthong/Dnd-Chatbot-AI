@@ -20,7 +20,7 @@ import { startServer, type RunningServer } from '../src/server.ts';
 import { moveCharacter, presenceOf } from '../src/visibility/store.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, startedTable, type Seat, type Table } from './visibility-fixture.ts';
+import { CLOCK, DARIN, LIN, MEKHA, startedTable, type Seat, type Table } from './visibility-fixture.ts';
 
 type Handler = (req: AiCallRequest) => AiCallResult | undefined | Promise<AiCallResult | undefined>;
 
@@ -78,7 +78,7 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
     provider.use(handler);
     logs.length = 0;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiLog: (line) => logs.push(line), rng: null, aiProvider: provider },
     );
   }

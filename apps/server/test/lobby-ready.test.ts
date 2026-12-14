@@ -1,4 +1,4 @@
-import { ApiError, CreateGameResponse, defaultScenario, GameView, JoinResponse, sortTimeline, type RoomServerMessage } from '@isekai/protocol';
+import { ApiError, CreateGameResponse, defaultScenario, GameView, JoinResponse, type RoomServerMessage } from '@isekai/protocol';
 import { SeededRng } from '@isekai/rules';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ import { getGameScenario } from '../src/scenario/store.ts';
 import type { RunningServer, ServerOptions } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, startTestServer, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, startTestServer, type Call } from './visibility-fixture.ts';
 
 /**
  * ISK-017: no human host. Players press ready (POST /api/game/ready); the server starts the game itself once
@@ -59,9 +59,9 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
   /** A lobby game: the creator plus `joiners`, each player with a character and a chosen loot, nobody ready. */
   async function lobby(opts: { mode?: 'online' | 'single'; humanGm?: boolean; joiners?: string[]; extra?: Record<string, unknown> } = {}) {
     const created = await call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'ห้องรอ', mode: opts.mode ?? 'online', humanGm: opts.humanGm ?? false, name: 'นก', pin: '1234', ...opts.extra },
+      body: { gameName: 'ห้องรอ', mode: opts.mode ?? 'online', humanGm: opts.humanGm ?? false, name: 'นก', pin: '1234', ...opts.extra },
     });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const creator: Seat = { token: game.token, memberId: game.member.id };
     const players: Seat[] = opts.humanGm ? [] : [creator];
@@ -254,20 +254,21 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     const scenario = { ...defaultScenario(), name: 'เมืองของ ISK-017', timeline: [...defaultScenario().timeline].reverse() };
     const t = await lobby({ humanGm: true, extra: { tone: 'C', npcDialogue: 'high', playerCode: CODE, memory: { enabled: true, sourceGameIds: [oldId] }, scenario } });
     expect(t.game.game).toMatchObject({ tone: 'C', npcDialogue: 'high', memory: { enabled: true, sources: [{ id: oldId, name: 'เกมเก่า' }] } });
-    expect(getGameScenario(server!.orm, t.gameId)).toEqual(sortTimeline(scenario));
+    // ISK-244: a `scenario` sent at creation is ignored; every new game starts with the default one.
+    expect(getGameScenario(server!.orm, t.gameId)).toEqual(defaultScenario());
 
     const plain = await lobby();
     expect(getGameScenario(server!.orm, plain.gameId)).toEqual(defaultScenario());
 
     const create = (extra: Record<string, unknown>) =>
-      call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'ใหม่', mode: 'single', humanGm: false, name: 'นก', pin: '1234', ...extra } });
+      call('POST', '/api/games', { body: { gameName: 'ใหม่', mode: 'single', humanGm: false, name: 'นก', pin: '1234', ...extra } });
     const refused = await create({ playerCode: 'someone-else', memory: { enabled: true, sourceGameIds: [oldId] } });
     expect(refused.status, JSON.stringify(refused.body)).toBe(409);
     expect(ApiError.parse(refused.body).code).toBe('not_allowed');
-    // A wrong scenario names its field.
-    const bad = await create({ scenario: { ...defaultScenario(), timeline: 'nope' } });
-    expect(bad.status).toBe(400);
-    expect((bad.body as { fields: Record<string, string> }).fields).toHaveProperty('timeline');
+    // ISK-244: even a broken scenario is ignored (not read at all), so the create still works with the default.
+    const ignored = await create({ scenario: { ...defaultScenario(), timeline: 'nope' } });
+    expect(ignored.status, JSON.stringify(ignored.body)).toBe(201);
+    expect(getGameScenario(server!.orm, CreateGameResponse.parse(ignored.body).game.id)).toEqual(defaultScenario());
   });
 
   it('C9: ready after the start, and from the Human GM, is 409 not_in_lobby', async () => {

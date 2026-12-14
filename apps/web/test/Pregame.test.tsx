@@ -143,7 +143,6 @@ describe('C2 a wrong value is told in Thai at its field and the next button stay
 
   it('Create game: an empty game name and a short PIN', () => {
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={noop} onBack={noop} />);
-    type('Create code', 'ลับเฉพาะ');
     fireEvent.blur(screen.getByLabelText('ชื่อเกม'));
     type('ชื่อผู้เล่นของคุณ', 'นก');
     type('PIN ของคุณ', '123');
@@ -361,7 +360,6 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
-    type('Create code', 'ลับเฉพาะ');
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
     type('PIN ของคุณ', '1234');
@@ -404,7 +402,6 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     );
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
-    type('Create code', 'ลับเฉพาะ');
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
     type('PIN ของคุณ', '1234');
@@ -427,7 +424,6 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
-    type('Create code', 'ลับเฉพาะ');
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
     type('PIN ของคุณ', '1234');

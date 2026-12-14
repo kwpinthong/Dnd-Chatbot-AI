@@ -125,12 +125,10 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('join_closed_day'), message: z.string() }),
   /** 409 (ISK-015): the game has ended (finale / game over); POST /api/join and POST /api/game/spawn. */
   z.object({ code: z.literal('game_ended'), message: z.string() }),
-  /** 403: wrong create code (POST /api/games). */
-  z.object({ code: z.literal('wrong_create_code'), message: z.string() }),
-  /** 429: too many wrong create codes on this server; try again after `retryAt`. */
+  /** 429 (ISK-244, POST /api/games): this IP created 5 rooms today (Asia/Bangkok day); `retryAt` = the next midnight there. */
+  z.object({ code: z.literal('create_limit'), message: z.string(), retryAt: z.string() }),
+  /** 429: too many wrong admin codes from this IP; try again after `retryAt`. */
   z.object({ code: z.literal('too_many_attempts'), message: z.string(), retryAt: z.string() }),
-  /** 503: the server has no CREATE_CODE_HASH, so nobody can create a game. */
-  z.object({ code: z.literal('create_disabled'), message: z.string() }),
   /** 403 (GEN-061): wrong admin code at POST /api/admin/session. */
   z.object({ code: z.literal('wrong_admin_code'), message: z.string() }),
   /** 503 (GEN-061): the server has no ADMIN_CODE_HASH, so nobody can open the AI usage dashboard. */

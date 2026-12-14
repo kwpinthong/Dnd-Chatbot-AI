@@ -3,10 +3,7 @@ import {
   characterFieldErrors,
   CreateGameRequest,
   createGameFieldErrors,
-  defaultScenario,
   GameReadyRequest,
-  parseScenario,
-  sortTimeline,
   type CharacterResponse,
   LootChooseRequest,
   type LootResponse,
@@ -15,7 +12,6 @@ import {
   personalityChoices,
   type PersonalityOptionsResponse,
   type AppearanceOptionsResponse,
-  type Scenario,
   type CreateGameResponse,
   type JoinResponse,
   type RematchReadyEvent,
@@ -35,7 +31,7 @@ import { readScenario } from '../scenario/editor.ts';
 import type { WeatherService } from '../weather/service.ts';
 import { checkLooks, type Looks } from './appearance.ts';
 import { createCharacter, getCharacter, updateCharacter, type CharacterOutcome } from './character.ts';
-import { createCodeChecker } from './create-code.ts';
+import { CREATE_LIMIT_MESSAGE, createLimiter } from './create-limit.ts';
 import { spawnLateJoiner } from './late-join.ts';
 import { chooseLoot, getLoot, LOOT_AI_FAILED, rollLoot, type LootOutcome } from './loot.ts';
 import { getOrigin, narrateOrigins } from './origin.ts';
@@ -43,8 +39,8 @@ import { closureOf } from '../admin/games.ts';
 import { createGame, deleteByOwner, gameView, isDeletedGameToken, rematchSession, setReady, setRematchReady, startByOwner, type MemberRow } from './service.ts';
 
 export interface GameRouteOptions {
-  /** scrypt hash of the create code (from CREATE_CODE, or CREATE_CODE_HASH); without it nobody can create a game. */
-  createCodeHash?: string;
+  /** ISK-244: rooms one client IP may create per Bangkok day (default 5); tests creating more from one address raise it. */
+  createLimitPerDay?: number;
   /**
    * The AI GM boundary: a game cannot be created or started while it is not ready (GEN-038 C4,
    * Q-075); the loot step (GEN-048) calls it.
@@ -64,14 +60,12 @@ export interface GameRouteOptions {
   weather?: Pick<WeatherService, 'ensure'>;
 }
 
-const minutesUntil = (at: number, t: number) => Math.max(1, Math.ceil((at - t) / 60_000));
-
 /**
- * POST /api/games creates a game (create code + the creator's name + PIN + every setting, ISK-017). The /api/game
- * routes act on the caller's own game, found from the bearer token; every player has the same rights (no owner).
+ * POST /api/games creates a game (the creator's name + PIN + every setting, ISK-017; ISK-244: no create code, 5 rooms
+ * a day per IP). The /api/game routes act on the caller's own game, found from the bearer token.
  */
 export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, options: GameRouteOptions) {
-  const checkCreateCode = createCodeChecker(options.createCodeHash, now);
+  const limiter = createLimiter(now, options.createLimitPerDay);
 
   /** Sends 503 with the AI service's Thai reason and returns true when the AI GM is not ready. */
   function refuseWithoutAi(reply: FastifyReply): boolean {
@@ -80,50 +74,6 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     void sendError(reply, 503, { code: 'ai_not_ready', message: state.message });
     return true;
   }
-
-  /** Sends the refusal and returns true unless `createCode` is the server's create code. The code itself is never logged or echoed (Q-021). */
-  async function refuseCreateCode(createCode: string, reply: FastifyReply): Promise<boolean> {
-    const check = await checkCreateCode(createCode);
-    switch (check.kind) {
-      case 'disabled':
-        void sendError(reply, 503, {
-          code: 'create_disabled',
-          message: 'server นี้ยังไม่ได้ตั้งรหัสสร้างเกม (CREATE_CODE) จึงสร้างเกมไม่ได้',
-        });
-        return true;
-      case 'blocked':
-        reply.header('retry-after', String(Math.ceil((check.retryAt - now()) / 1000)));
-        void sendError(reply, 429, {
-          code: 'too_many_attempts',
-          message: `ใส่ create code ผิดหลายครั้ง ลองใหม่ได้ในอีก ${minutesUntil(check.retryAt, now())} นาที`,
-          retryAt: new Date(check.retryAt).toISOString(),
-        });
-        return true;
-      case 'wrong':
-        void sendError(reply, 403, { code: 'wrong_create_code', message: 'create code ไม่ถูกต้อง' });
-        return true;
-      case 'ok':
-        return false;
-    }
-  }
-
-  /**
-   * ISK-161: the default scenario for the create form, behind the create code (the web bundle no longer carries it,
-   * so the secret place is not in it). GET has no body: the code is in `x-create-code`, URI-encoded (Thai codes).
-   */
-  app.get('/api/scenario/default', async (request, reply) => {
-    const header = request.headers['x-create-code'];
-    let createCode = typeof header === 'string' ? header : '';
-    try {
-      createCode = decodeURIComponent(createCode);
-    } catch {
-      // not URI-encoded: checked as sent, so it is simply a wrong code
-    }
-    const fields = createGameFieldErrors({ createCode });
-    if (fields.createCode) return sendError(reply, 400, { code: 'invalid_input', message: 'ข้อมูลไม่ถูกต้อง', fields: { createCode: fields.createCode } });
-    if (await refuseCreateCode(createCode, reply)) return reply;
-    return reply.send(defaultScenario());
-  });
 
   app.post('/api/games', async (request, reply) => {
     const parsed = CreateGameRequest.safeParse(request.body ?? {});
@@ -135,31 +85,34 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
       });
     }
 
-    // Checked before the create code so a server without AI does not use up create-code attempts.
+    // Checked before the daily limit so a server without AI does not use up anyone's rooms.
     if (refuseWithoutAi(reply)) return reply;
 
-    if (await refuseCreateCode(parsed.data.createCode, reply)) return reply;
-
-    // ISK-017: the scenario is set here once, checked as the old scenario editor did (one message per field).
-    let scenario: Scenario | undefined;
-    if (parsed.data.scenario !== undefined) {
-      const checked = parseScenario(parsed.data.scenario);
-      if (!checked.ok) {
-        const fields: Record<string, string> = {};
-        for (const issue of checked.errors) fields[issue.path || 'scenario'] ??= issue.message;
-        return sendError(reply, 400, { code: 'invalid_input', message: 'scenario ไม่ถูกต้อง', fields });
-      }
-      scenario = sortTimeline(checked.scenario);
+    // ISK-244: 5 rooms a day per client IP. request.ip trusts only Railway's one proxy hop (trustProxy: 1 in server.ts),
+    // so a client's own X-Forwarded-For entries never change who it is counted as.
+    const ip = request.ip;
+    const limit = limiter.take(ip);
+    if (limit.kind === 'limit') {
+      reply.header('retry-after', String(Math.ceil((limit.retryAt - now()) / 1000)));
+      return sendError(reply, 429, { code: 'create_limit', message: CREATE_LIMIT_MESSAGE, retryAt: new Date(limit.retryAt).toISOString() });
     }
 
     // GEN-083: the memory's source games must be ended games of the creator's player code (409 as the lobby edit was).
     const playerCode = parsed.data.playerCode ?? '';
     const sources = checkedMemory(db, parsed.data.memory, playerCode === '' ? null : playerKeyOf(db, playerCode));
     if (sources === undefined) {
+      limiter.refund(ip);
       return sendError(reply, 409, { code: 'not_allowed', message: 'ความทรงจำเลือกได้เฉพาะเกมที่จบแล้วที่คุณเป็นสมาชิก (ตามรหัสผู้เล่น)' });
     }
     // GEN-177: no tone picked = the server default (the Voice data set, set at /admin).
-    const created = await createGame(db, parsed.data, now, options.assets.voice.tone, sources, scenario);
+    // ISK-244: always the default scenario; the Human GM edits it after creating.
+    let created: Awaited<ReturnType<typeof createGame>>;
+    try {
+      created = await createGame(db, parsed.data, now, options.assets.voice.tone, sources);
+    } catch (error) {
+      limiter.refund(ip);
+      throw error;
+    }
     // GEN-082 / GEN-201: the creator's code and opt-out tick link their style like a join does.
     saveJoinStyle(db, { id: created.member.id, gameId: created.member.gameId }, { playerCode, noStyle: parsed.data.noStyle ?? false }, now());
     const body: CreateGameResponse = {
@@ -168,7 +121,7 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
       member: created.member,
       game: created.view,
     };
-    return reply.code(200).send(body);
+    return reply.code(201).send(body);
   });
 
   /** The caller's member row, or a 401 already sent (ISK-233: 410 `game_deleted` for a token of a game its owner deleted). */

@@ -9,7 +9,7 @@ import { npcPrompt, withVoice } from '../src/gm/npc-lines.ts';
 import { gateStyle, getStyleSettings, recordStyleFlags, setStyleSettings, styleIssues } from '../src/gm/style-check.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, type Call } from './visibility-fixture.ts';
 
 // GEN-169: the server's style checker (no AI cost): forbidden phrases of the Voice set + an NPC's pronouns.
 
@@ -31,7 +31,7 @@ describe('style checker (GEN-169)', { timeout: 120_000 }, () => {
   beforeEach(async () => {
     ({ dir, cleanup } = makeTempDir());
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
     call = caller(server);

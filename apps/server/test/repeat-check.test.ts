@@ -6,7 +6,7 @@ import { repeatIssues, REPEAT_LIMITS, similarity } from '../src/gm/repeat-check.
 import { gateStyle, setStyleSettings, styleFlagStats, type StyleIssue } from '../src/gm/style-check.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE } from './visibility-fixture.ts';
+import { CLOCK } from './visibility-fixture.ts';
 
 // ISK-270: the repeat checker (similarity of the new line to the recent ones) and its place in gateStyle.
 
@@ -22,7 +22,7 @@ describe('repeat checker (ISK-270)', { timeout: 120_000 }, () => {
   beforeEach(async () => {
     ({ dir, cleanup } = makeTempDir());
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin('ทดสอบ-270') },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin('ทดสอบ-270') },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
   });

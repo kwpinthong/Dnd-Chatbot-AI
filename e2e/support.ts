@@ -1,5 +1,4 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { E2E_CREATE_CODE } from '../playwright.config.ts';
 
 // ISK-159: a real game for the map journeys, made through the server's own HTTP routes (the Mock AI answers the loot
 // and the GM), so the tests start in the play room. The web page then enters with the token like a returning player.
@@ -37,7 +36,6 @@ async function giveCharacter(seat: Seat, name: string, avatarId: string) {
 /** A started online game. `humanGm`: the creator is the GM and the players A, B join; else A creates and B joins. */
 export async function startGame(humanGm: boolean, players: 2 | 3 = 2): Promise<{ gm?: Seat; a: Seat; b: Seat; c?: Seat }> {
   const created = await call<{ token: string; member: { id: string }; game: { inviteCode: string } }>('POST', '/api/games', null, {
-    createCode: E2E_CREATE_CODE,
     gameName: 'เกมทดสอบแมพ',
     mode: 'online',
     humanGm,

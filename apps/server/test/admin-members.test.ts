@@ -7,7 +7,7 @@ import { ensurePhaseState, recordAction, savePhaseState } from '../src/room/stor
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, type Call } from './visibility-fixture.ts';
 
 /**
  * ISK-018: the server owner kicks a member (POST /api/admin/games/:id/members/:memberId/kick), lists a game's
@@ -52,7 +52,7 @@ describe('ISK-018 admin kick + members + invite code', { timeout: 120_000 }, () 
     resolveCalls = 0;
     turnGate = null;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: (line) => logLines.push(line), rng: null, phaseResolver: resolver },
     );
     call = caller(server);
@@ -82,8 +82,8 @@ describe('ISK-018 admin kick + members + invite code', { timeout: 120_000 }, () 
 
   /** A lobby game: นก (owner, player) and บี joined. */
   async function lobbyGame(name = 'ห้องรอ') {
-    const created = await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: name, mode: 'online', humanGm: false, name: 'นก', pin: '1234' } });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    const created = await call('POST', '/api/games', { body: { gameName: name, mode: 'online', humanGm: false, name: 'นก', pin: '1234' } });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const joined = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name: 'บี', pin: '1111' } });
     expect(joined.status).toBe(200);

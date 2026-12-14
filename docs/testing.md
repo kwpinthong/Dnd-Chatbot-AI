@@ -11,10 +11,10 @@ First time on a machine: `pnpm install` then `pnpm e2e:install` (downloads chrom
 
 ## `pnpm e2e -- <spec>`
 
-`playwright.config.ts` boots the real server on port 3100 (`AI_PROVIDER=mock`, create code `e2e-create-code`, a throw-away
+`playwright.config.ts` boots the real server on port 3100 (`AI_PROVIDER=mock`, `CREATE_LIMIT_PER_DAY=1000`, a throw-away
 SQLite file in the OS temp dir) and vite on port 5174 (proxy to 3100), runs `e2e/<spec>`, then stops both.
-Ports must be free (`reuseExistingServer` is off). Specs live in `e2e/*.e2e.ts`; import `E2E_CREATE_CODE` from
-`playwright.config.ts` for the create code. `e2e/create-game.e2e.ts`: home, สร้างเกม, ห้องรอ.
+Ports must be free (`reuseExistingServer` is off). Specs live in `e2e/*.e2e.ts`; creating a game needs no create code (ISK-244).
+`e2e/create-game.e2e.ts`: home, สร้างเกม, ห้องรอ.
 Failure output (traces, `error-context.md`) goes to `test-results/` (gitignored).
 
 ## `pnpm shots -- --screen <ScreenId> --scenario <id>`

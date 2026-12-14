@@ -55,10 +55,10 @@ function openCreateForm() {
   fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
 }
 
-function fillCreate(values: { createCode?: string; gameName?: string; name?: string; pin?: string } = {}) {
-  const { createCode = 'ลับเฉพาะ', gameName = 'เมืองก่อนอุกกาบาต', name = 'นก', pin = '1234' } = values;
+function fillCreate(values: { gameName?: string; name?: string; pin?: string } = {}) {
+  const { gameName = 'เมืองก่อนอุกกาบาต', name = 'นก', pin = '1234' } = values;
   // GEN-090 C2: a field tells its error once the creator leaves it, and the button is off while one is wrong.
-  for (const [label, value] of [['Create code', createCode], ['ชื่อเกม', gameName], ['ชื่อผู้เล่นของคุณ', name], ['PIN ของคุณ', pin]] as const) {
+  for (const [label, value] of [['ชื่อเกม', gameName], ['ชื่อผู้เล่นของคุณ', name], ['PIN ของคุณ', pin]] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
@@ -110,7 +110,6 @@ describe('Create game + Lobby (GEN-025)', () => {
     expect(await screen.findByText('K7Q-2MX')).toBeTruthy();
     const [call] = callsTo(fetchMock, 'POST', '/api/games');
     expect(JSON.parse(String(call![1]?.body))).toEqual({
-      createCode: 'ลับเฉพาะ',
       gameName: 'เมืองก่อนอุกกาบาต',
       mode: 'online',
       humanGm: true,
@@ -178,31 +177,18 @@ describe('Create game + Lobby (GEN-025)', () => {
     expect(JSON.parse(String(call![1]?.body))).toMatchObject({ mode: 'single', humanGm: false });
   });
 
-  it('C3: a wrong create code is shown at the create code field and nothing is kept', async () => {
+  it('ISK-244: a 429 create_limit is shown under the create button and nothing is kept', async () => {
     stubApi({
-      'POST /api/games': () => Response.json({ code: 'wrong_create_code', message: 'create code ไม่ถูกต้อง' }, { status: 403 }),
+      'POST /api/games': () => Response.json({ code: 'create_limit', message: 'สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้', retryAt: '2026-12-14T17:00:00.000Z' }, { status: 429 }),
     });
 
     render(<App apiBaseUrl="" />);
     openCreateForm();
-    fillCreate({ createCode: 'เดา' });
+    fillCreate();
     submitCreate();
 
-    expect(await screen.findByText('create code ไม่ถูกต้อง')).toBeTruthy();
-    expect(screen.getByLabelText('Create code').getAttribute('aria-invalid')).toBe('true');
+    expect(await screen.findByText('สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้')).toBeTruthy();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
-  });
-
-  it('C3: an empty create code is flagged without calling the server', async () => {
-    const fetchMock = stubApi({});
-
-    render(<App apiBaseUrl="" />);
-    openCreateForm();
-    fillCreate({ createCode: '' });
-    submitCreate();
-
-    expect(await screen.findByText('กรุณาใส่ create code')).toBeTruthy();
-    expect(callsTo(fetchMock, 'POST', '/api/games')).toHaveLength(0);
   });
 
   it('C5 / ISK-019: every member sees why the game cannot start yet; there is no start button', async () => {

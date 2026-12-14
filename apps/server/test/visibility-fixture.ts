@@ -1,11 +1,9 @@
 import { CharacterResponse, CreateGameResponse, JoinResponse } from '@isekai/protocol';
 import { expect } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { startServer, type RunningServer, type ServerOptions } from '../src/server.ts';
 import { seedChosenLoot, withLooks } from './helpers.ts';
 
-export const CREATE_CODE = 'ลับเฉพาะ-2026';
 export const CLOCK = Date.UTC(2026, 10, 22, 12, 0, 0);
 
 export interface Seat {
@@ -45,7 +43,7 @@ export function caller(server: RunningServer): Call {
 
 export async function startTestServer(dataDir: string, options: ServerOptions = {}): Promise<RunningServer> {
   return startServer(
-    { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE) },
+    { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
     // rng null: no start scenarios (GEN-065), so the tests written before it keep everyone at locations[0]
     // with the GEN-047 starting stats. start-scenarios.test.ts passes its own Rng.
     { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null, ...options },
@@ -69,9 +67,9 @@ export interface Table {
 export async function startedTable(server: RunningServer, humanGm: boolean, extra: Record<string, unknown> = {}): Promise<Table> {
   const call = caller(server);
   const created = await call('POST', '/api/games', {
-    body: { createCode: CREATE_CODE, gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm, name: humanGm ? 'จีเอ็ม' : 'นก', pin: '1234', ...extra },
+    body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm, name: humanGm ? 'จีเอ็ม' : 'นก', pin: '1234', ...extra },
   });
-  expect(created.status, JSON.stringify(created.body)).toBe(200);
+  expect(created.status, JSON.stringify(created.body)).toBe(201);
   const game = CreateGameResponse.parse(created.body);
   const owner = { token: game.token, memberId: game.member.id };
 
