@@ -50,6 +50,8 @@ const TIME_MIGRATION = journal.entries.findIndex((e) => e.tag.endsWith('_time_pe
 const PHASE_RENAMED: Record<string, string> = { MORNING: 'EOSORIA' };
 /** The other one: 0038_ruling_vote_copy (GEN-171) copies each ruling_vote row into response_vote as `ruling-…`. */
 const RULING_COPY = journal.entries.findIndex((e) => e.tag.endsWith('_ruling_vote_copy'));
+/** Tables a migration drops on purpose: ISK-259 removed the player PIN, and its wrong-PIN log (pin_failure) with it. */
+const DROPPED_TABLES = new Set(['pin_failure']);
 
 function valueFor(column: Column, row: number, appliedCount: number): unknown {
   if (column.name === 'phase') return appliedCount <= TIME_MIGRATION ? 'MORNING' : 'EOSORIA';
@@ -110,6 +112,10 @@ describe('C6: migrating a DB from an older version keeps its data and gives new 
       expect(sqlite.pragma('integrity_check')).toEqual([{ integrity_check: 'ok' }]);
       for (const [table, rows] of Object.entries(before)) {
         const now = columnsOf(sqlite, table);
+        if (DROPPED_TABLES.has(table)) {
+          expect(now, `${table} is dropped`).toEqual([]);
+          continue;
+        }
         expect(now.length, `${table} still exists`).toBeGreaterThan(0);
         let after = sqlite.prepare(`select * from "${table}"`).all() as Record<string, unknown>[];
         if (table === 'response_vote' && count <= RULING_COPY) {

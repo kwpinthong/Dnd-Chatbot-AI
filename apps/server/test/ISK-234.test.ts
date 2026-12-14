@@ -3,7 +3,7 @@ import type { Rng } from '@isekai/rules';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
 import { caller, CLOCK, startedTable, startTestServer, type Call, type Seat, type Table } from './visibility-fixture.ts';
@@ -50,11 +50,11 @@ describe('ISK-234 sex + age chips and origin rarity', { timeout: 120_000 }, () =
 
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiLog: () => {}, rng: null },
     );
     call = caller(server);
-    const created = await call('POST', '/api/games', { body: { gameName: 'โต๊ะเพศอายุ', mode: 'online', humanGm: false, name: 'ดิน', pin: '1234' } });
+    const created = await call('POST', '/api/games', { body: { gameName: 'โต๊ะเพศอายุ', mode: 'online', humanGm: false, name: 'ดิน' } });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     return CreateGameResponse.parse(created.body).token;
   }

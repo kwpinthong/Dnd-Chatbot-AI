@@ -18,6 +18,9 @@ test('ISK-249_C1_masthead_compare', async () => {
     name: 'masthead-1366',
     design: { file: 'UI-P1.html', viewport, selector: 'header.masthead' },
     app: { scenario: 'design-play', viewport, selector: '[data-design=masthead]' },
+    // ISK-261: the app has one more button, the door in the gap between the party and the player strip (43 square at x 802.5, y 19).
+    // It is the only thing allowed to differ: its frame is masked, nothing else moves.
+    masks: [{ x: 802, y: 18, w: 45, h: 46 }],
   });
   expect(r.diffPct).toBeLessThanOrEqual(2);
 });

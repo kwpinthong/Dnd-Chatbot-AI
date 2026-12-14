@@ -61,7 +61,7 @@ export interface GameRouteOptions {
 }
 
 /**
- * POST /api/games creates a game (the creator's name + PIN + every setting, ISK-017; ISK-244: no create code, 5 rooms
+ * POST /api/games creates a game (the creator's name, no PIN since ISK-259, + every setting, ISK-017; ISK-244: no create code, 5 rooms
  * a day per IP). The /api/game routes act on the caller's own game, found from the bearer token.
  */
 export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, options: GameRouteOptions) {

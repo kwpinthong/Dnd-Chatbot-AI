@@ -3,7 +3,7 @@ import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DATA_SET_FILES, DATA_SETS, DEFAULT_ASSETS_DIR, type DataSetName } from '../src/assets/load.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
@@ -36,7 +36,7 @@ describe('import a data set from its asset file (GEN-173)', { timeout: 120_000 }
     ({ dir, cleanup } = makeTempDir());
     cpSync(DEFAULT_ASSETS_DIR, assetsDir(), { recursive: true });
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null, assetsDir: assetsDir() },
     );
     call = caller(server);

@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { migrationsFolder } from '../src/db/client.ts';
-import { makeTempDir } from './helpers.ts';
+import { makeTempDir, withoutPin } from './helpers.ts';
 
 interface Journal {
   entries: { idx: number; tag: string }[];
@@ -48,7 +48,7 @@ describe('migration feedback (ISK-010)', () => {
     sqlite.prepare("insert into game_phase (game_id, state, updated_at) values ('g1', '{}', 2)").run();
     const before = {
       games: sqlite.prepare('select * from game').all(),
-      members: sqlite.prepare('select * from member').all(),
+      members: withoutPin(sqlite.prepare('select * from member').all()),
       phases: sqlite.prepare('select * from game_phase').all(),
     };
 

@@ -45,24 +45,6 @@ export function registerAuthRoutes(app: FastifyInstance, db: Db, now: Clock) {
         });
       case 'kicked':
         return sendError(reply, 403, { code: 'kicked', message: 'ชื่อนี้ถูกเจ้าของเกมเชิญออกแล้ว เข้าเกมนี้อีกไม่ได้' });
-      case 'wrong_pin':
-        return sendError(reply, 401, {
-          code: 'wrong_pin',
-          message:
-            outcome.attemptsLeft > 0
-              ? `PIN ไม่ถูกต้อง เหลือ ${outcome.attemptsLeft} ครั้ง`
-              : 'PIN ไม่ถูกต้อง ผิดครบ 5 ครั้ง ชื่อนี้ถูกล็อกชั่วคราว 10 นาที',
-          attemptsLeft: outcome.attemptsLeft,
-        });
-      case 'locked': {
-        const seconds = Math.max(1, Math.ceil((outcome.retryAt - now()) / 1000));
-        reply.header('retry-after', String(seconds));
-        return sendError(reply, 429, {
-          code: 'locked',
-          message: `ชื่อนี้ถูกล็อกชั่วคราวเพราะใส่ PIN ผิดหลายครั้ง ลองใหม่ได้ในอีก ${Math.ceil(seconds / 60)} นาที`,
-          retryAt: new Date(outcome.retryAt).toISOString(),
-        });
-      }
       case 'joined': {
         const body: JoinResponse = {
           token: outcome.token,
@@ -93,7 +75,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: Db, now: Clock) {
 /** ISK-021: the 401 of a player route: a sent token the server no longer knows = `session_expired`, no token = `unauthorized`. */
 export function noSession(authorization: string | undefined): ApiError {
   return bearerToken(authorization)
-    ? { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยชื่อและ PIN เดิม' }
+    ? { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยโค้ดห้องและชื่อเดิม' }
     : { code: 'unauthorized', message: 'ยังไม่ได้เข้าเกม หรือ session หมดอายุ' };
 }
 

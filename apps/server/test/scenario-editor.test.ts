@@ -61,7 +61,7 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
 
   const postGame = (humanGm: boolean, name: string, scenario?: unknown) =>
     call('POST', '/api/games', {
-      body: { gameName: 'ห้องทดสอบ', mode: 'online', humanGm, name, pin: '1234', ...(scenario === undefined ? {} : { scenario }) },
+      body: { gameName: 'ห้องทดสอบ', mode: 'online', humanGm, name, ...(scenario === undefined ? {} : { scenario }) },
     });
 
   /** ISK-244: the game is created with the default; a GM's own `scenario` is stored on the game afterwards (the create ignores it). */
@@ -74,7 +74,7 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
   }
 
   async function join(inviteCode: string, name: string) {
-    const res = await call('POST', '/api/join', { body: { inviteCode, name, pin: '1111' } });
+    const res = await call('POST', '/api/join', { body: { inviteCode, name } });
     expect(res.status, res.text).toBe(200);
     return { ...JoinResponse.parse(res.body), raw: res.text };
   }

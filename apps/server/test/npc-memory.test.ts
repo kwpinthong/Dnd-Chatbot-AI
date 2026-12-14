@@ -343,7 +343,7 @@ describe('GEN-146 NPC memory', () => {
   it('C8 (cascade): a game deleted takes its memory lines with it', () => {
     opened.sqlite.pragma('foreign_keys = ON');
     opened.sqlite.prepare("insert into game (id, invite_code, name, created_at) values ('g1', 'ABC123', 'เกม', 1)").run();
-    opened.sqlite.prepare("insert into member (id, game_id, name, name_key, pin_hash, role, created_at) values ('m1', 'g1', 'm1', 'm1', 'x', 'player', 1)").run();
+    opened.sqlite.prepare("insert into member (id, game_id, name, name_key, role, created_at) values ('m1', 'g1', 'm1', 'm1', 'player', 1)").run();
     record([outcome({ npc: 'malcolm' })], { 'act-1': 'ซื้อขนมปัง' });
     expect(rows()).toHaveLength(1);
     opened.sqlite.prepare("delete from game where id = 'g1'").run();

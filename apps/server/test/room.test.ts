@@ -119,7 +119,7 @@ describe('GEN-056 play room', { timeout: 60_000 }, () => {
     const created = CreateGameResponse.parse(
       (
         await call('POST', '/api/games', {
-          body: { gameName: 'ยังไม่เริ่ม', mode: 'single', humanGm: false, name: 'โซโล่', pin: '1234' },
+          body: { gameName: 'ยังไม่เริ่ม', mode: 'single', humanGm: false, name: 'โซโล่' },
         })
       ).body,
     );
@@ -372,7 +372,7 @@ describe('GEN-056 play room', { timeout: 60_000 }, () => {
     const created = CreateGameResponse.parse(
       (
         await call('POST', '/api/games', {
-          body: { gameName: 'คนเดียว', mode: 'single', humanGm: false, name: 'โซโล่', pin: '1234' },
+          body: { gameName: 'คนเดียว', mode: 'single', humanGm: false, name: 'โซโล่' },
         })
       ).body,
     );

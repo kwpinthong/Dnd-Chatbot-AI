@@ -1,7 +1,7 @@
 import { AdminCorrectionsExportResponse } from '@isekai/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { deleteGame as removeGame } from '../src/game/service.ts';
 import { insertEntry } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
@@ -27,7 +27,7 @@ describe('GEN-189 vote snapshot on game delete', { timeout: 60_000 }, () => {
     const tmp = makeTempDir();
     cleanup = tmp.cleanup;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
   });

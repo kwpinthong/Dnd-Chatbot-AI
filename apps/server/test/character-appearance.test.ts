@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest, AiProvider } from '../src/ai/provider.ts';
 import { mockReply } from '../src/ai/providers/mock.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { cannedGmAnswer, contextOf } from '../src/gm/mock-gm.ts';
 import type { NarrationContext } from '../src/gm/context.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
@@ -42,7 +42,7 @@ describe('character avatar + appearance chips (ISK-006)', { timeout: 120_000 }, 
 
   async function boot(aiProvider?: AiProvider) {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiLog: () => {}, rng: null, ...(aiProvider ? { aiProvider } : {}) },
     );
     call = caller(server);
@@ -50,12 +50,12 @@ describe('character avatar + appearance chips (ISK-006)', { timeout: 120_000 }, 
 
   async function lobby() {
     const created = await call('POST', '/api/games', {
-      body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+      body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก' },
     });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const join = async (name: string) => {
-      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name, pin: '1111' } });
+      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name } });
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const joined = JoinResponse.parse(res.body);
       return { token: joined.token, memberId: joined.member.id };

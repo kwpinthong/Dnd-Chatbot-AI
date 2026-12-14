@@ -161,11 +161,11 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'PUT /api/game/rating': { method: 'PUT', path: '/api/game/rating', body: { score: 9, comment: 'สนุก' } },
     'PUT /api/game/entries/:seq/vote': { method: 'PUT', path: '/api/game/entries/1/vote', body: { vote: 'up' } },
     'PUT /api/game/rating/votes/:sourceRef': { method: 'PUT', path: '/api/game/rating/votes/1-EOSORIA-1-1', body: { vote: 'up' } },
-    'POST /api/join': { method: 'POST', path: '/api/join', body: { inviteCode: t.inviteCode, name: playerNameOf(t, me), pin: '1111' } },
+    'POST /api/join': { method: 'POST', path: '/api/join', body: { inviteCode: t.inviteCode, name: playerNameOf(t, me) } },
     'POST /api/games': {
       method: 'POST',
       path: '/api/games',
-      body: { gameName: 'เกมใหม่', mode: 'online', humanGm: false, name: 'คนใหม่', pin: '1234' },
+      body: { gameName: 'เกมใหม่', mode: 'online', humanGm: false, name: 'คนใหม่' },
     },
     // Last: it ends the session.
     'POST /api/logout': { method: 'POST', path: '/api/logout' },

@@ -2,7 +2,7 @@ import { ApiError, GameLogResponse, GameRatingResponse, GameLearningResponse, Gm
 import { CONTRACT, CONTRACT_SCHEMAS, PENDING_FIELDS, type HttpItem } from '@isekai/protocol/contract';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { ensurePhaseState, recordAction, savePhaseState } from '../src/room/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
@@ -28,7 +28,7 @@ describe('GEN-103 GM console + end page + Learning library on the real backend',
     const tmp = makeTempDir();
     cleanup = tmp.cleanup;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_RETRY_DELAY_MS: '0', AI_MAX_RETRIES: '0' }), aiLog: () => {}, rng: null },
     );
   });

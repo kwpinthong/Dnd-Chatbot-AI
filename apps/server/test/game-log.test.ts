@@ -98,7 +98,7 @@ describe('game summary / log (GEN-037)', { timeout: 120_000 }, () => {
 
   it('in the lobby: status lobby, no point on the clock, no entries; it does not start the clock either', async () => {
     const created = await caller(server!)('POST', '/api/games', {
-      body: { gameName: 'ยังไม่เริ่ม', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+      body: { gameName: 'ยังไม่เริ่ม', mode: 'online', humanGm: false, name: 'นก' },
     });
     const game = CreateGameResponse.parse(created.body);
     const log = GameLogResponse.parse((await getLog(game.token)).body);

@@ -1,6 +1,6 @@
 import { AdminCorrectionResponse, AdminCorrectionsExportResponse, AdminDownvotesResponse, ResponseVoteResponse, RoomEntry } from '@isekai/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { insertEntry } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
 import { loadAiConfig } from '../src/ai/config.ts';
@@ -25,7 +25,7 @@ describe('GEN-168 👎 reasons + admin "แก้เป็น"', { timeout: 60_0
     cleanup = tmp.cleanup;
     logs.length = 0;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: (line) => logs.push(line), rng: null },
     );
   });

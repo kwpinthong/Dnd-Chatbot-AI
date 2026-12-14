@@ -55,14 +55,14 @@ describe('character: name, appearance, personality + starting values (GEN-047)',
 
   async function createGame(patch: Body = {}) {
     const res = await call('POST', '/api/games', {
-      body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...patch },
+      body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', ...patch },
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     return CreateGameResponse.parse(res.body);
   }
 
   async function joinOk(inviteCode: string, name: string) {
-    const res = await call('POST', '/api/join', { body: { inviteCode, name, pin: '1111' } });
+    const res = await call('POST', '/api/join', { body: { inviteCode, name } });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     return JoinResponse.parse(res.body);
   }

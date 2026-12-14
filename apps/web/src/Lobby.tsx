@@ -66,6 +66,7 @@ export function Lobby({
   onPlayingChange,
   onGameList,
   onLeave,
+  onLeaveRoom,
   onEnterRound,
   enter = false,
   pollMs = 3000,
@@ -80,7 +81,7 @@ export function Lobby({
   onGameList?: () => void;
   /** ISK-002: out of a closed game, to the home page's game list. */
   onLeave?: () => void;
-  /** ISK-260: [ออกจากห้อง] by hand (to the home page + "the seat is still there"); ISK-261 wires it into the play room. Only passed down here. */
+  /** ISK-260: [ออกจากห้อง] by hand (to the home page + "the seat is still there"); ISK-261: passed on to the play room (its door beside the gear, first item of its menu). */
   onLeaveRoom?: () => void;
   /** ISK-024: the end page of a closed game opens the next round (its member + token). */
   onEnterRound?: (member: Member, token: string) => void;
@@ -212,7 +213,7 @@ export function Lobby({
     }
   }, []);
 
-  // ISK-022: every entry refreshes this game's row in เกมของฉัน (its name and code, for a later rejoin with the PIN).
+  // ISK-022: every entry refreshes this game's row in เกมของฉัน (its name and code, for a later rejoin with that code + name).
   useEffect(() => {
     if (!game) return;
     const name = game.members.find((m) => m.id === game.you.memberId)?.name;
@@ -317,6 +318,7 @@ export function Lobby({
           }}
           onClosed={setClosedEvent}
           {...(onEnterRound ? { onEnterRound } : {})}
+          {...(onLeaveRoom ? { onLeaveRoom } : {})}
         />
       </>
     );

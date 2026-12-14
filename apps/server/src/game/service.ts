@@ -12,7 +12,6 @@ import {
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
 import { hashToken, isUniqueViolation, openSession, type Clock } from '../auth/join.ts';
-import { hashPin } from '../auth/pin.ts';
 import { snapshotVotes } from '../admin/vote-review.ts';
 import type { Db } from '../db/client.ts';
 import { character, deletedGameSession, game, learningEntry, member, memberStyle, session } from '../db/schema.ts';
@@ -109,9 +108,9 @@ export function latestRound(db: Db | Tx, row: GameRow): GameRow {
   }
 }
 
-/** ISK-023: the same person in another round: name + PIN (the PIN hash is copied as is to the next round). */
+/** ISK-023: the same person in another round: the same name key (ISK-259: there is no PIN; a name is one seat per round). */
 function sameMemberIn(db: Db | Tx, me: MemberRow, gameId: string): MemberRow | undefined {
-  return db.select().from(member).where(and(eq(member.gameId, gameId), eq(member.nameKey, me.nameKey), eq(member.pinHash, me.pinHash))).get();
+  return db.select().from(member).where(and(eq(member.gameId, gameId), eq(member.nameKey, me.nameKey))).get();
 }
 
 /** ISK-023: `me` as a (not kicked) member of another round `gameId` of the same room; undefined = not theirs. */
@@ -196,7 +195,6 @@ export interface CreatedGame {
  * Human GM on: the creator is the GM (no character, no player slot). Off: the creator is a player.
  */
 export async function createGame(db: Db, input: CreateGameRequest, now: Clock, defaultTone: GameTone = 'A', learningSources: string[] | null = null, scenario?: Scenario): Promise<CreatedGame> {
-  const pinHash = await hashPin(input.pin);
   return db.transaction((tx) => {
     const t = now();
     const gameId = randomUUID();
@@ -205,8 +203,6 @@ export async function createGame(db: Db, input: CreateGameRequest, now: Clock, d
       gameId,
       name: input.name,
       nameKey: nameKey(input.name),
-      pinHash,
-      lockedUntil: null,
       role: input.humanGm ? 'gm' : 'player',
       kickedAt: null,
       readyAt: null,
@@ -366,7 +362,7 @@ export function setRematchReady(db: Db, me: MemberRow, ready: boolean, now: Cloc
 
 /**
  * ISK-023: the next round of the room: the same settings and scenario, the room code, and every member not kicked
- * (name + PIN hash + role, player code link) with nothing of the old round (no character, loot, Karma). It waits at
+ * (name + role, player code link) with nothing of the old round (no character, loot, Karma). It waits at
  * the lobby like a new game: characters first, then everyone's ready starts it at day 1 (`tryStart`).
  */
 function createNextRound(tx: Tx, old: GameRow, t: number): string {
@@ -374,7 +370,7 @@ function createNextRound(tx: Tx, old: GameRow, t: number): string {
   const ids = new Map<string, string>();
   const members: MemberRow[] = activeMembers(tx, old.id).map((m) => {
     ids.set(m.id, randomUUID());
-    return { ...m, id: ids.get(m.id)!, gameId: id, lockedUntil: null, readyAt: null, rematchReadyAt: null, createdAt: t };
+    return { ...m, id: ids.get(m.id)!, gameId: id, readyAt: null, rematchReadyAt: null, createdAt: t };
   });
   // The old round keeps its id as its code: a typed code is normalised (no '-', upper case), so it never matches.
   tx.update(game).set({ inviteCode: old.id }).where(eq(game.id, old.id)).run();
@@ -410,7 +406,7 @@ export function renewGameInviteCode(tx: Db | Tx, gameId: string): string {
 }
 
 /**
- * ISK-018: kicked = blocked: sessions are deleted and the row stays so the name + PIN cannot rejoin.
+ * ISK-018: kicked = blocked: sessions are deleted and the row stays so the name cannot rejoin.
  * ISK-232: a kicked owner hands the room to the earliest active player (same transaction as the kick).
  */
 export function blockMember(tx: Db | Tx, memberId: string, at: number): void {

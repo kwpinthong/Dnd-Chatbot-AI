@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin, verifyPin } from '../src/auth/pin.ts';
+import { hashSecret, verifySecret } from '../src/auth/pin.ts';
 import { loadConfig } from '../src/config.ts';
 import { CREATE_CODE_LIMIT } from '../src/game/create-code.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
@@ -54,9 +54,9 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
   it('ISK-115_C3_direct_wins_over_hash_with_one_log_line', async () => {
     await boot({
       ADMIN_PASSWORD: 'moonlight-42',
-      ADMIN_CODE_HASH: await hashPin('old-code-99'),
+      ADMIN_CODE_HASH: await hashSecret('old-code-99'),
       CREATE_CODE: 'sunrise-777',
-      CREATE_CODE_HASH: await hashPin('old-create-99'),
+      CREATE_CODE_HASH: await hashSecret('old-create-99'),
     });
     expect((await login('moonlight-42')).status).toBe(200);
     const old = await login('old-code-99');
@@ -90,7 +90,7 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
   });
 
   it('ISK-115_C5_hash_only_and_nothing_set', async () => {
-    await boot({ ADMIN_CODE_HASH: await hashPin('old-code-99') });
+    await boot({ ADMIN_CODE_HASH: await hashSecret('old-code-99') });
     expect((await login('old-code-99')).status).toBe(200);
     await server?.close();
 
@@ -113,7 +113,7 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
   });
 
   it('ISK-115_fingerprint_hash_only_is_sha256_of_hash', async () => {
-    const hash = await hashPin('old-code-99');
+    const hash = await hashSecret('old-code-99');
     const config = loadConfig({ ADMIN_CODE_HASH: hash }, log);
     expect(config.adminSecretFingerprint).toMatch(/^[0-9a-f]{64}$/);
     expect(config.adminSecretFingerprint).toBe(createHash('sha256').update(hash).digest('hex'));
@@ -126,7 +126,7 @@ describe('ISK-115 direct secrets from env', { timeout: 60_000 }, () => {
     expect(json).not.toContain('moonlight-42');
     expect(json).not.toContain('sunrise-777');
     expect(config.adminCodeHash).toMatch(/^scrypt\$/);
-    expect(await verifyPin('moonlight-42', config.adminCodeHash!)).toBe(true);
+    expect(await verifySecret('moonlight-42', config.adminCodeHash!)).toBe(true);
   });
 
   it('ISK-115_C8_fingerprint_stable', () => {

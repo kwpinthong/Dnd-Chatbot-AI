@@ -163,7 +163,7 @@ describe('character loot from the Asset sheet: Rank B skills / items (GEN-048, G
 
   async function createGame(patch: Record<string, unknown> = {}) {
     const res = await call('POST', '/api/games', {
-      body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: OWNER_NAME, pin: '1234', ...patch },
+      body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: OWNER_NAME, ...patch },
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     return CreateGameResponse.parse(res.body);
@@ -523,7 +523,7 @@ describe('character loot from the Asset sheet: Rank B skills / items (GEN-048, G
     const offer = lootOf(await rollLoot(me.token)).offer!;
     lootOf(await choose(me.token, { skillIds: [offer.skills[0]!.id], itemIds: [offer.items[0]!.id] }));
 
-    const joined = await call('POST', '/api/join', { body: { inviteCode: me.game.inviteCode, name: 'เบล', pin: '1111' } });
+    const joined = await call('POST', '/api/join', { body: { inviteCode: me.game.inviteCode, name: 'เบล' } });
     expect(joined.status, JSON.stringify(joined.body)).toBe(200);
     const bel = JoinResponse.parse(joined.body);
     const belCharacter = withLooks({ name: 'เบลล่า', appearance: 'ชายร่างสูงถือไม้เท้า', personality: 'ใจร้อน ชอบเสี่ยง' });

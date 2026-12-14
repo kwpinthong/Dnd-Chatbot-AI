@@ -16,7 +16,7 @@ const HOUR = 3_600_000;
 const START = Date.UTC(2026, 11, 14, 13, 0, 0);
 const NEXT_MIDNIGHT = '2026-12-14T17:00:00.000Z';
 const LIMIT_MESSAGE = 'สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้';
-const BODY = { gameName: 'หุบเขาเถ้าถ่าน', mode: 'online', humanGm: false, name: 'ไค', pin: '1234' };
+const BODY = { gameName: 'หุบเขาเถ้าถ่าน', mode: 'online', humanGm: false, name: 'ไค' };
 
 describe('ISK-244 create a room without a create code', { timeout: 60_000 }, () => {
   let dataDir = '';

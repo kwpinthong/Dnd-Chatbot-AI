@@ -113,46 +113,41 @@ describe('C1 the character steps show where you are and let you go back', () => 
 });
 
 describe('C2 a wrong value is told in Thai at its field and the next button stays off', () => {
-  it('Join: an empty name and a short PIN', () => {
+  it('Join: an empty name', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<JoinForm apiBaseUrl={base('guest')} onJoined={noop} />);
     expect(button('เข้าร่วม').disabled).toBe(true);
 
     type('โค้ดเกม', 'K7Q-2MX');
     fireEvent.blur(screen.getByLabelText('ชื่อผู้เล่น'));
-    type('PIN', '12');
 
     expect(within(fieldOf('ชื่อผู้เล่น')).getByRole('alert').textContent).toBe('กรุณาใส่ชื่อผู้เล่น');
-    expect(within(fieldOf('PIN')).getByRole('alert').textContent).toBe('PIN ต้องเป็นตัวเลข 4-6 หลัก');
     expect(within(fieldOf('โค้ดเกม')).queryByRole('alert')).toBeNull();
     expect(button('เข้าร่วม').disabled).toBe(true);
     fireEvent.click(button('เข้าร่วม'));
     expect(fetchSpy).not.toHaveBeenCalled();
 
     type('ชื่อผู้เล่น', 'นก');
-    type('PIN', '1234');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(button('เข้าร่วม').disabled).toBe(false);
   });
 
   it('Join: a field is not flagged before the player has left it', () => {
     render(<JoinForm apiBaseUrl={base('guest')} onJoined={noop} />);
-    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('โค้ดเกม'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('โค้ดเกม'), { target: { value: '' } });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('Create game: an empty game name and a short PIN', () => {
+  it('Create game: an empty game name', () => {
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={noop} onBack={noop} />);
     fireEvent.blur(screen.getByLabelText('ชื่อเกม'));
     type('ชื่อผู้เล่นของคุณ', 'นก');
-    type('PIN ของคุณ', '123');
 
     expect(within(fieldOf('ชื่อเกม')).getByRole('alert').textContent).toBe('กรุณาใส่ชื่อเกม');
-    expect(within(fieldOf('PIN ของคุณ')).getByRole('alert').textContent).toBe('PIN ต้องเป็นตัวเลข 4-6 หลัก');
     expect(button('สร้างเกมและรับโค้ด').disabled).toBe(true);
 
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
-    type('PIN ของคุณ', '1234');
     expect(button('สร้างเกมและรับโค้ด').disabled).toBe(false);
   });
 
@@ -346,14 +341,13 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     render(<JoinForm apiBaseUrl={base('guest')} onJoined={onJoined} />);
     type('โค้ดเกม', 'K7Q-2MX');
     type('ชื่อผู้เล่น', 'นก');
-    type('PIN', '1234');
     type(/รหัสผู้เล่น/, ' PC-7H2K ');
     fireEvent.click(screen.getByLabelText(/ไม่ต้องเก็บสไตล์ของฉัน/));
     fireEvent.click(button('เข้าร่วม'));
 
     await waitFor(() => expect(onJoined).toHaveBeenCalled());
     const body = JSON.parse(String((fetchSpy.mock.calls.at(-1)![1] as RequestInit).body)) as unknown;
-    expect(body).toEqual({ inviteCode: 'K7Q-2MX', name: 'นก', pin: '1234', playerCode: 'PC-7H2K', noStyle: true });
+    expect(body).toEqual({ inviteCode: 'K7Q-2MX', name: 'นก', playerCode: 'PC-7H2K', noStyle: true });
   });
 
   it('Create game (GEN-083): the memory toggle is off by default; it opens once the player code finds ended games and lists them', async () => {
@@ -362,7 +356,6 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
-    type('PIN ของคุณ', '1234');
 
     const toggle = screen.getByRole('switch', { name: 'ความทรงจำจากเกมก่อน' }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
@@ -404,7 +397,6 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
-    type('PIN ของคุณ', '1234');
     type(/รหัสผู้เล่นของคุณ/, 'PC-NEW');
     fireEvent.click(button('ดูเกมที่ใช้ได้'));
     expect(await screen.findByText('ยังไม่มีเกมที่จบแล้วที่คุณเป็นสมาชิก จึงเปิดความทรงจำไม่ได้')).toBeTruthy();
@@ -426,7 +418,6 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
-    type('PIN ของคุณ', '1234');
     type(/รหัสผู้เล่นของคุณ/, ' PC-7H2K ');
     const tick = screen.getByLabelText(/ไม่ต้องเก็บสไตล์ของฉัน/) as HTMLInputElement;
     expect(tick.checked).toBe(false);

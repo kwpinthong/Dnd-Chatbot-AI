@@ -67,14 +67,14 @@ export interface Table {
 export async function startedTable(server: RunningServer, humanGm: boolean, extra: Record<string, unknown> = {}): Promise<Table> {
   const call = caller(server);
   const created = await call('POST', '/api/games', {
-    body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm, name: humanGm ? 'จีเอ็ม' : 'นก', pin: '1234', ...extra },
+    body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm, name: humanGm ? 'จีเอ็ม' : 'นก', ...extra },
   });
   expect(created.status, JSON.stringify(created.body)).toBe(201);
   const game = CreateGameResponse.parse(created.body);
   const owner = { token: game.token, memberId: game.member.id };
 
   async function join(playerName: string) {
-    const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name: playerName, pin: '1111' } });
+    const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name: playerName } });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const joined = JoinResponse.parse(res.body);
     return { token: joined.token, memberId: joined.member.id };
