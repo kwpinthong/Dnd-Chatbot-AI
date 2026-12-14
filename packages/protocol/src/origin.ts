@@ -14,6 +14,8 @@ export const OriginView = z.strictObject({
   kind: OriginKind,
   /** The origin tier's label, e.g. "จุดเกิดมาตรฐาน". */
   tierLabel: z.string(),
+  /** ISK-234: how rare this start is. `oneIn`: found by 1 in N players (null for the common start). */
+  rarity: z.strictObject({ label: z.string(), oneIn: z.number().int().positive().nullable() }),
   /** The start scenario (Start_Scenarios Name), e.g. "นักดนตรีพเนจรตกอับ". */
   spawnLabel: z.string(),
   /** The place the character woke up at. */

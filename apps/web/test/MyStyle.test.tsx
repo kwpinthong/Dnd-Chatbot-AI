@@ -15,6 +15,7 @@ const STYLE = {
     { verb: 'ATTACK', count: 1 },
   ],
   summary: 'ชอบสังเกตก่อนลงมือ',
+  items: [],
 };
 
 type Call = { method: string; url: string; body: unknown };

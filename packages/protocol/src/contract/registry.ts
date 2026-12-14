@@ -154,6 +154,8 @@ export const CONTRACT_SCHEMAS = {
   GameLearningResponse: p.GameLearningResponse,
   PlayerStyleRequest: p.PlayerStyleRequest,
   PlayerStyleResponse: p.PlayerStyleResponse,
+  PlayerStyleItemRequest: p.PlayerStyleItemRequest,
+  PlayerStyleItemDeleteRequest: p.PlayerStyleItemDeleteRequest,
   AdminDownvotesResponse: p.AdminDownvotesResponse,
   AdminCorrectionRequest: p.AdminCorrectionRequest,
   AdminCorrectionResponse: p.AdminCorrectionResponse,
@@ -379,9 +381,11 @@ export const CONTRACT: readonly ContractItem[] = [
   http('POST', '/api/admin/style-review/voice/:version/restore', null, 'StyleReviewResponse', ready('GEN-178', 'admin', ['vote-review'], 'ย้อน Voice เป็นเวอร์ชันนั้น (บันทึกเป็น edit ใหม่ เวอร์ชันใหม่กว่ายังอยู่ในประวัติ); ไม่มี = 404 `response_not_found`')),
 
   // --- player style (player code, Q-167) ---
-  http('POST', '/api/style', 'PlayerStyleRequest', 'PlayerStyleResponse', ready('GEN-082', 'any', ['my-style'], 'สไตล์ของรหัสนั้น: top 3 verb + โทนสั้น จากเกมที่จบแล้ว (ไม่มีเกณฑ์คะแนน) หรือ `style: null`; รหัสอยู่ใน body เท่านั้น เก็บแค่ HMAC; รหัสที่ไม่เคยใช้ = 403 (ผิด 5 ครั้ง / 10 นาที ต่อ IP = 429); มี session ของสมาชิกที่รหัสไม่ตรง = 403')),
+  http('POST', '/api/style', 'PlayerStyleRequest', 'PlayerStyleResponse', ready('GEN-082', 'any', ['my-style'], 'สไตล์ของรหัสนั้น: top 3 verb + โทนสั้น + ISK-235 `items` ทีละข้อ (ป้ายไทย, จำนวนเกม, เปิด/ปิด; ไม่รวมข้อที่ลบ; games มากสุดก่อน สูงสุด 10) จากเกมที่จบแล้ว (ไม่มีเกณฑ์คะแนน) หรือ `style: null`; รหัสอยู่ใน body เท่านั้น เก็บแค่ HMAC; รหัสที่ไม่เคยใช้ = 403 (ผิด 5 ครั้ง / 10 นาที ต่อ IP = 429); มี session ของสมาชิกที่รหัสไม่ตรง = 403')),
   http('PUT', '/api/style/opt-out', 'PlayerStyleRequest', 'PlayerStyleResponse', ready('GEN-082', 'any', ['my-style', 'join'], '"ไม่ให้เก็บสไตล์ฉัน" ของรหัสนั้นทุกเกม (`optOut` จำเป็น); เกมที่จบหลังจากนี้ไม่สร้างสไตล์ใหม่ และ AI ไม่ได้สไตล์นี้')),
-  http('POST', '/api/style/delete', 'PlayerStyleRequest', 'PlayerStyleResponse', ready('GEN-082', 'any', ['my-style'], 'ลบสไตล์ทั้งหมดของรหัสนั้น (ลบจริง ไม่มี undo) แล้วตอบ `style: null`')),
+  http('POST', '/api/style/delete', 'PlayerStyleRequest', 'PlayerStyleResponse', ready('GEN-082', 'any', ['my-style'], 'ลบสไตล์ทั้งหมดของรหัสนั้น (ลบจริง ไม่มี undo) แล้วตอบ `style: null`; ISK-235: ลบการตั้งค่ารายข้อของรหัสนั้นด้วย')),
+  http('PUT', '/api/style/item', 'PlayerStyleItemRequest', 'PlayerStyleResponse', ready('ISK-235', 'any', ['my-style'], 'เปิด/ปิดสไตล์ทีละข้อ (`verb` ต้องอยู่ใน `style.items`); ข้อที่ปิดยังแสดงใน `items` (`enabled: false`) แต่ไม่อยู่ใน `verbs` / `summary` และไม่ถูกส่งให้ AI; รหัสผิด / ยังไม่มีสไตล์ / verb ไม่อยู่ใน items = 404 `style_item_not_found` (รหัสผิดนับรวมล็อก IP เหมือน /api/style)')),
+  http('POST', '/api/style/item/delete', 'PlayerStyleItemDeleteRequest', 'PlayerStyleResponse', ready('ISK-235', 'any', ['my-style'], 'ลบสไตล์ข้อนั้นถาวร: ไม่แสดงใน `items` และไม่ส่ง AI อีกแม้เกมหลังจากนี้จะแท็ก verb นั้นอีก; 404 แบบเดียวกับ PUT /api/style/item')),
 
   // --- ISK-010: Report & Feedback (screens: ISK-011) ---
   http('POST', '/api/feedback', 'FeedbackInput', 'FeedbackRow', ready('ISK-010', 'player', ['feedback'], '201; ทุกสมาชิกที่มี session (ไม่มี = 401); เกม / สมาชิกจาก session; day / period / turn จาก state ของเกม (ยังไม่มีเทิร์น = null) ไม่เชื่อ body; 400 `text_required` / `text_too_long` (> 1000 code point) / `invalid_type` / `invalid_page`; userAgent ตัดที่ 300; 5 ครั้ง / 10 นาที / สมาชิก (นับจากตาราง) = 429 `rate_limited`; ไม่ส่งถึงผู้เล่นอื่น ไม่ log ข้อความ')),
