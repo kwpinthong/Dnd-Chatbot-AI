@@ -40,6 +40,8 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     // GEN-056: the play room's WebSocket (a plain GET is 404, no body). Its events are scanned in room.test.ts.
     'GET /api/game/room': { method: 'GET', path: '/api/game/room' },
     'GET /api/game/scenario': { method: 'GET', path: '/api/game/scenario' },
+    // ISK-245: the Human GM's save; a player's PUT is 403 with no scenario in the body.
+    'PUT /api/game/scenario': { method: 'PUT', path: '/api/game/scenario', body: { scenario: defaultScenario() } },
     // ISK-006: the appearance chips a new character may pick (no login).
     'GET /api/appearance-options': { method: 'GET', path: '/api/appearance-options' },
     // ISK-189: the random-personality phrases (no login).

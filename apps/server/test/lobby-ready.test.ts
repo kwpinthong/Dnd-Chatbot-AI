@@ -228,7 +228,6 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     const [b] = t.players as [Seat];
     const attempts: [string, string, unknown][] = [
       ['PATCH', '/api/game', { gameName: 'ชื่อใหม่', mode: 'single' }],
-      ['PUT', '/api/game/scenario', { ...defaultScenario(), name: 'แก้แล้ว' }],
       ['POST', '/api/game/scenario/reset', undefined],
       ['POST', '/api/game/invite-code', undefined],
       ['DELETE', `/api/game/members/${b.memberId}`, undefined],

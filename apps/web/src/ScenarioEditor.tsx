@@ -1,7 +1,7 @@
 import { eventTurnCount, PHASE_LABEL, PHASES as PERIODS, Scenario, TURNS_PER_PERIOD, type Phase } from '@isekai/protocol';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { RovingTabs, panelId, tabId } from './play/chat/RovingTabs.tsx';
-import { scenarioCall } from './scenario-api.ts';
+import { scenarioCall, scenarioSaveCall } from './scenario-api.ts';
 import './pregame.css';
 import './scenario-editor.css';
 import { Button, Field, Panel, Toast, type FieldControl } from './ui/index.ts';
@@ -22,10 +22,10 @@ const num = (raw: string) => (raw === '' ? Number.NaN : Number(raw));
 const shown = (n: number) => (Number.isNaN(n) ? '' : n);
 
 /**
- * ISK-019: the Human GM reads the game's scenario in the lobby; it was set at creation (POST /api/games) and nobody
- * edits it after (ISK-017).
+ * ISK-245: the Human GM edits the game's scenario from the lobby: loaded with GET /api/game/scenario, saved with PUT
+ * (until the game starts; `locked` = read-only). A 400 shows the server's messages under the fields of their paths.
  */
-export function ScenarioViewer({
+export function GameScenarioEditor({
   apiBaseUrl,
   token,
   onClose,
@@ -37,6 +37,8 @@ export function ScenarioViewer({
   onSessionLost: () => void;
 }) {
   const [scenario, setScenario] = useState<Scenario>();
+  const [locked, setLocked] = useState(true);
+  const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
   useEffect(() => {
     let cancelled = false;
@@ -44,7 +46,10 @@ export function ScenarioViewer({
       if (cancelled) return;
       if (result.kind === 'session_lost') onSessionLost();
       else if (result.kind === 'error') setError(result.message);
-      else setScenario(result.data.scenario);
+      else {
+        setScenario(result.data.scenario);
+        setLocked(result.data.locked);
+      }
     });
     return () => {
       cancelled = true;
@@ -63,8 +68,32 @@ export function ScenarioViewer({
       </section>
     );
   }
+  async function save(next: Scenario) {
+    const result = await scenarioSaveCall(apiBaseUrl, token, next);
+    if (result.kind === 'ok') {
+      setFields({});
+      return;
+    }
+    if (result.kind === 'session_lost') {
+      onSessionLost();
+      throw new Error('session หมดอายุ');
+    }
+    if (result.kind === 'invalid') setFields(result.fields);
+    throw new Error(result.message);
+  }
   return (
-    <ScenarioEditor value={scenario} locked lockedNote="ตั้ง scenario ตอนสร้างเกมแล้ว แก้ไม่ได้ (แทรกเหตุการณ์ระหว่างเล่นทำใน GM console)" actions={back} />
+    <ScenarioEditor
+      value={scenario}
+      onChange={(next) => {
+        setScenario(next);
+        setFields({});
+      }}
+      onSave={save}
+      fields={fields}
+      locked={locked}
+      lockedNote="เกมเริ่มแล้ว แก้ไม่ได้ (แทรกเหตุการณ์ระหว่างเล่นทำใน GM console)"
+      actions={back}
+    />
   );
 }
 
@@ -457,7 +486,7 @@ export function ScenarioEditor({
       )}
       </div>
       {saveError && <p role="alert" className="pregame__form-error">{saveError}</p>}
-      {saved && <Toast tone="success" onClose={() => setSaved(false)}>บันทึก scenario แล้ว</Toast>}
+      {saved && <Toast tone="success" onClose={() => setSaved(false)}>บันทึกแล้ว</Toast>}
       <div className="scen__bar">
         {onSave && !locked && (
           <Button variant="primary" onClick={save} loading={saving} loadingText="กำลังบันทึก…">

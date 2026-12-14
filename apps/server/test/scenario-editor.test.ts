@@ -22,8 +22,9 @@ const CANARY_EVENT = 'CANARY-event-ล่วงหน้า-วัน-4';
 const CANARY_NPC = 'CANARY-โน้ตลับ-NPC';
 
 /**
- * GEN-046 scenario of a game: the Human GM reads it; PUT /api/game/scenario and the reset are gone (404). ISK-244: POST /api/games
- * ignores a `scenario` (every game starts with the default), so these tests store the GM's scenario on the game directly.
+ * GEN-046 scenario of a game: the Human GM reads it; the reset is gone (404). ISK-245: the GM saves it with PUT /api/game/scenario
+ * before the start (isk-245-scenario-edit.test.ts). ISK-244: POST /api/games ignores a `scenario` (every game starts with the
+ * default), so these tests store the GM's scenario on the game directly.
  */
 describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeout: 60_000 }, () => {
   let dataDir = '';
@@ -92,7 +93,6 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
     return GameScenarioResponse.parse(res.body);
   }
 
-  const putScenario = (token: string, scenario: unknown) => call('PUT', '/api/game/scenario', { token, body: scenario });
   const resetScenario = (token: string) => call('POST', '/api/game/scenario/reset', { token });
   const error = (body: unknown) => ApiError.parse(body);
   const gameCount = () => (server!.db.prepare('select count(*) as n from game').get() as { n: number }).n;
@@ -211,13 +211,11 @@ describe('scenario set at creation, read by the GM (GEN-046, ISK-017)', { timeou
     expect(solo.game.canEditScenario).toBe(false);
   });
 
-  it('C3 (ISK-017): nobody edits the scenario after creation: PUT and reset are 404 for the GM and players; it stays as it was', async () => {
+  it('C3 (ISK-017, ISK-245): the reset is 404 for the GM and players, a player cannot PUT (403); it stays as it was', async () => {
     const { gm, nok } = await gmGame();
     const edited = { ...defaultScenario(), name: 'แอบแก้' };
-    for (const token of [gm.token, nok.token]) {
-      expect((await putScenario(token, edited)).status).toBe(404);
-      expect((await resetScenario(token)).status).toBe(404);
-    }
+    for (const token of [gm.token, nok.token]) expect((await resetScenario(token)).status).toBe(404);
+    expect((await call('PUT', '/api/game/scenario', { token: nok.token, body: { scenario: edited } })).status).toBe(403);
     expect((await call('GET', '/api/game/scenario', { token: nok.token })).status).toBe(403);
     expect((await getScenario(gm.token)).scenario).toEqual(defaultScenario());
   });

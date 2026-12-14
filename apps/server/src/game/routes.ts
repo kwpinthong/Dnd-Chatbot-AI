@@ -27,7 +27,7 @@ import type { Db } from '../db/client.ts';
 import { checkedMemory } from '../learning/memory.ts';
 import { playerKeyOf, saveJoinStyle } from '../learning/style.ts';
 import type { Lobby } from '../room/lobby.ts';
-import { readScenario } from '../scenario/editor.ts';
+import { readScenario, saveScenario } from '../scenario/editor.ts';
 import type { WeatherService } from '../weather/service.ts';
 import { checkLooks, type Looks } from './appearance.ts';
 import { createCharacter, getCharacter, updateCharacter, type CharacterOutcome } from './character.ts';
@@ -134,7 +134,7 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     return undefined;
   }
 
-  // Scenario (GEN-046): the Human GM reads it; ISK-017: it is set once at creation, nobody edits it afterwards.
+  // Scenario (GEN-046): the Human GM reads it (ISK-245: and saves it with PUT below, until the game starts).
   app.get('/api/game/scenario', async (request, reply) => {
     const me = caller(request, reply);
     if (!me) return reply;
@@ -144,6 +144,25 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
       code: 'forbidden',
       message: 'เฉพาะ GM คนของเกมนี้ดู scenario ได้ (เกมที่ไม่มี GM คนใช้ scenario ตั้งต้น)',
     });
+  });
+
+  // ISK-245: the Human GM saves the game's scenario before the game starts (players 403, started game 409).
+  app.put('/api/game/scenario', async (request, reply) => {
+    const me = caller(request, reply);
+    if (!me) return reply;
+    const body = request.body;
+    const input = typeof body === 'object' && body !== null && 'scenario' in body ? (body as { scenario: unknown }).scenario : undefined;
+    const outcome = saveScenario(db, me, input, now());
+    switch (outcome.kind) {
+      case 'ok':
+        return reply.code(200).send({ scenario: outcome.scenario, locked: outcome.locked });
+      case 'game_started':
+        return sendError(reply, 409, { code: 'game_started', message: 'เกมเริ่มแล้ว แก้ฉากไม่ได้' });
+      case 'invalid':
+        return sendError(reply, 400, { code: 'invalid_input', message: 'ฉากไม่ถูกต้อง แก้ช่องที่บอกไว้ก่อน', fields: outcome.fields });
+      case 'forbidden':
+        return sendError(reply, 403, { code: 'forbidden', message: 'เฉพาะ GM คนของเกมนี้แก้ scenario ได้' });
+    }
   });
 
   app.get('/api/game', async (request, reply) => {

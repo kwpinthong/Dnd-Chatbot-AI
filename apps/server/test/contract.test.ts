@@ -123,6 +123,9 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await hit(call, 'GET /api/me', { token: p1.token });
     await hit(call, 'GET /api/game', { token: gm });
     await hit(call, 'GET /api/game/scenario', { token: gm });
+    // ISK-245: a wrong scenario is a 400 ApiError; a right one is saved (200, GameScenarioResponse).
+    await hit(call, 'PUT /api/game/scenario', { token: gm, body: { scenario: { ...defaultScenario(), npcs: [] } } });
+    await hit(call, 'PUT /api/game/scenario', { token: gm, body: { scenario: defaultScenario() } });
     await hit(call, 'GET /api/game/character', { token: p1.token });
     await hit(call, 'GET /api/appearance-options');
     await hit(call, 'GET /api/personality-options');

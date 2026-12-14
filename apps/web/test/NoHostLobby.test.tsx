@@ -337,11 +337,11 @@ describe('ISK-019 lobby with no host', () => {
     expect(screen.getByText('กดพร้อมเพื่อเริ่มเกม')).toBeTruthy();
   });
 
-  it('the Human GM has no ready button and reads the scenario only', () => {
+  it('the Human GM has no ready button and edits the scenario (ISK-245)', () => {
     stubApi({});
     lobby(view({ humanGm: true, you: { memberId: 'm-gm', role: 'gm' }, members: [...view().members, { id: 'm-gm', name: 'จีเอ็ม', role: 'gm', ready: false, hasCharacter: false }] }));
     expect(screen.queryByRole('button', { name: /^(พร้อม|ยกเลิกพร้อม)$/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'ดู scenario' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'แก้ฉาก' })).toBeTruthy();
   });
 });
 

@@ -12,7 +12,7 @@ import { lobbyText, npcDialogueText, toneText } from './ui/strings.ts';
 import { OriginCard } from './OriginCard.tsx';
 import { PlayRoom } from './PlayRoom.tsx';
 import { rememberSession } from './session.ts';
-import { ScenarioViewer } from './ScenarioEditor.tsx';
+import { GameScenarioEditor } from './ScenarioEditor.tsx';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
 import { Button, ErrorState, Panel, Skeleton, Toast } from './ui/index.ts';
 import './pregame.css';
@@ -335,11 +335,11 @@ export function Lobby({
   }
 
   const lobby = game.status === 'lobby';
-  // Only the Human GM reads the scenario (Q-028); it was set at creation, nobody edits it here.
+  // Only the Human GM reads and edits the scenario (Q-028); ISK-245: editable until the game starts.
   const gmOfGame = game.humanGm && game.you.role === 'gm';
 
   if (scenarioOpen) {
-    return <ScenarioViewer apiBaseUrl={apiBaseUrl} token={token} onClose={() => setScenarioOpen(false)} onSessionLost={onSessionLost} />;
+    return <GameScenarioEditor apiBaseUrl={apiBaseUrl} token={token} onClose={() => setScenarioOpen(false)} onSessionLost={onSessionLost} />;
   }
   const you = game.members.find((m) => m.id === game.you.memberId);
   const code = formatInviteCode(game.inviteCode);
@@ -397,7 +397,7 @@ export function Lobby({
         {gmOfGame && (
           <p className="lobby__row">
             <span>Scenario</span>
-            <Button onClick={() => setScenarioOpen(true)}>ดู scenario</Button>
+            <Button onClick={() => setScenarioOpen(true)}>แก้ฉาก</Button>
             <small>เฉพาะ GM ผู้เล่นไม่เห็นเนื้อหา</small>
           </p>
         )}

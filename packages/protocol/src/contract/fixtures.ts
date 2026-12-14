@@ -444,6 +444,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
   GameMemoryView: [{ enabled: false, sources: [] }],
   Scenario: [defaultScenario()],
   GameScenarioResponse: [{ scenario: defaultScenario(), locked: false }],
+  GameScenarioSaveRequest: [{ scenario: defaultScenario() }],
   CharacterRequest: [
     {
       name: 'ลิน',

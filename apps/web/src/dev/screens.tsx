@@ -16,7 +16,7 @@ import { MyGames } from '../MyGames.tsx';
 import { MyStyle } from '../MyStyle.tsx';
 import { OriginCard } from '../OriginCard.tsx';
 import { PlayRoom } from '../PlayRoom.tsx';
-import { ScenarioEditor, ScenarioViewer } from '../ScenarioEditor.tsx';
+import { GameScenarioEditor, ScenarioEditor } from '../ScenarioEditor.tsx';
 import { VoteReview } from '../VoteReview.tsx';
 import { StyleEval } from '../StyleEval.tsx';
 import { StylePanel } from '../StylePanel.tsx';
@@ -153,11 +153,11 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
     },
   },
   'scenario-editor': {
-    // ISK-019: the editor itself is a step of the create form (`create-filled`); after creation the GM reads it.
-    page: 'ScenarioViewer',
+    // ISK-245: the GM edits the game's scenario from the lobby (ISK-244: it is no longer a step of the create form).
+    page: 'GameScenarioEditor',
     socket: false,
     render: ({ baseUrl, token, scenario }) =>
-      scenario.startsWith('scenario-edit') ? <EditableScenario state={scenario} /> : <ScenarioViewer apiBaseUrl={baseUrl} token={token} onClose={noop} onSessionLost={noop} />,
+      scenario.startsWith('scenario-edit') ? <EditableScenario state={scenario} /> : <GameScenarioEditor apiBaseUrl={baseUrl} token={token} onClose={noop} onSessionLost={noop} />,
   },
   lobby: {
     page: 'Lobby',

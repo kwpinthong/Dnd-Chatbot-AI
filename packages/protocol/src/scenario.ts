@@ -389,6 +389,14 @@ export function sortTimeline<T extends Pick<Scenario, 'timeline'>>(scenario: T):
 export const GameScenarioResponse = z.object({ scenario: Scenario, locked: z.boolean() });
 export type GameScenarioResponse = z.infer<typeof GameScenarioResponse>;
 
+/**
+ * ISK-245: body of PUT /api/game/scenario (the Human GM, before the game starts). The server validates `scenario` with
+ * `parseScenario` and answers 400 `invalid_input` with `fields` keyed by the scenario's own paths (`npcs.0.name`).
+ * Typed loosely here so a wrong scenario reaches that check and comes back named by its fields.
+ */
+export const GameScenarioSaveRequest = z.object({ scenario: z.unknown() });
+export type GameScenarioSaveRequest = z.infer<typeof GameScenarioSaveRequest>;
+
 /** The Social Title text for a reputation score in this scenario. */
 export function socialTitleFor(scenario: Pick<Scenario, 'socialTitles'>, reputation: number): string {
   const rep = Math.max(-100, Math.min(100, Math.trunc(reputation)));

@@ -156,7 +156,7 @@ describe('Scenario editor (GEN-046; ISK-244: on its own)', () => {
     );
     render(<App apiBaseUrl="" />);
     expect(await screen.findByText(/ห้องทดสอบ/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /scenario/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /scenario|แก้ฉาก/ })).toBeNull();
     expect(callsTo(fetchMock, 'GET', '/api/game/scenario')).toHaveLength(0);
   });
 
@@ -182,10 +182,10 @@ describe('Scenario editor (GEN-046; ISK-244: on its own)', () => {
     expect(screen.getByText(/แก้ช่องที่บอกไว้/).closest('[role="alert"]')).toBeTruthy();
   });
 
-  it('C6: in the lobby the GM reads the scenario only (no save, no reset, inputs off)', async () => {
+  it('C6: in the lobby of a started game the GM reads the scenario only (no save, no reset, inputs off)', async () => {
     loggedIn(view({ status: 'started', startedAt: '2026-11-22T12:00:00.000Z', canEditScenario: false }));
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'ดู scenario' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'แก้ฉาก' }));
     await screen.findByRole('region', { name: 'แก้ scenario' });
     expect(await screen.findByText(/แก้ไม่ได้/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'บันทึก' })).toBeNull();
@@ -285,7 +285,7 @@ describe('Scenario editor (GEN-046; ISK-244: on its own)', () => {
   it('back to the lobby from the read-only scenario', async () => {
     loggedIn(view());
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'ดู scenario' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'แก้ฉาก' }));
     await screen.findByRole('region', { name: 'แก้ scenario' });
     fireEvent.click(screen.getByRole('button', { name: 'กลับห้องรอ' }));
     expect(await screen.findByRole('region', { name: 'ห้องรอ' })).toBeTruthy();
