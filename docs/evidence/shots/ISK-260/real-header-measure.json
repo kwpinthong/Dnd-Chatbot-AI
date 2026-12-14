@@ -1,0 +1,56 @@
+{
+  "390": {
+    "baseBannerHeight": 64,
+    "bannerHeight": 64,
+    "leave": {
+      "x": 222,
+      "y": 33.5,
+      "width": 44,
+      "height": 44
+    },
+    "chip": {
+      "x": 270,
+      "y": 33.5,
+      "width": 44,
+      "height": 44
+    },
+    "scroll": {
+      "sw": 390,
+      "iw": 390
+    },
+    "left": {
+      "line": {
+        "x": 32,
+        "y": 268,
+        "width": 326,
+        "height": 124.1875
+      },
+      "link": {
+        "x": 49,
+        "y": 335.1875,
+        "width": 118.28125,
+        "height": 44
+      }
+    }
+  },
+  "1366x768": {
+    "baseBannerHeight": 64,
+    "bannerHeight": 64,
+    "leave": {
+      "x": 926.46875,
+      "y": 33.5,
+      "width": 126.015625,
+      "height": 44
+    },
+    "chip": {
+      "x": 1060.484375,
+      "y": 33.5,
+      "width": 229.515625,
+      "height": 44
+    },
+    "scroll": {
+      "sw": 1366,
+      "iw": 1366
+    }
+  }
+}

@@ -86,6 +86,30 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
     const el = scroller.current;
     if (el && atBottom.current) el.scrollTop = el.scrollHeight;
   }, [last]);
+  // ISK-266: the list grows or shrinks without a new message (the notes bar floating over the foot changes its padding): a reader at the bottom stays there.
+  // border-box: the default (content-box) does not see a padding change.
+  const listBox = useRef<{ list: Element; ro: ResizeObserver } | null>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    const list = el?.querySelector('.chat-list') ?? null;
+    if (listBox.current && listBox.current.list !== list) {
+      listBox.current.ro.disconnect();
+      listBox.current = null;
+    }
+    if (!el || !list || listBox.current || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      if (atBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(list, { box: 'border-box' });
+    listBox.current = { list, ro };
+  });
+  useEffect(
+    () => () => {
+      listBox.current?.ro.disconnect();
+      listBox.current = null; // StrictMode runs the cleanup and then the effect again: the next effect run observes anew
+    },
+    [],
+  );
 
   // ISK-176: the small vote icons show while the bubble is hovered / focused / tapped, and stay once a vote is made.
   const vote = (entry: RoomEntry): Under | null => {

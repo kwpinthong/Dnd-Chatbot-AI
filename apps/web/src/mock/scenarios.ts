@@ -82,6 +82,7 @@ export const WHISPER_ENTRY = ENTRIES.find((e) => e.kind === 'whisper')!;
 const LOBBY_GAME = GameView.parse(F.GameView[0]);
 const STARTED_GAME = GameView.parse(F.GameView[1]);
 const ME = BASE_ROOM.you.memberId;
+const LONG_NAME = 'อัศวินผู้พเนจรแห่งทุ่งหญ้าเงิน';
 // ISK-235: a style with per-item lines ("จาก n เกม", on/off).
 const MY_STYLE = {
   verbs: [{ verb: 'OBSERVE', count: 14 }, { verb: 'PERSUADE', count: 6 }, { verb: 'SNEAK', count: 4 }],
@@ -503,6 +504,20 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/game': ok(LOBBY_GAME), 'GET /api/game/character': ok(DRAFT_CHARACTER) },
     room: room(BASE_ROOM),
   },
+  // ISK-260 (C12): the same lobby with a very long player name (the header keeps its height; the name is cut with …).
+  {
+    id: 'lobby-long-name',
+    title: 'ห้องรอ ชื่อผู้เล่นยาว',
+    note: 'เหมือนห้องรอ แต่ชื่อเราคือ "อัศวินผู้พเนจรแห่งทุ่งหญ้าเงิน": หัวเว็บไม่สูงขึ้น ไม่ล้น',
+    session: 'player',
+    screens: ['lobby'],
+    http: {
+      'GET /api/me': ok({ member: { ...F.MeResponse[0]!.member, name: LONG_NAME } }),
+      'GET /api/game': ok({ ...LOBBY_GAME, members: LOBBY_GAME.members.map((m) => (m.id === ME ? { ...m, name: LONG_NAME } : m)) }),
+      'GET /api/game/character': ok(DRAFT_CHARACTER),
+    },
+    room: room(BASE_ROOM),
+  },
   // ISK-019: the lobby with no host, one frame per state.
   {
     id: 'lobby-alone',
@@ -794,6 +809,37 @@ export const SCENARIOS: readonly MockScenario[] = [
     room: room(DESIGN_ROOM, [], DESIGN_ENTRIES),
     talkingTo: 'n-serena',
     draft: 'ข้าจะยืนบังมินไว้ แล้วฟัน Luminous Strike',
+    scene: DESIGN_SCENE,
+  },
+  // ISK-266: our action is sent (the floating "ส่งแล้ว…[แก้ไข]" bar shows) and the feed is long, to check the last bubble clears the bar.
+  {
+    id: 'play-sent-long',
+    title: 'ส่ง action แล้ว ห้องเล่นยาว',
+    note: 'ไคส่งแล้ว (เปิดเผย) รอผู้เล่นอื่น 1/3 แถบ "ส่งแล้ว…[แก้ไข]" ลอยเหนือแถวคำสั่ง ฟีดยาวต้องเลื่อนถึง bubble ล่างสุดได้',
+    session: 'player',
+    screens: ['play-action'],
+    http: DESIGN_HTTP(SERENA_PRESENT),
+    room: room(
+      {
+        ...DESIGN_ROOM,
+        status: 'collecting',
+        members: DESIGN_ROOM.members.filter((m) => m.memberId !== 'm-may').map((m) => (m.memberId === ME ? { ...m, submitted: true } : m)),
+        submittedCount: 1,
+        you: { ...DESIGN_ROOM.you, action: { text: 'เดินทางไปยังป่านอกเมือง', visibility: 'public', rest: false } },
+      },
+      [],
+      [
+        ...DESIGN_ENTRIES,
+        ...[
+          'ลมเย็นพัดผ่านซากปรักหักพัง เสียงน้ำหยดดังก้องไปทั่วโถง',
+          'เงาของงูยักษ์เลื้อยหายเข้าไปในรอยแยกของผนังหิน ทิ้งรอยเมือกเงาวาวไว้บนพื้น',
+          'ตะเกียงของเซเรน่าสั่นไหว แสงสีเหลืองอ่อนเผยให้เห็นอักขระโบราณบนเสาต้นใหญ่',
+          'จากชั้นล่างมีเสียงโซ่ลากเบาๆ ราวกับมีใครบางคนยังตื่นอยู่ในความมืด',
+          'กลิ่นกำมะถันจางลง แทนที่ด้วยกลิ่นดินชื้นและควันธูปเก่าแก่จากแท่นบูชา',
+          'ประตูบานเล็กด้านหลังแท่นเปิดแง้มอยู่ ลมหนาวไหลผ่านช่องนั้นออกไปนอกโบสถ์',
+        ].map((text, i): RoomEntry => ({ seq: 8 + i, kind: 'narration', ...DESIGN_AT, place: null, text })),
+      ],
+    ),
     scene: DESIGN_SCENE,
   },
   {

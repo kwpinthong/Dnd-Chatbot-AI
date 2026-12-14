@@ -13,7 +13,7 @@ import keyart from './assets/illustrations/home-keyart.webp';
 import { AppShell, Button, ErrorState, Skeleton, type ShellView } from './ui/index.ts';
 import './pregame.css';
 import './home-art.css';
-import { lateJoinText } from './ui/strings.ts';
+import { lateJoinText, uiText } from './ui/strings.ts';
 
 type Status = 'checking' | 'connected' | 'unreachable';
 
@@ -59,6 +59,8 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   const [playing, setPlaying] = useState(false);
   /** A line the join form opens with (ISK-016: the seat was given back). */
   const [notice, setNotice] = useState<string>();
+  /** ISK-260: the player just left the room by hand: the home page says the seat is still there. */
+  const [left, setLeft] = useState(false);
 
   /** Bumped by [ลองใหม่] to ask /health again. */
   const [healthTry, setHealthTry] = useState(0);
@@ -99,6 +101,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   function joined(member: Member, token: string, game?: GameView, enter: boolean | 'round' = false) {
     saveToken(token);
     setView('home');
+    setLeft(false);
     // ISK-022: a join of the same game again replaces its row (new token); the lobby adds the name and the code.
     rememberSession({ token, gameId: member.gameId, playerName: member.name, ...(game ? { gameName: game.name, inviteCode: game.inviteCode } : {}) });
     setRejoin(null);
@@ -141,6 +144,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
       askPin(loadKnownSessions()?.find((s) => s.token === auth.token));
     }
     saveToken(null);
+    setLeft(false);
     setGuestView('join');
     setAuth({ state: 'guest' });
   }
@@ -152,11 +156,18 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
     setAuth({ state: 'guest' });
   }
 
+  /** ISK-260: [ออกจากห้อง] (the header button, the name menu): leave() + the home page + the line that says the seat is still there. No confirm page. */
+  function leaveRoom() {
+    leave();
+    setView('home');
+    setLeft(true);
+  }
+
   return (
     // Q-265: the play room is its own page: the app header is not rendered at all while it is open (nothing left behind to tab to).
     <main className={playing ? 'app--play' : undefined}>
       {!playing && (
-        <AppShell view={view} onView={setView} {...(auth.state === 'member' ? { member: { name: auth.member.name, onLeave: leave } } : {})} />
+        <AppShell view={view} onView={setView} {...(auth.state === 'member' ? { member: { name: auth.member.name, onLeave: leaveRoom } } : {})} />
       )}
       {!playing && view === 'games' && (
         <>
@@ -182,6 +193,20 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
         <div className="home">
           {/* the painting has no words in it, so it is decoration */}
           <img className="home__art" src={keyart} alt="" width={1024} height={683} />
+          {left && (
+            <p role="status" className="home__left" data-design="left-line">
+              <span>{uiText.shell.left}</span>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setLeft(false);
+                  setView('games');
+                }}
+              >
+                {uiText.shell.openMyGames}
+              </Button>
+            </p>
+          )}
           <div className="home__hero">
             <h2 className="home__title">Isekai Chronicles</h2>
             <p className="home__lead">{homeText.lead}</p>
@@ -234,6 +259,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
               leave();
               setView('games');
             }}
+            onLeaveRoom={leaveRoom}
           />
         </section>
       )}
