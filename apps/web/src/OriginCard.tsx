@@ -58,6 +58,7 @@ export function OriginCard({
       <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="spawn" />
       <div
         className="origin-card panel framed"
+        data-design="origin-card"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -74,55 +75,57 @@ export function OriginCard({
           </h2>
         </header>
 
-        {!origin && <Skeleton lines={5} label="กำลังเปิดการ์ดจุดเกิด…" />}
-
-        {origin && (
-          <>
-            <p className="origin-card__spawn">
-              <span className="display">{origin.spawnLabel}</span>
-              {rarity && <span className="origin-card__rarity">{rarity}</span>}
-            </p>
-            <p className="origin-card__place">
-              {origin.location.name} · {origin.tierLabel}
-            </p>
-            <div className="origin-card__story">
-              {origin.narration ? <p>{origin.narration}</p> : <p role="status">AI กำลังเขียนเรื่องการข้ามโลกของคุณ เปิดอ่านได้อีกครั้งในหน้าเล่น</p>}
-            </div>
-            <dl className="origin-card__facts">
-              <div>
-                <dt>ฉายาแรก</dt>
-                <dd>{origin.initialTitle}</dd>
+        {/* ISK-264: the head and the actions stay put; only this middle scrolls (a keyboard reaches it with Tab). */}
+        <div className="origin-card__body" data-design="origin-body" role="region" tabIndex={0} aria-label="เรื่องจุดเกิด">
+          {!origin && <Skeleton lines={5} label="กำลังเปิดการ์ดจุดเกิด…" />}
+          {origin && (
+            <>
+              <p className="origin-card__spawn">
+                <span className="display">{origin.spawnLabel}</span>
+                {rarity && <span className="origin-card__rarity">{rarity}</span>}
+              </p>
+              <p className="origin-card__place">
+                {origin.location.name} · {origin.tierLabel}
+              </p>
+              <div className="origin-card__story">
+                {origin.narration ? <p>{origin.narration}</p> : <p role="status">AI กำลังเขียนเรื่องการข้ามโลกของคุณ เปิดอ่านได้อีกครั้งในหน้าเล่น</p>}
               </div>
-              {character && (
+              <dl className="origin-card__facts">
                 <div>
-                  <dt>เริ่มด้วย</dt>
-                  <dd>
-                    HP {character.hp.current}/{character.hp.max} · แรง {character.stamina.current}/{character.stamina.max} · เหรียญ {character.coins}
-                  </dd>
+                  <dt>ฉายาแรก</dt>
+                  <dd>{origin.initialTitle}</dd>
                 </div>
-              )}
-              <div>
-                <dt>ติดตัวจากจุดเกิด</dt>
-                <dd>{origin.passive}</dd>
-              </div>
-              {origin.illness && (
+                {character && (
+                  <div>
+                    <dt>เริ่มด้วย</dt>
+                    <dd>
+                      HP {character.hp.current}/{character.hp.max} · แรง {character.stamina.current}/{character.stamina.max} · เหรียญ {character.coins}
+                    </dd>
+                  </div>
+                )}
                 <div>
-                  <dt>โรคเรื้อรัง</dt>
-                  <dd>{origin.illness.treatmentsLeft > 0 ? `ต้องรักษาสำเร็จอีก ${origin.illness.treatmentsLeft} ครั้ง` : 'หายแล้ว'}</dd>
+                  <dt>ติดตัวจากจุดเกิด</dt>
+                  <dd>{origin.passive}</dd>
                 </div>
-              )}
-              {character && (
-                <div>
-                  <dt>ความประพฤติตอนนี้</dt>
-                  <dd>{character.conduct}</dd>
-                </div>
-              )}
-            </dl>
-          </>
-        )}
+                {origin.illness && (
+                  <div>
+                    <dt>โรคเรื้อรัง</dt>
+                    <dd>{origin.illness.treatmentsLeft > 0 ? `ต้องรักษาสำเร็จอีก ${origin.illness.treatmentsLeft} ครั้ง` : 'หายแล้ว'}</dd>
+                  </div>
+                )}
+                {character && (
+                  <div>
+                    <dt>ความประพฤติตอนนี้</dt>
+                    <dd>{character.conduct}</dd>
+                  </div>
+                )}
+              </dl>
+            </>
+          )}
+        </div>
 
-        <Divider />
         <div className="origin-card__actions" ref={actions}>
+          <Divider />
           <Button variant="primary" onClick={onClose}>
             เริ่มเล่น
           </Button>

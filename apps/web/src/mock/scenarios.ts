@@ -256,6 +256,13 @@ const LOOT_KEPT = { loot: { ...F.LootResponse[1]!.loot, canReroll: true } };
 const ORIGIN = OriginResponse.parse(F.OriginResponse[0]);
 /** A rare start whose crossing story the AI is still writing. */
 const RARE_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? { ...ORIGIN.origin, kind: 'special', tierLabel: 'จุดเกิดพิเศษ', rarity: { label: 'จุดเกิดหายาก', oneIn: 3 }, narration: null } : null;
+/** ISK-264: a crossing story of three long paragraphs plus an illness row: the tallest origin card there is. */
+const LONG_NARRATION = [
+  'คุณลืมตาขึ้นท่ามกลางแสงสีเงินที่ไหลวนรอบตัว เสียงระฆังจากที่ไกลลิบดังก้องอยู่ในอก ราวกับมีใครกำลังเรียกชื่อที่คุณจำไม่ได้ ความทรงจำของโลกเก่าค่อยๆ หลุดลอยไปเหมือนหมอกยามเช้า เหลือเพียงกลิ่นกาแฟอุ่นๆ กับเสียงรถไฟฟ้าที่ไม่มีวันกลับมาอีก',
+  'เมื่อแสงจางลง ใต้ฝ่าเท้าคือพื้นหินเย็นเฉียบของลานเล็กๆ กลางหมู่บ้านที่ไม่เคยรู้จัก ชาวบ้านที่ผ่านไปมาหยุดมองคุณด้วยสายตาแปลกๆ บางคนกระซิบกันว่าคนแปลกหน้าคนนี้ตกลงมาจากท้องฟ้า ร่างกายของคุณอ่อนแรงและเจ็บแปลบในที่ที่ไม่เคยเจ็บมาก่อน เหมือนโลกใบนี้กำลังทดสอบว่าคุณจะอยู่ได้นานแค่ไหน',
+  'ในกระเป๋าเสื้อมีเหรียญเพียงไม่กี่เหรียญและกระดาษแผ่นหนึ่งที่เขียนด้วยลายมือที่คุ้นตาอย่างประหลาด ข้อความบอกเพียงว่าให้หาหมอยาแห่งตลาดเช้าก่อนที่อาการจะกำเริบ คุณยังไม่รู้ว่าใครเขียน และไม่รู้ว่าทำไมโชคชะตาถึงเลือกให้คุณมาเริ่มต้นใหม่ในสภาพเช่นนี้ แต่ลมหายใจแรกของโลกใบใหม่ก็ทำให้คุณตัดสินใจก้าวเดินต่อไป',
+].join('\n\n');
+const LONG_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? { ...ORIGIN.origin, narration: LONG_NARRATION, illness: { treatmentsLeft: 2 } } : null;
 /** Saving in the character steps answers like before the start (the default fixture is a started game's). */
 const DRAFT_SAVES = {
   'POST /api/game/character': ok(DRAFT_CHARACTER),
@@ -757,6 +764,18 @@ export const SCENARIOS: readonly MockScenario[] = [
     screens: ['origin-card'],
     http: {
       'GET /api/game/origin': ok({ view: 'player', origin: RARE_ORIGIN }),
+    },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'origin-long',
+    title: 'การ์ดจุดเกิดยาว (ISK-264)',
+    note: 'เรื่องข้ามโลก 3 ย่อหน้า + โรคประจำตัว: การ์ดสูงกว่าจอ หัวการ์ดและปุ่มเริ่มเล่นต้องอยู่ในจอ เนื้อหากลางเลื่อนได้',
+    session: 'player',
+    screens: ['origin-card'],
+    http: {
+      'GET /api/game/origin': ok({ view: 'player', origin: LONG_ORIGIN }),
+      'GET /api/game/character': ok(F.CharacterResponse[0]),
     },
     room: room(BASE_ROOM),
   },
