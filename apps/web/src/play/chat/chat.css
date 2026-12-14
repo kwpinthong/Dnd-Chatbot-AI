@@ -1394,33 +1394,25 @@
   gap: var(--space-3);
 }
 
-/* GEN-149: the chat box with one NPC (over the feed, like the travel sheet). */
-.npc-chat__log {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* GEN-149 / ISK-269: the chat box with one NPC is a form only (the words and the reply are rows of the feed); as a panel it
+   docks to the foot of the room and the feed stays visible and scrollable above it. */
+.npc-chat--panel {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: grid;
   gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg);
+  border-top: var(--line-w) solid var(--ornament);
+  max-height: 50%;
+  overflow-y: auto;
 }
 
-.npc-chat__line {
-  max-width: 85%;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--bubble-npc);
-}
-
-.npc-chat__line p {
-  margin: 0;
-}
-
-.npc-chat__line--me {
-  justify-self: end;
-  background: var(--bubble-own);
-}
-
-.npc-chat__line--npc .npc-chat__who {
-  color: var(--npc-1);
+.npc-chat__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .npc-chat__hint {

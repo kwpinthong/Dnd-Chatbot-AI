@@ -39,6 +39,8 @@ export interface ChatFeedProps {
   core?: boolean;
   /** ISK-250: rows after the last entry (the answers of a talk with an NPC, in the same list). */
   tail?: ReactNode;
+  /** ISK-269: 'แนะนำ' lines of NPC replies by the reply's entry seq; one whose entry has not come yet shows when it does. */
+  hints?: ReadonlyMap<number, string> | undefined;
 }
 
 const NO_LIVE: ReadonlyMap<number, number> = new Map();
@@ -56,7 +58,7 @@ interface Shown {
  * amber box, an NPC's line on the left with avatar and name, GM narration and NPC reactions are italic text with
  * no box, rolls and changed values are capsules in the centre, a divider opens each turn / place.
  */
-export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledged, ownAction, self, voting, live = NO_LIVE, core = false, tail }: ChatFeedProps) {
+export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledged, ownAction, self, voting, live = NO_LIVE, core = false, tail, hints }: ChatFeedProps) {
   const [only, setOnly] = useState('');
   const selectId = useId();
   const scroller = useRef<HTMLDivElement>(null);
@@ -182,6 +184,7 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
       <Fragment key={e.seq}>
         <li className="chat-item" aria-busy={view.phase !== 'done' || undefined}>
           {entryView(e, look, view.phase === 'done' ? vote : () => null, placeId, astral, view, self, core, reactions)}
+          {look === 'npc-dialogue' && view.phase === 'done' && hints?.has(e.seq) && <small className="npc-chat__hint">{t.npcChat.hint(hints.get(e.seq)!)}</small>}
         </li>
         {e.seq === arrivedAfter && placeName && (
           <li className="chat-item chat-item--arrival">
