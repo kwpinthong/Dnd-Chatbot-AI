@@ -145,12 +145,20 @@ export async function gateStyle<T>(opts: {
   label?: string;
 }): Promise<{ value: T; rewritten: boolean; issues: StyleIssue[] }> {
   const issues = opts.issuesOf(opts.value);
-  recordStyleFlags(opts.db, issues);
+  // A repeat (ISK-270) is not a style flag: it is not counted for the style review.
+  const isRepeat = (i: StyleIssue) => i.reason === 'repeat';
+  recordStyleFlags(opts.db, issues.filter((i) => !isRepeat(i)));
   if (issues.length === 0) return { value: opts.value, rewritten: false, issues };
   const isBlock = (i: StyleIssue) => i.severity === 'block';
+  const hasRepeat = issues.some(isRepeat);
+  const styleBlock = issues.some((i) => isBlock(i) && !isRepeat(i));
+  const styleRewrite = styleBlock && getStyleSettings(opts.db).rewrite;
+  // A repeat is rewritten once even when the style setting is off; then only the repeat is asked for.
+  const toFix = styleRewrite ? issues : issues.filter(isRepeat);
   let outcome = 'off';
   let result = { value: opts.value, rewritten: false, issues };
-  if (issues.some(isBlock) && getStyleSettings(opts.db).rewrite && !opts.signal?.aborted) {
+  let repeatStill = hasRepeat;
+  if ((styleRewrite || hasRepeat) && !opts.signal?.aborted) {
     const controller = new AbortController();
     const stop = () => controller.abort();
     opts.signal?.addEventListener('abort', stop, { once: true });
@@ -158,15 +166,20 @@ export async function gateStyle<T>(opts: {
     const late = new Promise<undefined>((resolve) => {
       timer = setTimeout(() => (stop(), resolve(undefined)), opts.timeoutMs);
     });
-    const fixed = await Promise.race([opts.rewrite(issues, controller.signal).catch(() => undefined), late]);
+    const fixed = await Promise.race([opts.rewrite(toFix, controller.signal).catch(() => undefined), late]);
     clearTimeout(timer);
     opts.signal?.removeEventListener('abort', stop);
     const again = fixed === undefined ? undefined : opts.issuesOf(fixed);
-    if (fixed !== undefined && again && !again.some(isBlock)) {
+    // A rewrite that still breaks a style block rule goes out as the original (as before); one that only still repeats
+    // goes out anyway (the new line, not the old one).
+    const styleStill = again?.some((i) => isBlock(i) && !isRepeat(i)) ?? false;
+    if (fixed !== undefined && again && !(styleRewrite && styleStill)) {
       result = { value: fixed, rewritten: true, issues: again };
       outcome = 'ok';
+      repeatStill = again.some(isRepeat);
     } else outcome = controller.signal.aborted ? 'timeout' : 'failed';
   }
+  if (hasRepeat) opts.log?.(`[repeat] ${opts.label ?? ''} still=${repeatStill}`);
   opts.log?.(`[style] ${opts.label ?? ''} flags=${[...new Set(issues.map((i) => (i.npcId ? `${i.npcId}:${i.reason}` : i.reason)))].join(',')} rewrite=${outcome}`);
   return result;
 }
