@@ -785,14 +785,21 @@
   position: fixed;
   inset: 0;
   z-index: 20;
-  display: grid;
-  overflow-y: auto;
+  /* ISK-264: the veil is the screen and never scrolls; the card is a flex item that centres (margin auto) when it is
+     short and stops at the veil's edge when it is tall (never place-items:center on something that can outgrow it). */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: color-mix(in srgb, var(--bg) 86%, transparent);
 }
 
 .origin-card {
   position: relative;
-  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  margin-block: auto;
   padding: var(--space-5) var(--space-4);
   background: var(--private-bg);
   color: var(--text);
@@ -807,6 +814,20 @@
   margin-bottom: var(--space-4);
   padding-bottom: var(--space-3);
   border-bottom: var(--line-w) solid var(--ornament);
+  flex: none;
+}
+
+/* The middle (spawn, place, story, facts): the one part of the card that scrolls. */
+.origin-card__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: var(--space-2);
+}
+
+.origin-card__body:focus-visible {
+  outline-offset: -2px;
 }
 
 .origin-card__private {
@@ -884,7 +905,11 @@
 }
 
 .origin-card__actions {
-  margin-top: var(--space-5);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .origin-card__actions .btn {
@@ -1077,26 +1102,24 @@
   }
 
   .origin-veil {
-    place-items: center;
+    align-items: center;
     padding: var(--space-5);
   }
 
   .origin-card {
     width: 100%;
     max-width: 560px;
-    min-height: 0;
+    height: auto;
+    max-height: 100%;
+    margin-block: auto;
     padding: var(--space-5) var(--space-6);
     border: var(--line-w) solid var(--line);
     border-radius: var(--radius-md);
   }
 
-  .origin-card__actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-
   .origin-card__actions .btn {
     width: auto;
+    align-self: flex-end;
   }
 }
 

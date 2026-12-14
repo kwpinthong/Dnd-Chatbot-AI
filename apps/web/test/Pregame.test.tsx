@@ -303,6 +303,26 @@ describe('the origin card after the start (4k)', () => {
     expect(within(card).getByText(/AI กำลังเขียนเรื่องการข้ามโลกของคุณ/)).toBeTruthy();
   });
 
+  it('ISK-264_C7_origin_long_closes_once_per_press_or_esc', async () => {
+    const onClose = vi.fn();
+    render(<OriginCard apiBaseUrl={base('origin-long')} token={MOCK_TOKEN} onClose={onClose} />);
+    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
+    await within(card).findByText('โรคเรื้อรัง');
+    expect(card.textContent).toContain('ต้องรักษาสำเร็จอีก 2 ครั้ง');
+    // the middle is the one scrolling region, the head and the action stay outside it
+    const body = within(card).getByRole('region', { name: 'เรื่องจุดเกิด' });
+    expect(body.getAttribute('tabindex')).toBe('0');
+    expect(body.getAttribute('data-design')).toBe('origin-body');
+    const start = within(card).getByRole('button', { name: 'เริ่มเล่น' });
+    expect(body.contains(start)).toBe(false);
+    expect(body.contains(within(card).getByRole('heading', { name: 'จุดเกิดของคุณ' }))).toBe(false);
+    expect(document.activeElement).toBe(start);
+    fireEvent.click(start);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(card, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   it('opens once on the way into the play room, and not again after it was closed', async () => {
     const url = base('normal');
     const { unmount } = render(<Lobby apiBaseUrl={url} token={MOCK_TOKEN} onSessionLost={noop} />);

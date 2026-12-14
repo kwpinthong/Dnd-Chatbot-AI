@@ -341,3 +341,9 @@
   width: 100%;
   min-height: 100vh;
 }
+
+/* ISK-264: bare = the origin card's frame is the viewport (the veil inside it is then the viewport too). */
+.gallery-bare .origin-inline {
+  min-height: 100dvh;
+  height: 100dvh;
+}
