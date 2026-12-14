@@ -116,7 +116,7 @@ describe('ISK022_C1_two joins', () => {
       fireEvent.change(await screen.findByLabelText('โค้ดเกม'), { target: { value: code } });
       fireEvent.change(screen.getByLabelText('ชื่อผู้เล่น'), { target: { value: 'นก' } });
       fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
-      await screen.findByText(new RegExp(`${name} · Online`));
+      await screen.findByRole('heading', { level: 1, name }); // ISK-210: the waiting room's title is the game's name
       fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'นก' }));
       fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากห้อง' }));
     }
@@ -203,7 +203,7 @@ describe('pressing a row opens the page of its phase', () => {
     const row = await rowWith(MY_GAMES.expired.gameName!, 'session หมดอายุ กดเข้าใหม่เพื่อกลับเข้าเกม');
     fireEvent.click(within(row).getByRole('button', { name: 'เข้าใหม่' }));
 
-    expect(await screen.findByText(new RegExp(`${MY_GAMES.expired.gameName} · Online`))).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: MY_GAMES.expired.gameName! })).toBeTruthy();
     const rows = loadKnownSessions()!.filter((r) => r.gameId === MY_GAMES.expired.gameId);
     expect(rows).toEqual([expect.objectContaining({ token: 'mg-renewed', inviteCode: 'K7Q2MX', playerName: 'นก' })]);
   });

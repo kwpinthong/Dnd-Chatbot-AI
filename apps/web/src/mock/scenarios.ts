@@ -145,7 +145,12 @@ const aloneGame: GameView = { ...LOBBY_GAME, members: [{ ...LOBBY_GAME.members[0
 // ISK-232: every lobby is ours (LOBBY_GAME: we made it) except this one, where เบล is the room's owner.
 const waitingGame: GameView = { ...readyAs(LOBBY_GAME, { [ME]: false, 'm-bell': true }), ownerMemberId: 'm-bell', youAreOwner: false };
 const LOBBY_GAME_TWO_READY = readyAs(waitingGame, { [ME]: true });
-const allReadyGame: GameView = { ...readyAs(LOBBY_GAME, Object.fromEntries(LOBBY_GAME.members.map((m) => [m.id, true]))), startBlockers: [] };
+const allReadyGame: GameView = {
+  ...readyAs(LOBBY_GAME, Object.fromEntries(LOBBY_GAME.members.map((m) => [m.id, true]))),
+  // ISK-210: the owner's [เริ่มผจญภัย] is on only when every player also has a character
+  members: LOBBY_GAME.members.map((m) => ({ ...m, ready: true, hasCharacter: true })),
+  startBlockers: [],
+};
 const singleGame: GameView = { ...aloneGame, mode: 'single', players: { count: 1, min: 1, max: 1 }, startBlockers: [] };
 const START_BLOCKED = F.LobbyStartBlockedEvent[0]!.reason;
 /** ISK-232: the owner's start while a player has no character yet (409, as the server answers). */
@@ -168,6 +173,20 @@ const E4_GAME: GameView = {
   ],
   players: { count: 4, min: LOBBY_GAME.players.min, max: 6 },
   startBlockers: ['ยังไม่สร้างตัวละคร: ต้น'],
+};
+/** ISK-210: the UI-E4 room with ต้น ready too: the owner's [เริ่มผจญภัย] is on (`lobby-ready`). */
+const E4_READY: GameView = { ...E4_GAME, members: E4_GAME.members.map((m) => ({ ...m, ready: true, hasCharacter: true })), startBlockers: [] };
+/** ISK-210: our own face on the board (avatar-01); the others have none (GameView does not send it). */
+const E4_CHARACTER = { character: { ...F.CharacterResponse[2]!.character!, editable: true, avatarId: 'avatar-01' } };
+/** ISK-210 (C14): the longest real names: 6 players, names of 24 characters, the game name of 50, one not ready yet. */
+const LONG_GAME_NAME = 'ตำนานหุบเขาเถ้าถ่านแห่งราตรีอำพันที่ไม่มีวันสิ้นสุด';
+const LONG_NAMES = ['อัศวินผู้พเนจรแห่งทุ่งหญ้าเงิน', 'นักเวทย์ผู้เฝ้าหอคอยน้ำแข็ง', 'เจ้าหญิงแห่งหุบเขาดอกไม้ไฟ', 'พ่อค้าเร่ผู้ล่องเรือสายหมอก', 'หมอผีแห่งป่าโบราณเงียบงัน', 'นักล่าสมบัติใต้ทะเลทรายแดง'];
+const LONG_GAME: GameView = {
+  ...E4_GAME,
+  name: LONG_GAME_NAME,
+  members: LONG_NAMES.map((name, i) => ({ id: i === 0 ? ME : `m-long-${i}`, name, role: 'player' as const, ready: i !== 5, hasCharacter: true })),
+  players: { count: 6, min: LOBBY_GAME.players.min, max: 6 },
+  startBlockers: [],
 };
 const FILLED_DRAFT: CreateDraft = {
   values: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น' },
@@ -626,11 +645,45 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: {
       'GET /api/me': ok({ member: { ...F.MeResponse[0]!.member, name: 'ไค' } }),
       'GET /api/game': ok(E4_GAME),
-      'GET /api/game/character': ok(DRAFT_CHARACTER),
+      'GET /api/game/character': ok(E4_CHARACTER),
       'POST /api/game/ready': ok(E4_GAME),
       // ISK-206: the owner's [เริ่มผจญภัย]: 200 with the started game (ISK-232 C3).
       'POST /api/game/start': ok({ ...STARTED_GAME, name: E4_GAME.name, inviteCode: E4_GAME.inviteCode }),
       // ISK-233: the owner's [ลบเกม] (ISK-210 draws it): 204, everyone leaves the room.
+      'DELETE /api/game': { status: 204, body: null },
+    },
+    room: room(BASE_ROOM),
+  },
+  // ISK-210: the same room with ต้น ready too: [เริ่มผจญภัย] is on; a double click on it sends one POST.
+  {
+    id: 'lobby-ready',
+    title: 'ห้องรอ ทุกคนพร้อม (เจ้าของห้อง)',
+    note: 'เหมือน design-e4 แต่ต้นสร้างตัวละครและพร้อมแล้ว: [เริ่มผจญภัย] กดได้ → 200 เข้าห้องเล่น',
+    session: 'player',
+    screens: ['lobby'],
+    http: {
+      'GET /api/me': ok({ member: { ...F.MeResponse[0]!.member, name: 'ไค' } }),
+      'GET /api/game': ok(E4_READY),
+      'GET /api/game/character': ok(E4_CHARACTER),
+      'POST /api/game/ready': ok(E4_READY),
+      'POST /api/game/start': ok({ ...STARTED_GAME, name: E4_GAME.name, inviteCode: E4_GAME.inviteCode }),
+      'DELETE /api/game': { status: 204, body: null },
+    },
+    room: room(BASE_ROOM),
+  },
+  // ISK-210 (C14): the real long case: 6 players with 24-character names, a 50-character game name, one not ready.
+  {
+    id: 'lobby-long',
+    title: 'ห้องรอ ชื่อยาว 6 คน (เจ้าของห้อง)',
+    note: 'ชื่อเกมยาว 50 ตัว ผู้เล่น 6 คน ชื่อละ 24 ตัว เจ้าของห้องคือคนแรก มี 1 คนยังไม่พร้อม: ชื่อต้องไม่ล้น ปุ่มต้องไม่ถูกทับ',
+    session: 'player',
+    screens: ['lobby'],
+    http: {
+      'GET /api/me': ok({ member: { ...F.MeResponse[0]!.member, name: LONG_NAMES[0]! } }),
+      'GET /api/game': ok(LONG_GAME),
+      'GET /api/game/character': ok(E4_CHARACTER),
+      'POST /api/game/ready': ok(LONG_GAME),
+      'POST /api/game/start': START_NOT_READY,
       'DELETE /api/game': { status: 204, body: null },
     },
     room: room(BASE_ROOM),

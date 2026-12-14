@@ -165,10 +165,11 @@ describe('Create game + Lobby (GEN-025)', () => {
 
     render(<App apiBaseUrl="" />);
 
-    expect(await screen.findByText('ยังไม่สร้างตัวละคร: เบล')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'เริ่มเกม' })).toBeNull();
+    // ISK-210: not the owner: the line under the list says everyone is awaited, the row says who has no character
+    expect(await screen.findByText(/^รอทุกคนพร้อม \(/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^(เริ่มเกม|เริ่มผจญภัย)$/ })).toBeNull();
     const list = screen.getByRole('list', { name: 'สมาชิก' });
-    expect(within(list).getByText(/เบล/).closest('li')!.textContent).toContain('ยังไม่สร้างตัวละคร');
+    expect(within(list).getByText(/เบล/).closest('li')!.textContent).toContain('ยังสร้างตัวละครไม่เสร็จ');
   });
 
   it('ISK-019: the creator sees no kick, new code, delete or start controls either', async () => {

@@ -118,7 +118,10 @@ describe('ISK-138 pregame pages', () => {
       'GET /api/game/character': () => Response.json({ character: me }),
     });
     render(<Lobby apiBaseUrl="" token="tok" onSessionLost={noop} pollMs={60_000} />);
-    expect(await screen.findByText(`โทน: ${toneText.tones[1].label}`)).toBeTruthy();
+    // ISK-210: the locked settings are the right-hand box (a name and its value)
+    const locked = await screen.findByRole('region', { name: 'ตั้งค่าที่ล็อกแล้ว' });
+    expect(within(locked).getByText('โทน')).toBeTruthy();
+    expect(within(locked).getByText(toneText.tones[1].label)).toBeTruthy();
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     const list = screen.getByRole('list', { name: 'สมาชิก' });
     const alt = AVATAR_PRESETS.find((p) => p.id === 'avatar-03')!.alt;
@@ -141,7 +144,7 @@ describe('ISK-138 pregame pages', () => {
     expect(screen.getByRole('alert')).toBeTruthy();
     up = true;
     fireEvent.click(retry);
-    fireEvent.click(await screen.findByRole('button', { name: 'คัดลอก' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'คัดลอกโค้ด' }));
     const toast = await screen.findByText(/คัดลอกโค้ด .* แล้ว/);
     expect(toast.closest('[role="status"]')).toBeTruthy();
   });

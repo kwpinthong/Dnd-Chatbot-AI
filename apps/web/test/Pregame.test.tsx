@@ -213,7 +213,7 @@ describe('C4 once the game has started the character page goes to Play', () => {
   it('the game starts while the character page is open: the lobby swaps it for the play room', { timeout: 15_000 }, async () => {
     mock(0.25); // the start comes 3 s in
     render(<Lobby apiBaseUrl={base('start-while-creating')} token={MOCK_TOKEN} onSessionLost={noop} pollMs={100} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'แก้ตัวละคร' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ตัวละครของฉัน' }));
     expect(await screen.findByRole('region', { name: 'ของติดตัว' })).toBeTruthy();
 
     expect(await screen.findByText('เชื่อมต่อแล้ว', {}, { timeout: 8000 })).toBeTruthy();
@@ -251,7 +251,7 @@ describe('C6 a member who joins shows in the lobby without a reload', () => {
 
     expect(await within(list).findByText('ปลา', {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByText('ผู้เล่น 4/6')).toBeTruthy();
-    expect(within(list).getByText('ปลา').closest('li')!.textContent).toContain('ยังไม่สร้างตัวละคร');
+    expect(within(list).getByText('ปลา').closest('li')!.textContent).toContain('ยังสร้างตัวละครไม่เสร็จ');
   });
 
   it('every timed answer of a scenario passes the contract schema', () => {
@@ -437,7 +437,10 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
 
   it('Lobby: says whether the memory is on, and from which game', async () => {
     render(<Lobby apiBaseUrl={base('normal')} token={MOCK_TOKEN} onSessionLost={noop} />);
-    expect(await screen.findByText('ความทรงจำจากเกมก่อน: เปิด (คืนจันทราโลหิต)')).toBeTruthy();
+    // ISK-210: a name and its value in the locked-settings box
+    const locked = await screen.findByRole('region', { name: 'ตั้งค่าที่ล็อกแล้ว' });
+    expect(within(locked).getByText('ความทรงจำจากเกมก่อน')).toBeTruthy();
+    expect(within(locked).getByText('เปิด (คืนจันทราโลหิต)')).toBeTruthy();
     cleanup();
     render(<Lobby apiBaseUrl={base('lobby')} token={MOCK_TOKEN} onSessionLost={noop} />);
     await screen.findByRole('list', { name: 'สมาชิก' });

@@ -12,7 +12,7 @@ async function openCharacterPage(page: Page, name: string) {
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill(name);
   await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await expect(page.getByRole('region', { name: 'ห้องรอ' })).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: /สร้างตัวละคร/ }).click();
+  await page.getByRole('button', { name: 'ตัวละครของฉัน' }).click();
   await expect(page.getByLabel('ชื่อจริง')).toBeVisible();
 }
 

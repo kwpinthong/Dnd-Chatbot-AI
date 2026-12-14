@@ -32,7 +32,7 @@ describe('ISK-259 web without a PIN', () => {
     expect(row.textContent).not.toContain('PIN');
     fireEvent.click(again);
 
-    expect(await screen.findByText(new RegExp(`${expired.gameName} · Online`))).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: expired.gameName! })).toBeTruthy();
     const joins = fetchSpy.mock.calls.filter(([url]) => String(url).endsWith('/api/join'));
     expect(joins).toHaveLength(1);
     expect(JSON.parse(String(joins[0]![1]!.body))).toEqual({ inviteCode: expired.inviteCode, name: expired.playerName });

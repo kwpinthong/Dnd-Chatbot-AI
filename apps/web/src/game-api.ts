@@ -35,6 +35,7 @@ import {
 } from '@isekai/protocol';
 import { fetchGameLog } from './history-api.ts';
 import { apiUrl, fetchWithTimeout, forgetSession } from './session.ts';
+import { lobbyText } from './ui/strings.ts';
 
 const UNREACHABLE = 'ติดต่อ server ไม่ได้ ลองใหม่อีกครั้ง';
 
@@ -98,7 +99,7 @@ export async function postCreateGame(baseUrl: string, body: CreateGameInput): Pr
  */
 export type GameResult =
   | { kind: 'ok'; game: GameView }
-  | { kind: 'session_lost' }
+  | { kind: 'session_lost'; /** ISK-210: 410 game_deleted: the owner deleted the room (not an expired session). */ deleted?: true }
   | { kind: 'blocked'; message: string }
   | { kind: 'error'; message: string };
 
@@ -121,6 +122,8 @@ export async function deleteGameCall(baseUrl: string, token: string): Promise<{ 
     const error = ApiError.safeParse(await res.json());
     if (!error.success) return { kind: 'error', message: UNREACHABLE };
     if (forgetIfDeleted(token, error.data)) return { kind: 'deleted' };
+    // ISK-210: the server's word for a started game is English-ish; the lobby says it in its own words.
+    if (error.data.code === 'game_started') return { kind: 'error', message: lobbyText.deleteStarted };
     return { kind: 'error', message: error.data.message };
   } catch {
     return { kind: 'error', message: UNREACHABLE };
@@ -137,7 +140,7 @@ async function lobbyCall(baseUrl: string, token: string, path: string, init: Req
   if (answer.res.status === 401) return { kind: 'session_lost' };
   const error = ApiError.safeParse(answer.json);
   if (!error.success) return { kind: 'error', message: UNREACHABLE };
-  if (forgetIfDeleted(token, error.data)) return { kind: 'session_lost' };
+  if (forgetIfDeleted(token, error.data)) return { kind: 'session_lost', deleted: true };
   if (error.data.code === 'ai_not_ready') return { kind: 'blocked', message: error.data.message };
   return { kind: 'error', message: error.data.message };
 }
@@ -179,6 +182,9 @@ export async function myGameState(baseUrl: string, token: string): Promise<MyGam
 /** POST /api/game/ready (ISK-017): press / release ready; the server starts the game itself once everyone is ready. */
 export const readyCall = (baseUrl: string, token: string, ready: boolean) =>
   lobbyCall(baseUrl, token, '/api/game/ready', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ready }) });
+
+/** POST /api/game/start (ISK-232): the room's owner starts the game; 409 not_ready / 503 ai_not_ready come back as `error` / `blocked`. */
+export const startGameCall = (baseUrl: string, token: string) => lobbyCall(baseUrl, token, '/api/game/start', { method: 'POST' });
 
 /** POST /api/game/rematch-ready (ISK-023): press / take back "เล่นรอบใหม่"; `blocked` = 503 the AI GM is not ready (the press stays). */
 export const rematchReadyCall = (baseUrl: string, token: string, ready: boolean) =>

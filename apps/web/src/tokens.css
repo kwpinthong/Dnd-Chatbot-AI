@@ -14,6 +14,7 @@
   --bg: #101613;  --panel: #161E19;  --line: #39443A;
   --text: #F3EAD8;  --muted: #A9B0A0;
   --accent: #DBB780;  --on-accent: #17150E;  --highlight: #EBCB95;
+  --shadow-ink: rgba(0, 0, 0, 0.4); /* ISK-210: เงาของ avatar / toast (UI-E4) */
   --ornament: #B8935C; /* เส้นทอง 1px มุมแผง/หัวคอลัมน์/เส้นรูน (ตกแต่ง ไม่ใช้กับตัวหนังสือ) */
   --danger: #F0958A;  --success: #9ACBA9;  --secret: #CDB9E8;
   --private-bg: #211C2A;  --hit-bg: #3A201D;
