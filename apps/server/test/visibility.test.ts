@@ -223,7 +223,7 @@ describe('visibility layer: who sees what (GEN-050)', { timeout: 60_000 }, () =>
     const { caller, LIN } = await import('./visibility-fixture.ts');
     const call = caller(server);
     const created = await call('POST', '/api/games', {
-      body: { gameName: 'เกม', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+      body: { gameName: 'เกม', mode: 'online', humanGm: false, name: 'นก' },
     });
     const token = (created.body as { token: string }).token;
     await call('POST', '/api/game/character', { token, body: LIN });

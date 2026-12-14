@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest, AiCallResult, AiProvider } from '../src/ai/provider.ts';
 import { mockReply } from '../src/ai/providers/mock.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import type { TurnContext } from '../src/gm/context.ts';
 import { cannedGmAnswer, contextOf, mockTurnProposal } from '../src/gm/mock-gm.ts';
 import { gameRefusals, recordRefusal, REFUSAL_KEEP, REFUSAL_PROPOSAL_CHARS, REFUSAL_TEXT } from '../src/gm/refusal-log.ts';
@@ -56,7 +56,7 @@ describe('GEN-199 refused AI answers kept for the server owner', { timeout: 60_0
     };
     // startTestServer's config plus the admin code hash.
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, aiProvider: provider, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiLog: () => {}, rng: null },
     );
   }

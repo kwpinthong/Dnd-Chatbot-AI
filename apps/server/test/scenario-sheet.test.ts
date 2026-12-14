@@ -259,7 +259,7 @@ describe('GEN-071 scenario editor and old games over HTTP', { timeout: 60_000 },
   // the game afterwards, checked by the same parseScenario.
   async function gmGame(scenario?: unknown) {
     const call = caller(server!);
-    const res = await call('POST', '/api/games', { body: { gameName: 'ห้องทดสอบ', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234' } });
+    const res = await call('POST', '/api/games', { body: { gameName: 'ห้องทดสอบ', mode: 'online', humanGm: true, name: 'จีเอ็ม' } });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     const created = CreateGameResponse.parse(res.body);
     if (scenario !== undefined) expect(updateGameScenario(server!.orm, created.game.id, scenario).ok).toBe(true);

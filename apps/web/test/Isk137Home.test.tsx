@@ -76,7 +76,6 @@ describe('ISK-137', () => {
 
     fireEvent.change(code, { target: { value: 'K7Q2MX' } });
     fireEvent.change(screen.getByLabelText('ชื่อผู้เล่น'), { target: { value: 'นก' } });
-    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
     await waitFor(() => expect((screen.getByRole('button', { name: 'เข้าร่วม' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
     await waitFor(() => expect(calls('/api/join')).toBe(1));

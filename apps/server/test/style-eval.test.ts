@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest, AiProvider } from '../src/ai/provider.ts';
 import { createMockProvider } from '../src/ai/providers/mock.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { narrationReport, npcReplyReport, runStyleEval, styleEvalView } from '../src/eval/style-eval.ts';
 import { STYLE_SCENES, THAI_PURPOSES } from '../src/eval/style-scenes.ts';
 import { cannedGmAnswer } from '../src/gm/mock-gm.ts';
@@ -48,7 +48,7 @@ describe('GEN-167 runner and admin page', { timeout: 120_000 }, () => {
   beforeEach(async () => {
     ({ dir, cleanup } = makeTempDir());
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: config, aiLog: () => {}, rng: null },
     );
     call = caller(server);

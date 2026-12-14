@@ -1,6 +1,6 @@
 import { NpcLibraryResponse } from '@isekai/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { DIALOGUE_BLOCK, loadWorld } from '../src/gm/context.ts';
 import { dialoguePrompt } from '../src/gm/npc-examples.ts';
@@ -27,7 +27,7 @@ describe('GEN-151 NPC example library', { timeout: 60_000 }, () => {
     const tmp = makeTempDir();
     cleanup = tmp.cleanup;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
   });

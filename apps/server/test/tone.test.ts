@@ -5,7 +5,7 @@ import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest, AiProvider } from '../src/ai/provider.ts';
 import { mockReply } from '../src/ai/providers/mock.ts';
 import { VoiceAsset } from '../src/assets/voice.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { cannedGmAnswer } from '../src/gm/mock-gm.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
@@ -45,7 +45,7 @@ describe('language tone (GEN-177)', { timeout: 90_000 }, () => {
       },
     };
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiProvider: provider, aiLog: () => {}, rng: null },
     );
     call = caller(server);
@@ -58,7 +58,7 @@ describe('language tone (GEN-177)', { timeout: 90_000 }, () => {
   });
 
   const create = async (extra: Record<string, unknown> = {}) => {
-    const res = await call('POST', '/api/games', { body: { gameName: 'เกมโทน', mode: 'online', humanGm: false, name: 'นก', pin: '1234', ...extra } });
+    const res = await call('POST', '/api/games', { body: { gameName: 'เกมโทน', mode: 'online', humanGm: false, name: 'นก', ...extra } });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     return CreateGameResponse.parse(res.body);
   };
@@ -123,7 +123,7 @@ describe('language tone (GEN-177)', { timeout: 90_000 }, () => {
     expect(created.game.tone).toBe('C');
     expect((await call('PATCH', '/api/game', { token: created.token, body: { tone: 'B' } })).status).toBe(404);
     expect(GameView.parse((await call('GET', '/api/game', { token: created.token })).body).tone).toBe('C');
-    expect((await call('POST', '/api/games', { body: { gameName: 'เกม', mode: 'single', humanGm: false, name: 'นก', pin: '1234', tone: 'D' } })).status).toBe(400);
+    expect((await call('POST', '/api/games', { body: { gameName: 'เกม', mode: 'single', humanGm: false, name: 'นก', tone: 'D' } })).status).toBe(400);
   });
 
   it('C4: the admin sets the default to C: new games get C, games made before keep theirs', async () => {

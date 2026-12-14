@@ -40,11 +40,10 @@ export async function startGame(humanGm: boolean, players: 2 | 3 = 2): Promise<{
     mode: 'online',
     humanGm,
     name: humanGm ? 'จีเอ็ม' : 'นก',
-    pin: '1234',
   });
   const owner: Seat = { token: created.token, memberId: created.member.id, name: humanGm ? 'จีเอ็ม' : 'นก' };
   const join = async (name: string): Promise<Seat> => {
-    const j = await call<{ token: string; member: { id: string } }>('POST', '/api/join', null, { inviteCode: created.game.inviteCode, name, pin: '1111' });
+    const j = await call<{ token: string; member: { id: string } }>('POST', '/api/join', null, { inviteCode: created.game.inviteCode, name });
     return { token: j.token, memberId: j.member.id, name };
   };
   const a = humanGm ? await join('นก') : owner;

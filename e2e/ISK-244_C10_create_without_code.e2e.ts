@@ -9,7 +9,6 @@ test('ISK-244_C10_create_without_code', async ({ page }) => {
 
   await page.getByLabel('ชื่อเกม').fill('หุบเขาเถ้าถ่าน');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('ไค');
-  await page.getByLabel('PIN ของคุณ').fill('1234');
   const sent = page.waitForRequest((r) => r.url().endsWith('/api/games') && r.method() === 'POST');
   const answered = page.waitForResponse((r) => r.url().endsWith('/api/games') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();

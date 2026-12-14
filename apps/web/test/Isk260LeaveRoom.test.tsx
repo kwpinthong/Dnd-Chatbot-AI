@@ -94,7 +94,6 @@ describe('ISK-260', () => {
     expect(status().textContent).toContain(LEFT);
     fireEvent.change(screen.getByLabelText('โค้ดเกม'), { target: { value: 'ABC123' } });
     fireEvent.change(screen.getByLabelText('ชื่อผู้เล่น'), { target: { value: 'นก' } });
-    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
     fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
     await waitForMe();
     expect(noLeftLine()).toBeNull();

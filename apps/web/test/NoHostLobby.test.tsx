@@ -102,7 +102,7 @@ const lobbySocket = () => {
 const readyButton = () => screen.getByRole('button', { name: /^(พร้อม|ยกเลิกพร้อม)$/ });
 
 function fillCreate() {
-  for (const [label, value] of [['ชื่อเกม', 'เมืองของ GM'], ['ชื่อผู้เล่นของคุณ', 'ต้น'], ['PIN ของคุณ', '1234']] as const) {
+  for (const [label, value] of [['ชื่อเกม', 'เมืองของ GM'], ['ชื่อผู้เล่นของคุณ', 'ต้น']] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
@@ -146,7 +146,7 @@ describe('ISK-019 create game in one step', () => {
     const posts = callsTo(fetchMock, 'POST', '/api/games');
     expect(posts).toHaveLength(1);
     const sent = bodyOf(posts[0]);
-    expect(sent).toEqual({ gameName: 'เมืองของ GM', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น', pin: '1234' });
+    expect(sent).toEqual({ gameName: 'เมืองของ GM', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น' });
   });
 
   it('ISK019_C2_skipping the scenario sends no scenario; [ยกเลิก] before creating sends nothing', async () => {
@@ -170,7 +170,7 @@ describe('ISK-019 create game in one step', () => {
     expect(sessionStorage.getItem(CREATE_DRAFT_KEY)).toBeNull();
   });
 
-  it('ISK019_C3_a half-filled form comes back after a reload (codes and PIN are not kept); a created game deletes the draft', async () => {
+  it('ISK019_C3_a half-filled form comes back after a reload (codes are not kept); a created game deletes the draft', async () => {
     stubApi({ 'POST /api/games': () => Response.json(created(view())) });
     render(<CreateGameForm apiBaseUrl="" onCreated={noop} onBack={noop} />);
     fillCreate();
@@ -182,8 +182,7 @@ describe('ISK-019 create game in one step', () => {
     expect((screen.getByLabelText('ชื่อเกม') as HTMLInputElement).value).toBe('เมืองของ GM');
     expect((screen.getByLabelText('ชื่อผู้เล่นของคุณ') as HTMLInputElement).value).toBe('ต้น');
     expect((within(screen.getByRole('radiogroup', { name: 'โทนภาษา' })).getByRole('radio', { name: /ขี้เล่น/ }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText('PIN ของคุณ') as HTMLInputElement).value).toBe('');
-    expect(sessionStorage.getItem(CREATE_DRAFT_KEY)).not.toMatch(/ลับเฉพาะ|1234/);
+    expect(sessionStorage.getItem(CREATE_DRAFT_KEY)).not.toMatch(/ลับเฉพาะ/);
 
     fillCreate();
     submitCreate();
@@ -200,7 +199,7 @@ describe('ISK-019 create game in one step', () => {
     submitCreate();
     expect(await screen.findByText('ใช้เกมนี้เป็นความทรงจำไม่ได้')).toBeTruthy();
     expect((screen.getByLabelText('ชื่อเกม') as HTMLInputElement).value).toBe('เมืองของ GM');
-    expect((screen.getByLabelText('PIN ของคุณ') as HTMLInputElement).value).toBe('1234');
+    expect((screen.getByLabelText('ชื่อผู้เล่นของคุณ') as HTMLInputElement).value).toBe('ต้น');
 
     answer = () => Promise.reject(new TypeError('Failed to fetch'));
     submitCreate();

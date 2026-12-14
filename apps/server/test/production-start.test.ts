@@ -80,13 +80,13 @@ describe('production start (NODE_ENV=production, node on src)', { timeout: 60_00
     const bootstrap = await fetch(`${base}/api/join`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ inviteCode: 'TEST01', name: 'Nok', pin: '1234' }),
+      body: JSON.stringify({ inviteCode: 'TEST01', name: 'Nok' }),
     });
     expect(bootstrap.status).toBe(404);
     const created = await fetch(`${base}/api/games`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: WEB },
-      body: JSON.stringify({ gameName: 'test', mode: 'online', humanGm: false, name: 'Nok', pin: '1234' }),
+      body: JSON.stringify({ gameName: 'test', mode: 'online', humanGm: false, name: 'Nok' }),
     });
     expect(created.headers.get('access-control-allow-origin')).toBe(WEB);
     const { token } = CreateGameResponse.parse(await created.json());

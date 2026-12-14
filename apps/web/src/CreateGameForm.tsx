@@ -5,20 +5,19 @@ import { memorySourcesCall, postCreateGame, type CreateGameInput } from './game-
 import { NpcDialoguePicker } from './NpcDialoguePicker.tsx';
 import { TonePicker } from './TonePicker.tsx';
 import { createGameText, toneText } from './ui/strings.ts';
-import { PinInput } from './PinInput.tsx';
 import { Button, Divider, Field, Panel } from './ui/index.ts';
 import './pregame.css';
 
-type TextField = 'gameName' | 'name' | 'pin';
+type TextField = 'gameName' | 'name';
 type Base = Omit<CreateGameInput, 'playerCode' | 'noStyle' | 'memory'>;
 
-/** ISK-019: the half-filled form of this tab. The PIN is never kept. */
+/** ISK-019: the half-filled form of this tab. */
 export const CREATE_DRAFT_KEY = 'createDraft';
 export interface CreateDraft {
   values: Partial<Base>;
 }
 
-const EMPTY: Base = { gameName: '', mode: 'online', humanGm: false, npcDialogue: 'normal', name: '', pin: '' };
+const EMPTY: Base = { gameName: '', mode: 'online', humanGm: false, npcDialogue: 'normal', name: '' };
 
 // sessionStorage can throw (blocked site data, private mode): the form then simply works without a draft.
 function loadDraft(): CreateDraft | undefined {
@@ -70,9 +69,9 @@ export function CreateGameForm({
 }) {
   const [start] = useState(() => given ?? loadDraft());
   const [values, setValues] = useState<Base>(() => {
-    // ISK-244: a draft saved before this change may still hold a create code; it is not sent any more.
-    const { createCode: _old, ...kept } = (start?.values ?? {}) as Partial<Base> & { createCode?: unknown };
-    return { ...EMPTY, ...kept, ...(given ? {} : { pin: '' }) };
+    // ISK-244 / ISK-259: a draft saved before may still hold a create code or a PIN; neither is sent any more.
+    const { createCode: _old, pin: _pin, ...kept } = (start?.values ?? {}) as Partial<Base> & { createCode?: unknown; pin?: unknown };
+    return { ...EMPTY, ...kept };
   });
   const [formError, setFormError] = useState<string>();
   // ISK-244: the 429 `create_limit` message, shown under the create button.
@@ -81,8 +80,7 @@ export function CreateGameForm({
 
   useEffect(() => {
     if (given) return;
-    const { pin: _pin, ...kept } = values;
-    saveDraft({ values: kept });
+    saveDraft({ values });
   }, [values]);
 
   const [memoryOn, setMemoryOn] = useState(false);
@@ -196,11 +194,8 @@ export function CreateGameForm({
           <NpcDialoguePicker value={values.npcDialogue ?? 'normal'} onChange={(npcDialogue) => setValues((v) => ({ ...v, npcDialogue }))} />
           <TonePicker value={values.tone} onChange={(tone) => setValues((v) => ({ ...v, tone }))} note={values.tone ? undefined : toneText.unset} />
           <Divider />
-          <Field id="create-name" label="ชื่อผู้เล่นของคุณ" hint="ใช้เข้าเกมนี้ครั้งหน้า คู่กับ PIN" error={errors.errorOf('name')}>
+          <Field id="create-name" label="ชื่อผู้เล่นของคุณ" hint="ใช้เข้าเกมนี้ครั้งหน้า คู่กับโค้ดเกม" error={errors.errorOf('name')}>
             {(control) => <input {...control} {...bind('name')} autoComplete="username" />}
-          </Field>
-          <Field id="create-pin" label="PIN ของคุณ" hint="ตัวเลข 4-6 หลัก" error={errors.errorOf('pin')}>
-            {(control) => <PinInput {...control} {...bind('pin')} autoComplete="new-password" />}
           </Field>
 
           <section className="memory" aria-label="ความทรงจำจากเกมก่อน">
@@ -277,7 +272,7 @@ export function CreateGameForm({
               disabled={blocked}
               loading={busy}
               loadingText="กำลังสร้างเกม…"
-              disabledReason={errors.invalid ? 'ใส่ชื่อเกม ชื่อผู้เล่น และ PIN ให้ครบก่อน' : 'เลือกเกมของความทรงจำก่อน'}
+              disabledReason={errors.invalid ? 'ใส่ชื่อเกมและชื่อผู้เล่นให้ครบก่อน' : 'เลือกเกมของความทรงจำก่อน'}
             >
               สร้างเกมและรับโค้ด
             </Button>

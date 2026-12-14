@@ -1,7 +1,6 @@
 import { joinFieldErrors, type JoinField, type Member } from '@isekai/protocol';
 import { useState, type FormEvent } from 'react';
 import { useFieldErrors } from './form-state.ts';
-import { PinInput } from './PinInput.tsx';
 import { postJoin } from './session.ts';
 import { Button, Field, Panel } from './ui/index.ts';
 import { myGamesText } from './ui/strings.ts';
@@ -10,11 +9,12 @@ import './pregame.css';
 type Values = Record<JoinField, string>;
 
 /**
- * Join screen v2 (GEN-090, Screens and Flows v2 §1): invite code + player name + PIN in one form. A field
- * says what is wrong once the player leaves it and the join button stays off until all three pass (C2).
+ * Join screen v2 (GEN-090, Screens and Flows v2 §1): invite code + player name in one form (ISK-259: no PIN; the
+ * same name again is the same seat). A field says what is wrong once the player leaves it and the join button stays
+ * off until both pass (C2).
  * GEN-082: the optional player code + style opt-out (`JoinStyleFields`) go in the same body; the server keeps
  * only a hash of the code.
- * ISK-022 `rejoin`: a kept game whose session expired: code + name come filled in, only the PIN is asked for.
+ * ISK-022 `rejoin`: a kept game whose session went: code + name come filled in.
  */
 export function JoinForm({
   apiBaseUrl,
@@ -27,7 +27,7 @@ export function JoinForm({
   rejoin?: { inviteCode: string; name: string };
   notice?: string;
 }) {
-  const [values, setValues] = useState<Values>({ inviteCode: rejoin?.inviteCode ?? '', name: rejoin?.name ?? '', pin: '' });
+  const [values, setValues] = useState<Values>({ inviteCode: rejoin?.inviteCode ?? '', name: rejoin?.name ?? '' });
   const [playerCode, setPlayerCode] = useState('');
   const [noStyle, setNoStyle] = useState(false);
   const [formError, setFormError] = useState<string | undefined>(notice);
@@ -65,20 +65,12 @@ export function JoinForm({
       <Panel title="เข้าร่วมเกม" variant="framed" className="pregame__panel">
         <form onSubmit={submit} noValidate>
           <h2 className="pregame__title">เข้าร่วมเกม</h2>
-          <p className="pregame__lead">{rejoin ? myGamesText.rejoinLead : 'ใส่โค้ดเกมที่เพื่อนส่งให้ แล้วตั้งชื่อกับ PIN ของคุณ'}</p>
+          <p className="pregame__lead">{rejoin ? myGamesText.rejoinLead : 'ใส่โค้ดเกมที่เพื่อนส่งให้ แล้วตั้งชื่อของคุณ'}</p>
           <Field id="join-inviteCode" label="โค้ดเกม" error={errors.errorOf('inviteCode')}>
             {(control) => <input {...control} {...bind('inviteCode')} className="code-input" autoComplete="off" autoCapitalize="characters" spellCheck={false} />}
           </Field>
           <Field id="join-name" label="ชื่อผู้เล่น" hint="ชื่อนี้ใช้เข้าระบบ ในเกมไม่มีใครเห็น" error={errors.errorOf('name')}>
             {(control) => <input {...control} {...bind('name')} autoComplete="username" />}
-          </Field>
-          <Field
-            id="join-pin"
-            label="PIN"
-            hint="ตัวเลข 4-6 หลัก ครั้งแรกที่เข้าเกมนี้ PIN ที่ใส่จะเป็น PIN ของชื่อนี้"
-            error={errors.errorOf('pin')}
-          >
-            {(control) => <PinInput {...control} {...bind('pin')} autoComplete="current-password" autoFocus={Boolean(rejoin)} />}
           </Field>
           <Field id="join-playerCode" label="รหัสผู้เล่น (ไม่บังคับ)" hint="ตั้งรหัสของคุณเอง แล้วใช้รหัสเดิมทุกเกม ระบบจะจำสไตล์การเล่นของคุณข้ามเกม ไม่มีใครเห็นรหัสนี้">
             {(control) => (
@@ -95,11 +87,10 @@ export function JoinForm({
             </p>
           )}
           <div className="pregame__actions">
-            <Button type="submit" variant="primary" disabled={errors.invalid} loading={busy} loadingText="กำลังเข้าร่วม…" disabledReason="ใส่โค้ดเกม ชื่อ และ PIN ให้ครบก่อน">
+            <Button type="submit" variant="primary" disabled={errors.invalid} loading={busy} loadingText="กำลังเข้าร่วม…" disabledReason="ใส่โค้ดเกมและชื่อให้ครบก่อน">
               เข้าร่วม
             </Button>
           </div>
-          <p className="pregame__foot">ลืม PIN? ขอให้ผู้ดูแลรีเซ็ตให้</p>
         </form>
       </Panel>
     </div>

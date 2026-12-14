@@ -66,7 +66,7 @@ describe('timeline over the API: start = day 1 Morning, players see no future ev
     const created = CreateGameResponse.parse(
       (
         await call('POST', '/api/games', {
-          body: { gameName: 'เมือง', mode: 'online', humanGm: true, name: 'ต้น', pin: '1234' },
+          body: { gameName: 'เมือง', mode: 'online', humanGm: true, name: 'ต้น' },
         })
       ).body,
     );
@@ -74,7 +74,7 @@ describe('timeline over the API: start = day 1 Morning, players see no future ev
     const players = [];
     for (const name of ['นก', 'ปลา', 'ฟ้า']) {
       const joined = JoinResponse.parse(
-        (await call('POST', '/api/join', { body: { inviteCode: created.game.inviteCode, name, pin: '1111' } })).body,
+        (await call('POST', '/api/join', { body: { inviteCode: created.game.inviteCode, name } })).body,
       );
       seedCharacter(joined.member.id);
       players.push(joined);

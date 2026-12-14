@@ -2,7 +2,7 @@ import { AdminSessionResponse, StyleFlagsResponse, StyleSettingsResponse } from 
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { voiceFormOf, type VoiceForm } from '../src/assets/voice.ts';
 import { loadWorld } from '../src/gm/context.ts';
 import { npcPrompt, withVoice } from '../src/gm/npc-lines.ts';
@@ -31,7 +31,7 @@ describe('style checker (GEN-169)', { timeout: 120_000 }, () => {
   beforeEach(async () => {
     ({ dir, cleanup } = makeTempDir());
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
     call = caller(server);

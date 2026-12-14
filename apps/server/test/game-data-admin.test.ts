@@ -10,7 +10,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATA_SET_FILES, DATA_SETS, DEFAULT_ASSETS_DIR, loadGameAssets, type DataSetName, type GameAssets } from '../src/assets/load.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { CREATE_CODE_LIMIT } from '../src/game/create-code.ts';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
@@ -81,7 +81,7 @@ describe('game data in the DB + admin editor (GEN-147)', { timeout: 120_000 }, (
 
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
     call = caller(server);

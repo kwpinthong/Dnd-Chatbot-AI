@@ -5,7 +5,7 @@ import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest, AiProvider } from '../src/ai/provider.ts';
 import { mockReply } from '../src/ai/providers/mock.ts';
 import { pinAssets } from '../src/assets/game-data.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import type { DialogueContext, NarrationContext } from '../src/gm/context.ts';
 import { cannedGmAnswer, contextOf } from '../src/gm/mock-gm.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
@@ -50,7 +50,7 @@ describe('game data snapshot per turn (GEN-174)', { timeout: 120_000 }, () => {
     ({ dir, cleanup } = makeTempDir());
     requests.length = 0;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiProvider: provider, aiLog: () => {}, rng: null },
     );
     call = caller(server);

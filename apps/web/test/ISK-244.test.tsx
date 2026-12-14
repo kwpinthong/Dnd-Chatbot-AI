@@ -18,7 +18,7 @@ describe('ISK-244 create form', () => {
   it('ISK-244_C9_form_without_code_shows_limit', async () => {
     const scenario = SCENARIOS.find((s) => s.id === 'create-limit');
     expect(scenario).toBeDefined();
-    const body = { gameName: 'หุบเขาเถ้าถ่าน', mode: 'online', humanGm: true, npcDialogue: 'normal', name: 'ไค', pin: '1234' };
+    const body = { gameName: 'หุบเขาเถ้าถ่าน', mode: 'online', humanGm: true, npcDialogue: 'normal', name: 'ไค' };
     const mocked = mockHttp(scenario!, { method: 'POST', path: '/api/games', body }) as { status: number; body: unknown };
     expect(mocked.status).toBe(429);
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -31,7 +31,7 @@ describe('ISK-244 create form', () => {
     render(<CreateGameForm apiBaseUrl="" onCreated={onCreated} onBack={() => {}} />);
     expect(screen.queryByLabelText(/create code/i)).toBeNull();
     expect(document.body.textContent).not.toMatch(/create code/i);
-    for (const [label, value] of [['ชื่อเกม', 'หุบเขาเถ้าถ่าน'], ['ชื่อผู้เล่นของคุณ', 'ไค'], ['PIN ของคุณ', '1234']] as const) {
+    for (const [label, value] of [['ชื่อเกม', 'หุบเขาเถ้าถ่าน'], ['ชื่อผู้เล่นของคุณ', 'ไค']] as const) {
       const input = screen.getByLabelText(label);
       fireEvent.change(input, { target: { value } });
       fireEvent.blur(input);
@@ -56,7 +56,6 @@ describe('ISK-244 create form', () => {
     // The filled values stay.
     expect((screen.getByLabelText('ชื่อเกม') as HTMLInputElement).value).toBe('หุบเขาเถ้าถ่าน');
     expect((screen.getByLabelText('ชื่อผู้เล่นของคุณ') as HTMLInputElement).value).toBe('ไค');
-    expect((screen.getByLabelText('PIN ของคุณ') as HTMLInputElement).value).toBe('1234');
     expect((screen.getByLabelText(/มี GM คน/) as HTMLInputElement).checked).toBe(true);
   });
 });

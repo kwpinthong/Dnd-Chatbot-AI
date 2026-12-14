@@ -162,7 +162,7 @@ const E4_GAME: GameView = {
   startBlockers: ['ยังไม่สร้างตัวละคร: ต้น'],
 };
 const FILLED_DRAFT: CreateDraft = {
-  values: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น', pin: '1234' },
+  values: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น' },
 };
 
 // --- ISK-195: the room of the design boards UI-P1 / UI-M1 / UI-P2 / UI-M2 (same content, so a screenshot can be compared with the design) ---
@@ -399,7 +399,7 @@ const LATE_SETUP = {
   'GET /api/game/origin': ok(LATE_ORIGIN),
   ...DRAFT_SAVES,
 } as const;
-const SESSION_GONE: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยชื่อและ PIN เดิม' } };
+const SESSION_GONE: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยโค้ดห้องและชื่อเดิม' } };
 /** What an old player sees once the newcomer arrived: the arrival line in the feed and their look in the people list. */
 const ARRIVAL = 'มีผู้มาใหม่ปรากฏตัวในเมือง: คนแปลกหน้า หญิงผมสั้นสีเงิน เสื้อคลุมเดินทางสีเขียว';
 const ARRIVAL_ENTRIES: readonly RoomEntry[] = [...START_ENTRIES, { seq: 40, kind: 'time', day: BASE_ROOM.day, phase: BASE_ROOM.phase, turn: BASE_ROOM.turn, place: null, text: ARRIVAL }];
@@ -433,7 +433,7 @@ export const MY_GAMES = {
   offline: row('offline', 'เกมที่เน็ตหลุด', 9),
 } as const;
 const asGame = (r: KnownSession, game: GameView): GameView => ({ ...game, id: r.gameId!, name: r.gameName! });
-const SESSION_EXPIRED: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยชื่อและ PIN เดิม' } };
+const SESSION_EXPIRED: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยโค้ดห้องและชื่อเดิม' } };
 const MY_GAME_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>> = {
   [MY_GAMES.playing.token]: {
     'GET /api/game': ok(asGame(MY_GAMES.playing, STARTED_GAME)),
@@ -454,7 +454,7 @@ const MY_GAME_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply
   [MY_GAMES.kicked.token]: { 'GET /api/game': { status: 403, body: { code: 'kicked', message: 'ชื่อนี้ถูกเชิญออกจากเกมแล้ว เข้าเกมนี้อีกไม่ได้' } } },
   [MY_GAMES.gone.token]: { 'GET /api/game': { status: 404, body: { code: 'game_not_found', message: 'ไม่พบเกมนี้' } } },
   [MY_GAMES.offline.token]: { 'GET /api/game': { fail: 'network' } },
-  // the expired row after a right PIN (`my-games-expired`): the same game, a new token
+  // the expired row after [เข้าใหม่] (`my-games-expired`): the same game, a new token
   'mg-renewed': { 'GET /api/game': ok(asGame(MY_GAMES.expired, STARTED_GAME)), 'GET /api/game/log': ok(PLAYING_LOG) },
 };
 const RENEWED_JOIN = ok({ token: 'mg-renewed', expiresAt: '2026-12-27T12:00:00.000Z', created: false, member: { id: ME, gameId: MY_GAMES.expired.gameId, name: 'นก' } });
@@ -1492,21 +1492,10 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'my-games-expired',
     title: 'เกมของฉัน session หมดอายุ',
-    note: 'กดเข้าเกม: ฟอร์มเติมโค้ดเกมกับชื่อไว้ ใส่ PIN แล้วกลับเข้าเกมเดิม',
+    note: 'กดเข้าใหม่: เข้าร่วมด้วยโค้ดเกมกับชื่อของแถวทันที (ไม่ต้องกรอกฟอร์ม) แล้วกลับเข้าเกมเดิม',
     session: 'guest',
     screens: ['home'],
     http: { 'POST /api/join': RENEWED_JOIN },
-    byToken: MY_GAME_REPLIES,
-    myGames: [MY_GAMES.expired],
-    room: room(BASE_ROOM),
-  },
-  {
-    id: 'my-games-wrong-pin',
-    title: 'เกมของฉัน PIN ผิด',
-    note: 'session หมดอายุ ใส่ PIN ผิด: ข้อความ error โค้ดเกมกับชื่อยังอยู่',
-    session: 'guest',
-    screens: ['home'],
-    http: { 'POST /api/join': { status: 401, body: { code: 'wrong_pin', message: 'PIN ไม่ถูกต้อง เหลือ 4 ครั้ง', attemptsLeft: 4 } } },
     byToken: MY_GAME_REPLIES,
     myGames: [MY_GAMES.expired],
     room: room(BASE_ROOM),

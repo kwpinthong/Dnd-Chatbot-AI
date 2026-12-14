@@ -42,11 +42,11 @@ describe('ISK-235 style items', { timeout: 120_000 }, () => {
   /** A started game: A owns it, B joins with `bCode`, C with no code. */
   async function table(bCode: string = CODE): Promise<{ call: Call; gameId: string; b: Seat }> {
     const call = caller(server!);
-    const created = await call('POST', '/api/games', { body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก', pin: '1234' } });
+    const created = await call('POST', '/api/games', { body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: 'นก' } });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const join = async (name: string, extra: Record<string, unknown> = {}) => {
-      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name, pin: '1111', ...extra } });
+      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name, ...extra } });
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const joined = JoinResponse.parse(res.body);
       return { token: joined.token, memberId: joined.member.id };

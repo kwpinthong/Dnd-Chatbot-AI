@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest } from '../src/ai/provider.ts';
 import { createMockProvider, type MockProvider } from '../src/ai/providers/mock.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { gateStyle, recordStyleFlags, setStyleSettings, styleIssues, type StyleIssue } from '../src/gm/style-check.ts';
 import { insertEntry } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
@@ -42,7 +42,7 @@ describe('GEN-178 style review round', { timeout: 120_000 }, () => {
     const config = loadAiConfig({ AI_PROVIDER: 'mock', AI_RETRY_DELAY_MS: '0' });
     provider = createMockProvider(config, undefined, (req: AiCallRequest) => (req.purpose === 'style_review' ? answer() : undefined));
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => clock, ai: config, aiProvider: provider, aiLog: (line) => logs.push(line), rng: null },
     );
   });

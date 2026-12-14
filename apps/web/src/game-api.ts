@@ -47,7 +47,6 @@ export interface CreateGameInput {
   /** GEN-177: absent = the server default tone. */
   tone?: GameTone;
   name: string;
-  pin: string;
   /** GEN-082 / GEN-083: the creator's player code and the memory toggle (absent = off). */
   playerCode?: string;
   /** GEN-201: the creator's opt-out tick (absent = keep). */
@@ -155,7 +154,7 @@ export type MyGameState =
 export async function myGameState(baseUrl: string, token: string): Promise<MyGameState> {
   const answer = await send(apiUrl(baseUrl, '/api/game'), { headers: { authorization: `Bearer ${token}` } });
   if (!answer) return { kind: 'offline' };
-  // 401 = session_expired or any other refused token: the join form asks for the PIN (ISK-021).
+  // 401 = session_expired or any other refused token: เกมของฉัน offers [เข้าใหม่] with the row's code + name (ISK-021, ISK-259).
   if (answer.res.status === 401) return { kind: 'expired' };
   if (answer.res.status === 403) return { kind: 'kicked' };
   if (answer.res.status === 404) return { kind: 'gone' };

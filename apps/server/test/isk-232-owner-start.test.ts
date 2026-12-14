@@ -1,7 +1,7 @@
 import { ApiError, CreateGameResponse, GameView, JoinResponse } from '@isekai/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { startServer, type RunningServer, type ServerOptions } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
 import { caller, CLOCK, type Call } from './visibility-fixture.ts';
@@ -28,7 +28,7 @@ describe('ISK-232 the owner starts the game', { timeout: 120_000 }, () => {
 
   async function boot(options: ServerOptions = {}) {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null, ...options },
     );
     call = caller(server);
@@ -48,13 +48,13 @@ describe('ISK-232 the owner starts the game', { timeout: 120_000 }, () => {
   /** A lobby game made by ไค; มิน then ต้น join (in that order). Each player has a character and a chosen loot. */
   async function lobby(mode: 'online' | 'single' = 'online') {
     const created = await call('POST', '/api/games', {
-      body: { gameName: 'ห้องของไค', mode, humanGm: false, name: 'ไค', pin: '1234' },
+      body: { gameName: 'ห้องของไค', mode, humanGm: false, name: 'ไค' },
     });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const kai: Seat = { token: game.token, memberId: game.member.id };
     const join = async (name: string): Promise<Seat> => {
-      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name, pin: '1111' } });
+      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name } });
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const joined = JoinResponse.parse(res.body);
       return { token: joined.token, memberId: joined.member.id };

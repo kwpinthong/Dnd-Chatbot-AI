@@ -81,7 +81,7 @@ describe('ISK-118 on the server', { timeout: 60_000 }, () => {
       const text = await res.text();
       return { status: res.status, body: text ? (JSON.parse(text) as unknown) : undefined };
     };
-    const created = CreateGameResponse.parse((await call('POST', '/api/games', undefined, { gameName: 'เกมไอคอน', mode: 'online', humanGm: false, name: 'นกฮูก', pin: '1234' })).body);
+    const created = CreateGameResponse.parse((await call('POST', '/api/games', undefined, { gameName: 'เกมไอคอน', mode: 'online', humanGm: false, name: 'นกฮูก' })).body);
     const me = withLooks({ name: 'ลิน', appearance: 'หญิงผ้าคลุมเทา', personality: 'ช่างสังเกต พูดน้อย ขี้ระแวง กลัวความมืด' });
     expect((await call('POST', '/api/game/character', created.token, me)).status).toBe(201);
     const offer = LootResponse.parse((await call('POST', '/api/game/character/loot', created.token)).body).loot.offer!;

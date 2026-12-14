@@ -703,17 +703,19 @@ export const myGamesText = {
     playing: (day: number) => `กำลังเล่น วันที่ ${day}`,
     ended: 'จบแล้ว',
     closed: gameClosedText.byOwner,
-    expired: 'session หมดอายุ ใส่ PIN เพื่อกลับเข้าเกม',
+    expired: 'session หมดอายุ กดเข้าใหม่เพื่อกลับเข้าเกม',
     kicked: 'ถูกเชิญออกจากเกมนี้',
     gone: 'หาเกมไม่พบ',
     offline: 'ต่อไม่ได้',
   },
   enter: 'เข้าเกม',
+  /** ISK-259: the expired row's one-press join with its own code + name. */
+  rejoin: 'เข้าใหม่',
   summary: 'ดูสรุป',
   retry: 'ลองใหม่',
   remove: 'เอาออกจากรายการ',
-  removed: (name: string) => `เอา ${name} ออกจากรายการในเครื่องนี้แล้ว เกมยังอยู่ ไม่ได้ถูกลบ เข้าใหม่ได้ด้วยโค้ดเกม ชื่อ และ PIN เดิม`,
-  rejoinLead: 'session ของเกมนี้หมดอายุ ใส่ PIN เดิมเพื่อกลับเข้าเกม',
+  removed: (name: string) => `เอา ${name} ออกจากรายการในเครื่องนี้แล้ว เกมยังอยู่ ไม่ได้ถูกลบ เข้าใหม่ได้ด้วยโค้ดเกมและชื่อเดิม`,
+  rejoinLead: 'session ของเกมนี้หมดอายุ กดเข้าร่วมด้วยโค้ดเกมและชื่อเดิมเพื่อกลับเข้าเกม',
 } as const;
 
 // ISK-019: a lobby with no host; the server starts the game once every player is ready.

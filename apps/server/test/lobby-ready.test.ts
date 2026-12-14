@@ -8,7 +8,7 @@ import { migrationsFolder } from '../src/db/client.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
 import type { RunningServer, ServerOptions } from '../src/server.ts';
-import { makeTempDir, seedChosenLoot } from './helpers.ts';
+import { makeTempDir, seedChosenLoot, UNDO_ISK_259 } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
 import { caller, CLOCK, startedTable, startTestServer, type Call } from './visibility-fixture.ts';
 
@@ -59,14 +59,14 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
   /** A lobby game: the creator plus `joiners`, each player with a character and a chosen loot, nobody ready. */
   async function lobby(opts: { mode?: 'online' | 'single'; humanGm?: boolean; joiners?: string[]; extra?: Record<string, unknown> } = {}) {
     const created = await call('POST', '/api/games', {
-      body: { gameName: 'ห้องรอ', mode: opts.mode ?? 'online', humanGm: opts.humanGm ?? false, name: 'นก', pin: '1234', ...opts.extra },
+      body: { gameName: 'ห้องรอ', mode: opts.mode ?? 'online', humanGm: opts.humanGm ?? false, name: 'นก', ...opts.extra },
     });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const game = CreateGameResponse.parse(created.body);
     const creator: Seat = { token: game.token, memberId: game.member.id };
     const players: Seat[] = opts.humanGm ? [] : [creator];
     for (const name of opts.joiners ?? []) {
-      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name, pin: '1111' } });
+      const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name } });
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const joined = JoinResponse.parse(res.body);
       players.push({ token: joined.token, memberId: joined.member.id });
@@ -156,7 +156,7 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     expect((await view(b)).status).toBe('lobby');
     expect(await readyOf(b)).toEqual({ [t.creator.memberId]: false, [b.memberId]: true, [c.memberId]: false, [d.memberId]: true });
 
-    const joined = JoinResponse.parse((await call('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'อี', pin: '1111' } })).body);
+    const joined = JoinResponse.parse((await call('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'อี' } })).body);
     const states = await readyOf(b);
     expect(states[joined.member.id]).toBe(false);
     expect(states[b.memberId]).toBe(true);
@@ -260,7 +260,7 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     expect(getGameScenario(server!.orm, plain.gameId)).toEqual(defaultScenario());
 
     const create = (extra: Record<string, unknown>) =>
-      call('POST', '/api/games', { body: { gameName: 'ใหม่', mode: 'single', humanGm: false, name: 'นก', pin: '1234', ...extra } });
+      call('POST', '/api/games', { body: { gameName: 'ใหม่', mode: 'single', humanGm: false, name: 'นก', ...extra } });
     const refused = await create({ playerCode: 'someone-else', memory: { enabled: true, sourceGameIds: [oldId] } });
     expect(refused.status, JSON.stringify(refused.body)).toBe(409);
     expect(ApiError.parse(refused.body).code).toBe('not_allowed');
@@ -336,6 +336,8 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     sqlite.prepare('drop table player_style_item_pref').run();
     // ISK-233's deleted-game sessions.
     sqlite.prepare('drop table deleted_game_session').run();
+    // ISK-259 dropped the PIN: its columns and table come back so its migration runs again.
+    for (const statement of UNDO_ISK_259) sqlite.prepare(statement).run();
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(readyWhen).changes).toBeGreaterThanOrEqual(1);
     const owner = (sqlite.prepare('select owner_member_id as o from game where id = ?').get(t.gameId) as { o: string }).o;
     sqlite.close();
