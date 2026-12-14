@@ -51,6 +51,8 @@ export interface MockScenario {
   byToken?: Readonly<Record<string, Readonly<Record<string, MockReply>>>>;
   /** ISK-022: the rows of เกมของฉัน (boot.tsx stores them; the gallery's home frame lists them). */
   myGames?: readonly KnownSession[];
+  /** ISK-206: the rows the home page (App, task #2) lists as the player's games; the gallery's home frame hands them over as `sessions`. */
+  homeRows?: readonly KnownSession[];
   /** ISK-248: the NPC the play room starts talking with (`ref`); only the gallery's play frame reads it. */
   talkingTo?: string;
   /** ISK-248: what the play room's text box starts with; only the gallery's play frame reads it. */
@@ -151,14 +153,20 @@ const START_NOT_READY: MockReply = { status: 409, body: { code: 'not_ready', mes
 /** ISK-232: the UI-E4 waiting room: ไค (us) owns it, มิน is ready, ต้น has not made a character yet. */
 const E4_GAME: GameView = {
   ...LOBBY_GAME,
+  name: 'หุบเขาเถ้าถ่าน',
+  inviteCode: '7K2Q',
+  tone: 'A',
+  npcDialogue: 'normal',
+  startedAt: null,
   ownerMemberId: ME,
   youAreOwner: true,
   members: [
     { id: ME, name: 'ไค', role: 'player', ready: true, hasCharacter: true },
     { id: 'm-min', name: 'มิน', role: 'player', ready: true, hasCharacter: true },
     { id: 'm-ton', name: 'ต้น', role: 'player', ready: false, hasCharacter: false },
+    { id: 'm-may', name: 'เมย์', role: 'player', ready: true, hasCharacter: true },
   ],
-  players: { ...LOBBY_GAME.players, count: 3 },
+  players: { count: 4, min: LOBBY_GAME.players.min, max: 6 },
   startBlockers: ['ยังไม่สร้างตัวละคร: ต้น'],
 };
 const FILLED_DRAFT: CreateDraft = {
@@ -459,6 +467,56 @@ const MY_GAME_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply
 };
 const RENEWED_JOIN = ok({ token: 'mg-renewed', expiresAt: '2026-12-27T12:00:00.000Z', created: false, member: { id: ME, gameId: MY_GAMES.expired.gameId, name: 'นก' } });
 
+// --- ISK-206: the rows of the boards UI-E1 / UI-E3 (same games and ages, so a screenshot can be compared with the design) ---
+/** lastSeen is counted back from the moment this module loads (the mock has no fixed "now"). */
+const AGO = (ms: number): string => new Date(Date.now() - ms).toISOString();
+const E_HOUR = 3_600_000;
+const E_DAY = 24 * E_HOUR;
+const e3Row = (key: string, gameName: string, inviteCode: string, ageMs: number): KnownSession & { gameId: string; gameName: string } => ({
+  token: `e3-${key}`,
+  gameId: `g-e3-${key}`,
+  gameName,
+  inviteCode,
+  playerName: 'ไค',
+  lastSeen: AGO(ageMs),
+});
+const E3_ROWS = [
+  e3Row('valley', 'หุบเขาเถ้าถ่าน', 'H4PM9X', 2 * E_HOUR),
+  e3Row('bell', 'หอระฆังเงียบ', 'B8WQ3N', 26 * E_HOUR),
+  e3Row('lake', 'ทะเลสาบกระจก', 'L5TR6C', 3 * E_DAY),
+  e3Row('mine', 'เหมืองต้องสาป', 'M2DZ7V', 8 * E_DAY),
+  e3Row('fog', 'ป่าหมอกคราม', 'F9KJ4S', 9 * E_DAY),
+] as const;
+/** The room of a row has `n` players: ไค (us, the first) and then the others of the boards. */
+const withPlayers = (game: GameView, n: number): GameView => ({
+  ...game,
+  members: ['ไค', 'มิน', 'ต้น', 'เมย์', 'พลอย'].slice(0, n).map((name, i) => ({ id: i === 0 ? ME : `m-e3-${i}`, name, role: 'player' as const, ready: true, hasCharacter: true })),
+  players: { ...game.players, count: n, max: 6 },
+});
+const atDay = (log: typeof PLAYING_LOG, id: string, day: number) => ({ ...log, game: { ...log.game, id, at: { day, phase: 'SOLARION', turn: 1 } } });
+const E3_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>> = {
+  [E3_ROWS[0].token]: { 'GET /api/game': ok(asGame(E3_ROWS[0], withPlayers(STARTED_GAME, 4))), 'GET /api/game/log': ok(atDay(PLAYING_LOG, E3_ROWS[0].gameId, 3)) },
+  [E3_ROWS[1].token]: { 'GET /api/game': ok(asGame(E3_ROWS[1], withPlayers(LOBBY_GAME, 2))) },
+  [E3_ROWS[2].token]: {
+    'GET /api/game': ok(asGame(E3_ROWS[2], withPlayers(STARTED_GAME, 5))),
+    'GET /api/game/log': ok(atDay(ENDED_LOG, E3_ROWS[2].gameId, 12)),
+    'GET /api/game/rating': ok(F.GameRatingResponse[1]),
+  },
+  [E3_ROWS[3].token]: {
+    'GET /api/game': ok({ ...asGame(E3_ROWS[3], withPlayers(STARTED_GAME, 3)), closed: { reason: 'ทดสอบระบบ', hasSummary: true } }),
+    'GET /api/game/log': ok(atDay(CLOSED_LOG, E3_ROWS[3].gameId, 2)),
+    'GET /api/game/rating': ok(F.GameRatingResponse[1]),
+  },
+  [E3_ROWS[4].token]: { 'GET /api/game': { fail: 'network' } },
+};
+/** UI-E1: the home of a player who has two games. */
+const E1_ROWS: readonly KnownSession[] = [E3_ROWS[0], E3_ROWS[1]];
+/** ISK-244: the 6th room of the day from one IP. */
+const CREATE_LIMIT: MockReply = {
+  status: 429,
+  body: { code: 'create_limit', message: 'สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้', retryAt: '2026-12-14T17:00:00.000Z' },
+};
+
 const ALL_SCREENS =CONTRACT_SCREENS.map((s) => s.id);
 const room = (state: RoomState, script: readonly MockStep[] = [], entries: readonly RoomEntry[] = START_ENTRIES) => ({ state, entries, script });
 
@@ -526,11 +584,43 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/game': ok(LOBBY_GAME), 'GET /api/game/character': ok(DRAFT_CHARACTER), 'POST /api/game/start': START_NOT_READY },
     room: room(BASE_ROOM),
   },
+  // ISK-206: the boards UI-E1 (home with two games), UI-E2 (create form, 6th room of the day) and UI-E3 (เกมของฉัน, five rows).
+  {
+    id: 'design-e1',
+    title: 'ดีไซน์ UI-E1 หน้าแรก มี 2 เกม',
+    note: 'หน้าแรกของคนที่มีเกม 2 เกม: หุบเขาเถ้าถ่าน (กำลังเล่น วันที่ 3) และ หอระฆังเงียบ (ห้องรอ)',
+    session: 'guest',
+    screens: ['home'],
+    http: {},
+    homeRows: E1_ROWS,
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e2',
+    title: 'ดีไซน์ UI-E2 สร้างห้อง ครบ 5 ห้อง',
+    note: 'กด [สร้างเกม]: 429 create_limit (ISK-244) สร้างได้โดยไม่ต้องมีโค้ดสร้างห้อง และไม่มีรหัสผู้เล่น',
+    session: 'guest',
+    screens: ['create-game'],
+    http: { 'POST /api/games': CREATE_LIMIT },
+    createDraft: { values: { gameName: 'หุบเขาเถ้าถ่าน', tone: 'A', npcDialogue: 'normal', name: 'ไค' } },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e3',
+    title: 'ดีไซน์ UI-E3 เกมของฉัน 5 เกม',
+    note: 'กำลังเล่น (วันที่ 3, 4 คน) / ห้องรอ (2 คน) / จบแล้ว (วันที่ 12, 5 คน) / ปิดแล้ว (วันที่ 2, 3 คน) / เน็ตหลุด',
+    session: 'guest',
+    screens: ['home'],
+    http: {},
+    byToken: E3_REPLIES,
+    myGames: E3_ROWS,
+    room: room(BASE_ROOM),
+  },
   // ISK-232: the UI-E4 board's waiting room: ป้าย 'เจ้าของห้อง', [เริ่มผจญภัย] and "รอต้นสร้างตัวละครอีก 1 คน" (ISK-210 draws it).
   {
     id: 'design-e4',
     title: 'ดีไซน์ UI-E4 ห้องรอ (เจ้าของห้อง)',
-    note: 'ไค (เรา) เป็นเจ้าของห้อง มินพร้อมแล้ว ต้นยังไม่สร้างตัวละคร: กดเริ่มยังไม่ได้ (409 not_ready)',
+    note: 'หุบเขาเถ้าถ่าน โค้ด 7K2Q 4/6 คน: ไค (เรา เจ้าของห้อง) มิน เมย์ พร้อมแล้ว ต้นยังไม่สร้างตัวละคร; เริ่มเกม = 200, ลบเกม = 204',
     session: 'player',
     screens: ['lobby'],
     http: {
@@ -538,7 +628,8 @@ export const SCENARIOS: readonly MockScenario[] = [
       'GET /api/game': ok(E4_GAME),
       'GET /api/game/character': ok(DRAFT_CHARACTER),
       'POST /api/game/ready': ok(E4_GAME),
-      'POST /api/game/start': START_NOT_READY,
+      // ISK-206: the owner's [เริ่มผจญภัย]: 200 with the started game (ISK-232 C3).
+      'POST /api/game/start': ok({ ...STARTED_GAME, name: E4_GAME.name, inviteCode: E4_GAME.inviteCode }),
       // ISK-233: the owner's [ลบเกม] (ISK-210 draws it): 204, everyone leaves the room.
       'DELETE /api/game': { status: 204, body: null },
     },

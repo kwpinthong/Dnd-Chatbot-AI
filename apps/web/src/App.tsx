@@ -45,7 +45,8 @@ type Auth =
   | { state: 'guest' }
   | { state: 'member'; member: Member; token: string; game?: GameView; enter?: boolean | 'round' };
 
-export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
+// ISK-206: `sessions` = the games the home lists (the gallery's design-e1 frame passes them; the home page that reads them is a later task).
+export function App({ apiBaseUrl }: { apiBaseUrl: string; sessions?: readonly KnownSession[] }) {
   const [status, setStatus] = useState<Status>('checking');
   const [auth, setAuth] = useState<Auth>(() => (loadToken() ? { state: 'restoring' } : { state: 'guest' }));
   const [guestView, setGuestView] = useState<'join' | 'create'>('join');

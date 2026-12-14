@@ -139,7 +139,9 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
     socket: false,
     // ISK-022: a เกมของฉัน scenario lists its own rows (the app reads this browser's, shared by every frame).
     render: ({ baseUrl, scenario }) => {
-      const rows = scenarioById(scenario).myGames;
+      const { myGames: rows, homeRows } = scenarioById(scenario);
+      // ISK-206: a homeRows scenario is the home page itself with those games (App's `sessions`, task #2), not the list alone.
+      if (homeRows) return <App apiBaseUrl={baseUrl} sessions={homeRows} />;
       return rows ? <MyGames apiBaseUrl={baseUrl} sessions={rows} onOpen={noop} /> : <App apiBaseUrl={baseUrl} />;
     },
   },

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { ScreenId } from '@isekai/protocol/contract';
 import { chromium, type Page } from '@playwright/test';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
@@ -32,6 +33,8 @@ export interface Rect {
 }
 interface SideBase {
   viewport: Viewport;
+  /** ISK-206: the gallery screen of an app side (default 'play-action'). */
+  screen?: ScreenId;
   /** One element, or (selectors) the bounding box that holds all of them. */
   selector?: string;
   selectors?: string[];
@@ -65,7 +68,7 @@ export async function box(page: Page, selector: string) {
 const url = (side: Side): string =>
   side.file !== undefined
     ? pathToFileURL(isAbsolute(side.file) ? side.file : join(DESIGN_HTML, side.file)).href
-    : `${DESIGN_BASE}/dev/gallery?screen=play-action&scenario=${encodeURIComponent(side.scenario!)}&bare=1`;
+    : `${DESIGN_BASE}/dev/gallery?screen=${side.screen ?? 'play-action'}&scenario=${encodeURIComponent(side.scenario!)}&bare=1`;
 
 /** Opens one side, and returns its PNG with the region's size. */
 async function shoot(side: Side): Promise<PNG> {
@@ -75,6 +78,8 @@ async function shoot(side: Side): Promise<PNG> {
     await page.goto(url(side));
     if (side.scenario !== undefined) {
       await page.locator('[data-design=screen]').waitFor();
+      // ISK-206: only the play room has the "connected" badge; the other pages are ready with their [data-design=screen]
+      if ((side.screen ?? 'play-action').startsWith('play-'))
       await page.getByText('เชื่อมต่อแล้ว').first().waitFor();
     }
     await page.evaluate(async () => {
