@@ -7,7 +7,7 @@ import { lootText as t } from './ui/strings.ts';
 import './pregame.css';
 
 /** The sheet's Trigger_Type in words. */
-const TRIGGER_LABEL: Record<string, string> = {
+export const TRIGGER_LABEL: Record<string, string> = {
   Active: 'กดใช้',
   Passive: 'ติดตัว',
   'Passive + Active': 'ติดตัว + กดใช้',

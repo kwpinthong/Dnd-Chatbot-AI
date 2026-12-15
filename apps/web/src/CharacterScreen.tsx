@@ -1,6 +1,5 @@
 import {
   APPEARANCE_CATEGORIES,
-  APPEARANCE_CHIP_CATEGORIES,
   AVATAR_PRESETS,
   CHARACTER_NAME_MAX_LENGTH,
   characterFieldErrors,
@@ -10,19 +9,18 @@ import {
   type CharacterView,
   type LootView,
 } from '@isekai/protocol';
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { AvatarPanel, CATEGORY_WORD, completeTraits, LooksPanel, missingLooks, looksSentence, NO_LOOKS, type Looks, type LooksOptions } from './AppearancePicker.tsx';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
+import { AvatarPanel, completeTraits, LooksPanel, missingLooks, looksSentence, NO_LOOKS, type Looks, type LooksOptions } from './AppearancePicker.tsx';
 import { useFieldErrors } from './form-state.ts';
 import { appearanceOptionsCall, characterCall, lootCall, personalityOptionsCall, type LooksField } from './game-api.ts';
-import { LootIcon, LootStep, lootSummary } from './LootStep.tsx';
-import { Avatar } from './play/chat/Bubbles.tsx';
+import { LootIcon, LootStep, splitName, TRIGGER_LABEL as TRIGGER_WORD } from './LootStep.tsx';
 import { useCompact } from './play/chat/useCompact.ts';
 import { avatarArt } from './play/ring-art.ts';
 import { StatusChip } from './play/SelfColumn.tsx';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
-import { Banner, Button, Field, Panel, Skeleton, Stepper, VisibilityBadge, type Visibility } from './ui/index.ts';
-import { personalityRollText as roll } from './ui/strings.ts';
+import { Button, Field, Panel, Skeleton, Stepper, VisibilityBadge, type Visibility } from './ui/index.ts';
+import { personalityRollText as roll, reviewGearText } from './ui/strings.ts';
 import './pregame.css';
 
 const STEPS = ['ตัวตน', 'ของติดตัว', 'ตรวจทาน'] as const;
@@ -136,6 +134,15 @@ export function CharacterScreen({
   const labels = options.kind === 'ok' ? options.labels : undefined;
 
   const started = character ? !character.editable : false;
+  // ISK-216: [ยืนยันและเข้าสู่โลก] calls onConfirm once; the ref also holds when two presses land before the page redraws.
+  const [confirmed, setConfirmed] = useState(false);
+  const confirmedOnce = useRef(false);
+  function confirm() {
+    if (confirmedOnce.current) return;
+    confirmedOnce.current = true;
+    setConfirmed(true);
+    onConfirm?.();
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -281,8 +288,6 @@ export function CharacterScreen({
 
   const preset = AVATAR_PRESETS.find((p) => p.id === looks.avatarId);
   const pickedAvatar = preset && { alt: preset.alt, art: avatarArt(preset.id) };
-  /** The chip the player picked in each category, in words. */
-  const chipLabels = APPEARANCE_CHIP_CATEGORIES.map((c) => [CATEGORY_WORD[c], labels?.[c].find((o) => o.id === looks.traits[c])?.label ?? '-'] as const);
 
   // ISK-215 (UI-E6): step 2 is one column under the step bar, with its own [ย้อนกลับ] / [ถัดไป: ตรวจทาน] row (the next button also saves the pick).
   if (step === 1) {
@@ -299,201 +304,207 @@ export function CharacterScreen({
     );
   }
 
-  // ISK-214 (UI-E5): step 1 is the board's two columns under the step bar: the form (heading, ตัวตน, เลือกหน้าตา, ลักษณะ) and the preview card.
-  if (step === 0) {
-    const sentence = looksSentence(looks, labels);
-    const notChosen = missingLooks(looks, labels);
-    const looksBlocked = !errors.invalid && notChosen.length > 0;
-    const name = values.name.trim();
+  // ISK-216 (UI-E7): step 3 is the character card on the left and, on the right, the heading and three panels (ตัวตน, ของติดตัว, ค่าเริ่มต้น) with the way out.
+  // Nothing is sent here: the character was saved by steps 1-2 and stays editable until the game starts (Q-081); karma shows as its word only (Q-091).
+  if (step === 2 && character) {
+    const art = avatarArt(character.avatarId ?? '');
+    const kept = chosen && { ...chosen, itemName: chosen.item ? splitName(chosen.item.name).title : '', skillRank: chosen.skill.rank };
+    const bar = (label: string, now: number, max: number, tone: 'hp' | 'stamina') => (
+      <div className="review-bar">
+        <div className="review-bar__top">
+          <span className="review-bar__label">{label}</span>
+          <span className="review-bar__value">{`${now}/${max}`}</span>
+        </div>
+        <span className="review-bar__track" aria-hidden="true">
+          <i className={`review-bar__fill review-bar__fill--${tone}`} style={{ width: `${max > 0 ? Math.min(100, Math.max(0, (now / max) * 100)) : 0}%` }} />
+        </span>
+      </div>
+    );
     return (
-      <div className="pregame loot-page char-page" data-design="page">
+      <div className="pregame loot-page review-page" data-design="page">
         <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="character" />
-        <div className="loot-page__main" data-design="char-main">
-          <form aria-label="สร้างตัวละคร" className="char-form" onSubmit={saveIdentity} noValidate>
-            <div className="char-form__main">
-              <Stepper label="ขั้นตอนสร้างตัวละคร" steps={STEPS} current={step} canOpen={canOpen} onOpen={(index) => setStep(index as Step)} numbered />
-              <h1 className="loot__title">เจ้าคือใครในโลกนี้</h1>
-              <section className="panel char-card" aria-label="ตัวตน">
-                <h2 className="char-card__title">ตัวตน</h2>
-                {fields.map(({ field, label, sees, hint, max, multiline }) => (
-                  <Fragment key={field}>
-                    {field === 'personality' && (
-                      <div className="pregame__roll">
-                        <Button disabled={library.kind !== 'ok'} disabledReason={library.kind === 'error' ? roll.failed : roll.loading} onClick={rollPersonality}>
-                          {roll.button}
-                        </Button>
-                      </div>
-                    )}
-                    <Field
-                      id={`character-${field}`}
-                      label={label}
-                      error={errors.errorOf(field)}
-                      hint={
-                        <>
-                          <VisibilityBadge visibility={sees} /> {hint}
-                        </>
-                      }
-                      note={remaining(values[field], max)}
-                    >
-                      {(control) => {
-                        const common = {
-                          ...control,
-                          name: field,
-                          value: values[field],
-                          onBlur: () => errors.touch(field),
-                          onChange: (e: { target: { value: string } }) => {
-                            setValues((v) => ({ ...v, [field]: e.target.value }));
-                            errors.edited(field);
-                          },
-                        };
-                        return multiline ? <textarea {...common} rows={4} /> : <input {...common} autoComplete="off" />;
-                      }}
-                    </Field>
-                  </Fragment>
-                ))}
-                {pendingRoll !== null && (
-                  <ConfirmDialog
-                    title={roll.askTitle}
-                    confirmLabel={roll.replace}
-                    cancelLabel={roll.keep}
-                    onConfirm={() => {
-                      putPersonality(pendingRoll);
-                      setPendingRoll(null);
-                    }}
-                    onCancel={() => setPendingRoll(null)}
-                  >
-                    {roll.askBody}
-                  </ConfirmDialog>
-                )}
-                {character && <p className="pregame__note">แก้บุคลิกแล้วของติดตัวที่เลือกไว้จะถูกล้าง ต้องให้ AI วิเคราะห์บุคลิกใหม่</p>}
-              </section>
-              <AvatarPanel looks={looks} error={looksErrors.avatar} missing={missing} onChange={changeLooks} />
-              <LooksPanel looks={looks} options={options} errors={looksErrors} compact={compact} onChange={changeLooks} onRetry={() => setOptionsTry((n) => n + 1)} />
-              {formError && (
-                <p className="field-error pregame__form-error" role="alert">
-                  {formError}
-                </p>
-              )}
-            </div>
-            <aside className="char-aside" aria-label="สรุปตัวละคร" data-design="char-aside">
-              <div className="char-aside__frame">
-                <div role="group" aria-label="ตัวอย่างลักษณะภายนอก" className="char-aside__preview">
-                  {pickedAvatar ? (
-                    <img className="char-aside__art" src={pickedAvatar.art?.src} srcSet={pickedAvatar.art?.srcSet} alt={pickedAvatar.alt} width={300} height={330} />
-                  ) : (
-                    <div className="char-aside__art char-aside__art--blank">ยังไม่ได้เลือกหน้าตา</div>
-                  )}
-                  <h2 className={name ? 'char-aside__name' : 'char-aside__name char-aside__name--blank'}>{name || 'ยังไม่ได้ตั้งชื่อ'}</h2>
-                  <p className="char-aside__text" data-testid="char-description">
-                    {sentence ?? 'เลือกรูปและชิปให้ครบทุกหมวด แล้วประโยคที่คนอื่นเห็นจะขึ้นที่นี่'}
-                  </p>
-                </div>
-                <div className="char-aside__divider" aria-hidden="true" />
-                <div className="char-aside__go">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  className="char-aside__next"
-                  disabled={errors.invalid}
-                  loading={busy}
-                  loadingText="กำลังบันทึก…"
-                  disabledReason="ใส่ชื่อจริงและบุคลิกให้ครบก่อน"
-                  {...(looksBlocked && { 'aria-disabled': true, 'aria-describedby': 'char-next-why' })}
-                >
-                  ถัดไป: ของติดตัว
-                </Button>
-                {looksBlocked && (
-                  <small id="char-next-why" className="btn-reason">
-                    เลือกลักษณะให้ครบก่อน
-                  </small>
-                )}
-                </div>
-              </div>
+        <div className="loot-page__main">
+          <Stepper label="ขั้นตอนสร้างตัวละคร" steps={STEPS} current={step} canOpen={canOpen} onOpen={(index) => setStep(index as Step)} numbered />
+          <section className="review-grid" aria-label="ตัวละครของคุณ">
+            <aside className="review-card" data-design="review-card" aria-label="การ์ดตัวละคร">
+              {art ? <img className="review-card__art" src={art.src} srcSet={art.srcSet} alt={AVATAR_PRESETS.find((p) => p.id === character.avatarId)?.alt ?? ''} width={332} height={420} /> : <div className="review-card__art review-card__art--blank" />}
+              <div className="review-card__name">{character.name}</div>
             </aside>
-          </form>
+            <div className="review-main" data-design="review-main">
+              <h1 className="loot__title">ตรวจทานก่อนเข้าโลก</h1>
+              <section className="review-panel" aria-label="ตัวตน">
+                <h2 className="review-panel__title">ตัวตน</h2>
+                <p className="review-panel__text">{character.personality}</p>
+                <button type="button" className="review-edit" onClick={() => setStep(0)}>
+                  แก้ไข
+                </button>
+              </section>
+              <section className="review-panel" aria-label="ของติดตัว">
+                <h2 className="review-panel__title">ของติดตัว</h2>
+                {kept ? (
+                  <div className="review-gear">
+                    <LootIcon option={kept.skill ?? kept.item} named size={64} />
+                    <div className="review-gear__body">
+                      {kept.item && <strong className="review-gear__name">{kept.itemName}</strong>}
+                      {kept.skill && <div className="review-gear__meta">{reviewGearText.skillPicked(kept.skill.name, kept.skill.triggerType ? (TRIGGER_WORD[kept.skill.triggerType] ?? kept.skill.triggerType) : null, kept.skillRank)}</div>}
+                      {kept.item?.description && <p className="review-gear__text">{kept.item.description}</p>}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="review-panel__text">ยังไม่ได้เลือกของติดตัว</p>
+                )}
+              </section>
+              <section className="review-panel" aria-label="ค่าเริ่มต้น">
+                <h2 className="review-panel__title">ค่าเริ่มต้น</h2>
+                <div className="review-bars">
+                  {bar('HP', character.hp.current, character.hp.max, 'hp')}
+                  {bar('Stamina', character.stamina.current, character.stamina.max, 'stamina')}
+                  <div className="review-bar">
+                    <div className="review-bar__top">
+                      <span className="review-bar__label">กรรม</span>
+                      <span className="review-bar__value">{character.conduct}</span>
+                    </div>
+                  </div>
+                </div>
+                {character.statuses.length > 0 && (
+                  <ul aria-label="สถานะ" className="play-chips review-status">
+                    {character.statuses.map((s) => (
+                      <StatusChip key={s.label} status={s} />
+                    ))}
+                  </ul>
+                )}
+              </section>
+              <div className="review-go">
+                <p className="review-go__note">
+                  <span aria-hidden="true">🔒</span> ยังกลับมาแก้ได้ทุกขั้นจนกว่าเกมจะเริ่ม
+                </p>
+                <Button className="review-go__back" onClick={() => setStep(1)}>
+                  ย้อนกลับ
+                </Button>
+                <Button variant="ornate" className="review-go__confirm" disabled={confirmed} onClick={confirm}>
+                  ยืนยันและเข้าสู่โลก
+                </Button>
+              </div>
+            </div>
+          </section>
           {back}
         </div>
       </div>
     );
   }
 
+  // ISK-214 (UI-E5): step 1 is the board's two columns under the step bar: the form (heading, ตัวตน, เลือกหน้าตา, ลักษณะ) and the preview card.
+  const sentence = looksSentence(looks, labels);
+  const notChosen = missingLooks(looks, labels);
+  const looksBlocked = !errors.invalid && notChosen.length > 0;
+  const name = values.name.trim();
   return (
-    <div className="pregame pregame--wide">
+    <div className="pregame loot-page char-page" data-design="page">
       <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="character" />
-      <div className="wizard__head">
-        {back}
-        <h2 className="pregame__title">สร้างตัวละคร</h2>
-      </div>
-      <Stepper label="ขั้นตอนสร้างตัวละคร" steps={STEPS} current={step} canOpen={canOpen} onOpen={(index) => setStep(index as Step)} />
-
-      <div className={step === 2 ? 'wizard wizard--review' : 'wizard'}>
-        <div className="wizard__main">
-          {step === 2 && character && (
-            <Panel title="ตัวละครของคุณ" variant="framed" className="pregame__panel review">
-              <Banner level={3}>ตรวจทานก่อนเข้าโลก</Banner>
-              <div className="review__who">
-                <Avatar name={character.name} avatarId={character.avatarId} own size="lg" />
-                <h3 className="review__name display">{character.name}</h3>
-              </div>
-              <dl className="review__list">
-                <dt>
-                  ลักษณะภายนอก <VisibilityBadge visibility="public" />
-                </dt>
-                <dd>{character.appearance}</dd>
-                <dt>
-                  บุคลิก <VisibilityBadge visibility="secret" />
-                </dt>
-                <dd>{character.personality}</dd>
-              </dl>
-              <ul aria-label="ลักษณะที่เลือก" className="review__chips">
-                {chipLabels.map(([term, label]) => (
-                  <li key={term}>
-                    <small>{term}</small> {label}
-                  </li>
-                ))}
-              </ul>
-              <ul aria-label="ค่าเริ่มต้น" className="review__stats">
-                <li>
-                  HP {character.hp.current}/{character.hp.max}
-                </li>
-                <li>
-                  Stamina {character.stamina.current}/{character.stamina.max}
-                </li>
-                <li>ฉายา: {character.socialTitle}</li>
-                <li>ความประพฤติ: {character.conduct}</li>
-              </ul>
-              {character.statuses.length > 0 ? (
-                <ul aria-label="สถานะ" className="review__stats play-chips">
-                  {character.statuses.map((s) => (
-                    <StatusChip key={s.label} status={s} />
-                  ))}
-                </ul>
-              ) : null}
-              {chosen && (
-                <ul aria-label="ของติดตัวที่จะใช้" className="loot__kept">
-                  <li>จุดแข็ง: {chosen.strength.label}</li>
-                  <li>จุดอ่อน: {chosen.weakness.label}</li>
-                  <li>
-                    ความสามารถ: <LootIcon option={chosen.skill} named />
-                    {lootSummary(chosen.skill)} — {chosen.skill.description}
-                  </li>
-                  <li>
-                    ของติดตัว: <LootIcon option={chosen.item} named />
-                    {lootSummary(chosen.item)} — {chosen.item.description}
-                  </li>
-                </ul>
+      <div className="loot-page__main" data-design="char-main">
+        <form aria-label="สร้างตัวละคร" className="char-form" onSubmit={saveIdentity} noValidate>
+          <div className="char-form__main">
+            <Stepper label="ขั้นตอนสร้างตัวละคร" steps={STEPS} current={step} canOpen={canOpen} onOpen={(index) => setStep(index as Step)} numbered />
+            <h1 className="loot__title">เจ้าคือใครในโลกนี้</h1>
+            <section className="panel char-card" aria-label="ตัวตน">
+              <h2 className="char-card__title">ตัวตน</h2>
+              {fields.map(({ field, label, sees, hint, max, multiline }) => (
+                <Fragment key={field}>
+                  {field === 'personality' && (
+                    <div className="pregame__roll">
+                      <Button disabled={library.kind !== 'ok'} disabledReason={library.kind === 'error' ? roll.failed : roll.loading} onClick={rollPersonality}>
+                        {roll.button}
+                      </Button>
+                    </div>
+                  )}
+                  <Field
+                    id={`character-${field}`}
+                    label={label}
+                    error={errors.errorOf(field)}
+                    hint={
+                      <>
+                        <VisibilityBadge visibility={sees} /> {hint}
+                      </>
+                    }
+                    note={remaining(values[field], max)}
+                  >
+                    {(control) => {
+                      const common = {
+                        ...control,
+                        name: field,
+                        value: values[field],
+                        onBlur: () => errors.touch(field),
+                        onChange: (e: { target: { value: string } }) => {
+                          setValues((v) => ({ ...v, [field]: e.target.value }));
+                          errors.edited(field);
+                        },
+                      };
+                      return multiline ? <textarea {...common} rows={4} /> : <input {...common} autoComplete="off" />;
+                    }}
+                  </Field>
+                </Fragment>
+              ))}
+              {pendingRoll !== null && (
+                <ConfirmDialog
+                  title={roll.askTitle}
+                  confirmLabel={roll.replace}
+                  cancelLabel={roll.keep}
+                  onConfirm={() => {
+                    putPersonality(pendingRoll);
+                    setPendingRoll(null);
+                  }}
+                  onCancel={() => setPendingRoll(null)}
+                >
+                  {roll.askBody}
+                </ConfirmDialog>
               )}
-              <p className="pregame__note">จุดเกิดของคุณจะสุ่มตอนเกมเริ่ม จาก 15 แบบ (บางแบบหายาก) แล้วแสดงเป็นการ์ดตอนเข้าหน้าเล่น</p>
-              <p className="pregame__note">ยังกลับมาแก้ได้ทุกขั้นจนกว่าเกมจะเริ่ม</p>
-              <div className="pregame__actions pregame__actions--split">
-                <Button onClick={() => setStep(1)}>ย้อนกลับ</Button>
-                <Button variant="primary" onClick={onConfirm}>
-                  ยืนยันตัวละคร
-                </Button>
+              {character && <p className="pregame__note">แก้บุคลิกแล้วของติดตัวที่เลือกไว้จะถูกล้าง ต้องให้ AI วิเคราะห์บุคลิกใหม่</p>}
+            </section>
+            <AvatarPanel looks={looks} error={looksErrors.avatar} missing={missing} onChange={changeLooks} />
+            <LooksPanel looks={looks} options={options} errors={looksErrors} compact={compact} onChange={changeLooks} onRetry={() => setOptionsTry((n) => n + 1)} />
+            {formError && (
+              <p className="field-error pregame__form-error" role="alert">
+                {formError}
+              </p>
+            )}
+          </div>
+          <aside className="char-aside" aria-label="สรุปตัวละคร" data-design="char-aside">
+            <div className="char-aside__frame">
+              <div role="group" aria-label="ตัวอย่างลักษณะภายนอก" className="char-aside__preview">
+                {pickedAvatar ? (
+                  <img className="char-aside__art" src={pickedAvatar.art?.src} srcSet={pickedAvatar.art?.srcSet} alt={pickedAvatar.alt} width={300} height={330} />
+                ) : (
+                  <div className="char-aside__art char-aside__art--blank">ยังไม่ได้เลือกหน้าตา</div>
+                )}
+                <h2 className={name ? 'char-aside__name' : 'char-aside__name char-aside__name--blank'}>{name || 'ยังไม่ได้ตั้งชื่อ'}</h2>
+                <p className="char-aside__text" data-testid="char-description">
+                  {sentence ?? 'เลือกรูปและชิปให้ครบทุกหมวด แล้วประโยคที่คนอื่นเห็นจะขึ้นที่นี่'}
+                </p>
               </div>
-            </Panel>
-          )}
-        </div>
+              <div className="char-aside__divider" aria-hidden="true" />
+              <div className="char-aside__go">
+              <Button
+                type="submit"
+                variant="primary"
+                className="char-aside__next"
+                disabled={errors.invalid}
+                loading={busy}
+                loadingText="กำลังบันทึก…"
+                disabledReason="ใส่ชื่อจริงและบุคลิกให้ครบก่อน"
+                {...(looksBlocked && { 'aria-disabled': true, 'aria-describedby': 'char-next-why' })}
+              >
+                ถัดไป: ของติดตัว
+              </Button>
+              {looksBlocked && (
+                <small id="char-next-why" className="btn-reason">
+                  เลือกลักษณะให้ครบก่อน
+                </small>
+              )}
+              </div>
+            </div>
+          </aside>
+        </form>
+        {back}
       </div>
     </div>
   );

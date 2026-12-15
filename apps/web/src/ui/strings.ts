@@ -832,6 +832,11 @@ export const personalityRollText = {
   keep: 'เก็บของเดิม',
 } as const;
 
+/** ISK-216 (UI-E7): the line under the kept item on the review step; the skill is picked on its own, so this never says the item gives it. */
+export const reviewGearText = {
+  skillPicked: (name: string, trigger: string | null, rank: string | null) => ['สกิลที่เลือก: ' + name, trigger, rank ? `แรงก์ ${rank}` : null].filter(Boolean).join(' · '),
+};
+
 /** ISK-215: the words of character step 2 (UI-E6): the offer as two groups of cards, the reroll, the next button that also saves. */
 export const lootText = {
   region: 'ของติดตัว',

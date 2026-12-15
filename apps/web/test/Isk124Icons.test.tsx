@@ -96,7 +96,7 @@ describe('ISK-124', () => {
 
     const card = await reviewCard(withStatuses([]), lootView({ chosen: { strength: { label: 'ก', description: 'ก' }, weakness: { label: 'ข', description: 'ข' }, skill: option('s1', 'skill', 'อ่านสีหน้า', HEAL), item: option('i1', 'item', 'สมุดจด', HEAL) } }));
     expect(within(card).getByRole('img', { name: 'อ่านสีหน้า' })).toBeTruthy();
-    expect(within(card).getByRole('img', { name: 'สมุดจด' })).toBeTruthy();
+    expect(within(card).getByText('สมุดจด')).toBeTruthy();
   });
 
   it('ISK-124_C4_gm_and_loot', async () => {

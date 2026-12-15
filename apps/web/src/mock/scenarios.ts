@@ -385,6 +385,10 @@ const LONG_THAI_NAME = 'ลูกประคำเงินแห่งเต�
 const LONG_ITEM_TEXT = 'ลูกประคำเงินเก่าแก่ที่ส่งต่อกันมาหลายชั่วอายุคน ให้ความอบอุ่นแก่ผู้ถือและคนรอบข้างในยามค่ำคืนอันหนาวเหน็บ '.repeat(8).slice(0, 400);
 const LONG_ITEM: LootOption = { ...E6_ITEMS[0]!, name: `Silver Rosary of Hearth (${LONG_THAI_NAME})`, description: LONG_ITEM_TEXT };
 const LONG_LOOT = { loot: { ...E6_LOOT.loot, offer: { ...E6_LOOT.loot.offer, items: [LONG_ITEM, E6_ITEMS[1]!, E6_ITEMS[2]!] } } };
+/** ISK-216 (review-long): the E7 review with a 40-letter name, a 400-letter personality and the item with the 40-letter Thai name (LONG_ITEM). */
+const REVIEW_LONG_NAME = [...'ไคลันผู้เดินทางข้ามโลกแห่งเงาจันทร์อำพันนิรันดร์กาลนานแสนนาน'].slice(0, 40).join('');
+const REVIEW_LONG_TEXT = [...'เด็กหนุ่มนักเดินทางผมน้ำตาลตาฟ้า สวมผ้าคลุมสีเขียว ชอบพกสมุดบันทึกเล่มเล็กและเดินทางไปทุกที่โดยไม่เคยหยุดพัก '.repeat(6)].slice(0, 400).join('');
+const REVIEW_LONG_LOOT = { loot: { ...E7_LOOT.loot, chosen: { ...E7_LOOT.loot.chosen, item: LONG_ITEM } } };
 /** UI-E8: a rare start at the library; ไค with the Blessing status, 40/40, nobody with them, day 1. */
 const E8_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? {
   ...ORIGIN.origin,
@@ -811,6 +815,16 @@ export const SCENARIOS: readonly MockScenario[] = [
     screens: ['character'],
     http: { ...E6_HTTP, 'GET /api/game/character/loot': ok(E7_LOOT) },
     characterDraft: { step: 2, ...KAI_DRAFT },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'review-long',
+    title: 'ขั้น 3 ข้อความยาวที่สุด',
+    note: 'เหมือน design-e7 แต่ชื่อตัวละคร 40 ตัวอักษร คำบรรยายตัวตน 400 ตัวอักษร และชื่อของติดตัว 40 ตัวอักษร (การ์ดและ panel ต้องไม่ล้น ปุ่มไม่ถูกทับ)',
+    session: 'player',
+    screens: ['character'],
+    http: { ...E6_HTTP, 'GET /api/game/character': ok({ character: { ...KAI_CHARACTER, name: REVIEW_LONG_NAME, personality: REVIEW_LONG_TEXT } }), 'GET /api/game/character/loot': ok(REVIEW_LONG_LOOT) },
+    characterDraft: { step: 2, ...KAI_DRAFT, name: REVIEW_LONG_NAME, personality: REVIEW_LONG_TEXT },
     room: room(BASE_ROOM),
   },
   {

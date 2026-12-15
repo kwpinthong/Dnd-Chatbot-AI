@@ -80,8 +80,8 @@ describe('ISK-213 gallery', () => {
     expect(await screen.findByText('ตรวจทานก่อนเข้าโลก')).toBeTruthy();
     expect(currentStep()).toMatch(/ตรวจทาน/);
     expect(screen.getAllByText(/ลูกประคำเงินแห่งเตาผิง/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/HP 40\/40/)).toBeTruthy();
-    expect(screen.getByText(/Stamina 30\/30/)).toBeTruthy();
+    expect(screen.getByText('40/40')).toBeTruthy();
+    expect(screen.getByText('30/30')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/\/100/);
   });
 

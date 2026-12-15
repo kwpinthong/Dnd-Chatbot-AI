@@ -159,13 +159,13 @@ describe('Character creation step 1 (GEN-047)', () => {
     save();
 
     const card = await review();
-    expect(within(card).getByText('HP 100/100')).toBeTruthy();
-    expect(within(card).getByText('Stamina 30/30')).toBeTruthy();
-    expect(within(card).getByText('ฉายา: คนแปลกหน้า')).toBeTruthy();
+    expect(within(card).getByText('100/100')).toBeTruthy();
+    expect(within(card).getByText('30/30')).toBeTruthy();
     // GEN-067 (Q-091): your own Karma word only, never a number.
-    expect(within(card).getByText('ความประพฤติ: เป็นกลางสุดๆ')).toBeTruthy();
+    expect(within(within(card).getByText('กรรม').parentElement as HTMLElement).getByText('เป็นกลางสุดๆ')).toBeTruthy();
     expect(within(card).getByText('ลิน')).toBeTruthy();
-    expect(card.textContent).not.toMatch(/karma|กรรม|ชื่อเสียง|reputation/i);
+    expect(card.textContent).not.toMatch(/karma|ชื่อเสียง|reputation/i);
+    expect((within(card).getByText('กรรม').parentElement as HTMLElement).textContent).not.toMatch(/\d/);
     const [call] = callsTo(fetchMock, 'POST', '/api/game/character');
     expect(JSON.parse(String(call![1]?.body))).toEqual(sent());
     expect(new Headers(call![1]?.headers).get('authorization')).toBe('Bearer tok-abc');
@@ -233,7 +233,7 @@ describe('Character creation step 1 (GEN-047)', () => {
     // GEN-090: it opens on step 2, past the identity form
     expect(await screen.findByText('ขั้นที่ 2 / 3')).toBeTruthy();
     expect(screen.queryByLabelText('ชื่อจริง')).toBeNull();
-    expect(within(await review()).getByText('ฉายา: คนแปลกหน้า')).toBeTruthy();
+    expect(within(await review()).getByText('ตรวจทานก่อนเข้าโลก')).toBeTruthy();
     expect(callsTo(fetchMock, 'POST', '/api/game/character')).toHaveLength(0);
   });
 
@@ -298,7 +298,6 @@ describe('Character creation step 1 (GEN-047)', () => {
     await openCharacter(/ตัวละครของฉัน/);
 
     const card = await review();
-    expect(within(card).getByText(lin.appearance)).toBeTruthy();
     expect(within(card).getByText(lin.personality)).toBeTruthy();
     // once for the lobby's own avatar (ISK-007), once for this page
     expect(callsTo(fetchMock, 'GET', '/api/game/character')).toHaveLength(2);

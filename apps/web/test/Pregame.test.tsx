@@ -92,7 +92,7 @@ describe('C1 the character steps show where you are and let you go back', () => 
     expect(review.textContent).toContain('ลิน');
     expect(review.textContent).toContain('Glare of Truth');
     expect(review.textContent).toContain('Prism of Truth');
-    expect(within(review).getByText(/จุดเกิดของคุณจะสุ่มตอนเกมเริ่ม/)).toBeTruthy();
+    expect(within(review).getByText('ยังกลับมาแก้ได้ทุกขั้นจนกว่าเกมจะเริ่ม')).toBeTruthy();
 
     // from the review, the step bar goes straight back to step 1
     fireEvent.click(within(screen.getByRole('navigation', { name: 'ขั้นตอนสร้างตัวละคร' })).getByRole('button', { name: /ตัวตน/ }));
@@ -105,7 +105,7 @@ describe('C1 the character steps show where you are and let you go back', () => 
     character('start-while-creating', { onBack });
     await screen.findByRole('list', { name: 'ของติดตัวที่เลือก' });
     fireEvent.click(button('ถัดไป: ตรวจทาน'));
-    fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันตัวละคร' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันและเข้าสู่โลก' }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

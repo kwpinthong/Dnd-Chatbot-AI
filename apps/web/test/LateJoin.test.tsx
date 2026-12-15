@@ -52,7 +52,7 @@ const lobby = (scenario: string, url = base(scenario)) => render(<Lobby apiBaseU
 async function toSpawnStep() {
   await screen.findByRole('list', { name: 'ของติดตัวที่เลือก' });
   fireEvent.click(button('ถัดไป: ตรวจทาน'));
-  fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันตัวละคร' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันและเข้าสู่โลก' }));
   return screen.findByRole('button', { name: 'เข้าเมือง' });
 }
 

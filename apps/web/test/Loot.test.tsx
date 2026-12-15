@@ -164,9 +164,9 @@ describe('Character loot step (GEN-048)', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'ถัดไป: ตรวจทาน' }));
 
     // ISK-215: [ถัดไป: ตรวจทาน] saves the pick and opens the review, which lists what is kept
-    const kept = await screen.findByRole('list', { name: 'ของติดตัวที่จะใช้' });
-    expect(kept.textContent).toMatch(/สายตาเหยี่ยว · Rank B · กดใช้/);
-    expect(kept.textContent).toMatch(/สมุดจด · Rank B · ติดตัว/);
+    const kept = await screen.findByRole('region', { name: 'ตัวละครของคุณ' });
+    expect(kept.textContent).toMatch(/สกิลที่เลือก: สายตาเหยี่ยว · กดใช้ · แรงก์ B/);
+    expect(kept.textContent).toMatch(/สมุดจด/);
     const [call] = callsTo(fetchMock, 'POST', '/api/game/character/loot/choose');
     expect(JSON.parse(String(call![1]?.body))).toEqual({ skillIds: ['s2'], itemIds: ['i2'] });
   });
@@ -300,7 +300,7 @@ describe('Character loot step (GEN-048)', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'ถัดไป: ตรวจทาน' }));
 
     // the review opens with the new set (the old one is replaced)
-    const review = await screen.findByRole('list', { name: 'ของติดตัวที่จะใช้' });
+    const review = await screen.findByRole('region', { name: 'ตัวละครของคุณ' });
     expect(review.textContent).toContain('ใหม่-สมุดจด');
     expect(review.textContent).toContain('ใหม่-อ่านสีหน้า');
     expect(review.textContent).not.toContain('เสื้อหนัง');

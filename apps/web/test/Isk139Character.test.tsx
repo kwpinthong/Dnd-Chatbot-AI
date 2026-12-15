@@ -132,10 +132,9 @@ describe('ISK-139', () => {
 
     const review = await screen.findByRole('region', { name: 'ตัวละครของคุณ' });
     expect(within(review).getAllByRole('img').length).toBeGreaterThan(0);
-    expect(within(review).getByRole('list', { name: 'ลักษณะที่เลือก' }).querySelectorAll('li')).toHaveLength(6);
-    const gear = within(review).getByRole('list', { name: 'ของติดตัวที่จะใช้' });
-    expect(gear.textContent).toMatch(/Rank/);
-    fireEvent.click(within(review).getByRole('button', { name: /ยืนยัน/ }));
+    const gear = within(review).getByRole('region', { name: 'ของติดตัว' });
+    expect(gear.textContent).toMatch(/แรงก์/);
+    fireEvent.click(within(review).getByRole('button', { name: 'ยืนยันและเข้าสู่โลก' }));
     expect(onBack).toHaveBeenCalledTimes(1);
 
     cleanup();

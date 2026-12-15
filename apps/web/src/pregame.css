@@ -380,72 +380,6 @@
 }
 
 /* ---------- Character steps ---------- */
-.wizard__head .pregame__title {
-  margin-bottom: 0;
-}
-
-.wizard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-}
-
-.wizard__main {
-  min-width: 0;
-}
-
-.review__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
-}
-
-.review__chips li {
-  padding: var(--space-1) var(--space-3);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-pill);
-}
-
-.review__chips small {
-  color: var(--muted);
-}
-
-.review__list dt {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.review__list dd {
-  margin: 0;
-}
-
-.review__name {
-  font-size: var(--text-xl);
-  line-height: 1.3;
-  margin: 0 0 var(--space-3);
-  color: var(--highlight);
-}
-
-.review__list {
-  margin: 0 0 var(--space-4);
-}
-
-.review__list dt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.review__list dd {
-  white-space: pre-wrap;
-}
-
-.review__stats,
 .loot__kept {
   list-style: none;
   margin: 0 0 var(--space-3);
@@ -455,7 +389,6 @@
   border-radius: var(--radius-sm);
 }
 
-.review__stats li,
 .loot__kept li {
   padding: var(--space-1) 0;
 }
@@ -862,11 +795,6 @@
 
 .loot__kept .game-icon {
   margin-right: var(--space-1);
-}
-
-/* ISK-124: the review's status chips are a row inside the box, no extra panel of their own. */
-.review__stats.play-chips {
-  display: flex;
 }
 
 /* the ErrorState draws its own box; the retry button sits right under it */
@@ -1413,12 +1341,6 @@
   }
 }
 
-.review__who {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 /* ---------- From tablet up ---------- */
 @media (min-width: 768px) {
   .looks__avatars {
@@ -1469,18 +1391,6 @@
   .origin-card__actions .btn {
     width: auto;
     align-self: flex-end;
-  }
-}
-
-/* ---------- Desktop: the review step column ---------- */
-@media (min-width: 1024px) {
-  .wizard {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: start;
-  }
-
-  .wizard--review {
-    grid-template-columns: minmax(0, 760px);
   }
 }
 
@@ -2247,5 +2157,253 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+}
+
+/* ---------- ISK-216 (UI-E7): character step 3, the review: the character card, then the heading and three panels ---------- */
+.review-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 26px solid transparent;
+  border-image: url('./assets/frames/kit-panel.webp') 40 fill / 26px stretch;
+}
+
+.review-card__art {
+  display: block;
+  width: 100%;
+  height: 260px;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+
+.review-card__art--blank {
+  background: var(--panel2);
+}
+
+.review-card__name {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  padding: 0 4px;
+  border: 20px solid transparent;
+  border-image: url('./assets/frames/kit-banner.webp') 30 fill / 20px stretch;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+  color: var(--highlight);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.review-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.review-panel {
+  min-width: 0;
+  padding: 18px;
+  border: var(--line-w) solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.review-panel__title {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+.review-panel__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pregame .review-edit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.pregame .review-edit:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.review-gear {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.review-gear > :first-child {
+  flex: none;
+}
+
+.review-gear__body {
+  min-width: 0;
+}
+
+.review-gear__name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.review-gear__meta {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.review-gear__text {
+  margin: 4px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.review-bars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.review-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.review-bar__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-bar__label {
+  color: var(--muted);
+}
+
+.review-bar__value {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.review-bar__track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--page);
+}
+
+.review-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+}
+
+.review-bar__fill--hp {
+  background: var(--success);
+}
+
+.review-bar__fill--stamina {
+  background: var(--accent);
+}
+
+.review-status {
+  display: flex;
+  margin-top: 12px;
+}
+
+.review-go {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.review-go__note {
+  margin: 0;
+  color: var(--highlight);
+}
+
+.pregame .review-go .btn.review-go__back {
+  min-height: 44px;
+  padding: 0 18px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* the board draws the confirm button in its lit (hover) frame */
+.pregame .review-go .btn.btn--ornate {
+  border-image-source: url('./assets/frames/kit-btn-hover.webp');
+  color: var(--highlight);
+  line-height: 1.6;
+}
+
+.pregame .review-go .btn.btn--ornate:disabled {
+  opacity: 0.45;
+}
+
+@media (min-width: 768px) {
+  .review-card {
+    border-width: 34px;
+    border-image-width: 34px;
+  }
+
+  .review-card__art {
+    height: 420px;
+  }
+
+  .review-bars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pregame .review-edit {
+    display: inline;
+    min-height: 0;
+    line-height: 1.6;
+  }
+
+  .review-go {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .review-grid {
+    display: grid;
+    grid-template-columns: 420px minmax(0, 1fr);
+    gap: 36px;
+    align-items: start;
   }
 }
