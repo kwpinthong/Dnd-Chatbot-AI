@@ -7,7 +7,7 @@ const TOKEN_KEY = 'isekai.sessionToken';
 /** Create a game (as isk-169) and open the character page from the lobby. */
 async function openCharacterPage(page: Page, name: string) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('e2e game');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill(name);
   await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();

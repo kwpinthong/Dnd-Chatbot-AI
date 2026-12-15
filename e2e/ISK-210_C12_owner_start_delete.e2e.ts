@@ -29,7 +29,7 @@ async function characterAndReady(request: APIRequestContext, token: string, name
 /** The owner makes a game in the browser; the friend joins by code and opens the room in a second context. */
 async function room(browser: Browser, page: Page, request: APIRequestContext, gameName: string) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill(gameName);
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('ไค');
   await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();

@@ -871,3 +871,40 @@ export const lootText = {
   emptyTitle: 'ยังไม่มีของติดตัว',
   emptyText: 'AI จะอ่านบุคลิก (ไม่มีใครเห็น) แล้วเสนอจุดแข็ง จุดอ่อน skill และไอเท็ม Rank B ที่เข้ากับบุคลิก',
 } as const;
+
+/** ISK-137 / ISK-207: the home page (UI-E1): players never see the server's own status text; only a wait bar or the failure with a retry. */
+export const homeText = {
+  checking: 'กำลังตรวจสอบ server…',
+  restoring: 'กำลังเข้าเกม…',
+  down: 'ต่อไม่ได้ ตอนนี้ติดต่อ server ไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่',
+  lead: 'ถูกอัญเชิญไปต่างโลกพร้อมเพื่อน AI เล่าเรื่องและคุมเกม การตัดสินใจทุกครั้งเปลี่ยนกรรมของเจ้า',
+  create: 'สร้างเกมใหม่',
+  admin: 'ผู้ดูแลระบบ',
+  join: {
+    title: 'เข้าร่วมห้อง',
+    code: 'โค้ดเกม',
+    name: 'ชื่อที่เพื่อนจะเห็น',
+    namePlaceholder: 'เช่น ไค',
+    more: 'ตัวเลือกเพิ่ม',
+    submit: 'เข้าร่วม',
+  },
+  /** The 'เล่นต่อ' box: the two games played last on this device. */
+  resume: {
+    title: 'เล่นต่อ',
+    all: 'ดูเกมทั้งหมด',
+    meta: {
+      playing: (day: number, players: number) => `วันที่ ${day} · ${players} ผู้เล่น`,
+      players: (players: number) => `${players} ผู้เล่น`,
+    },
+    chip: {
+      playing: 'กำลังเล่น',
+      lobby: 'กำลังเตรียมตัว',
+      setup: 'กำลังเตรียมตัว',
+      ended: 'จบแล้ว',
+      expired: 'เข้าใหม่ได้',
+      kicked: 'ถูกเชิญออก',
+      gone: 'หาเกมไม่พบ',
+      offline: 'ต่อไม่ได้',
+    },
+  },
+} as const;

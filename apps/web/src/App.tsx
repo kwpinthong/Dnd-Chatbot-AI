@@ -1,6 +1,7 @@
 import { HealthResponse, type GameView, type Member } from '@isekai/protocol';
 import { useEffect, useState } from 'react';
 import { CreateGameForm } from './CreateGameForm.tsx';
+import { HomeContinue } from './HomeContinue.tsx';
 import { JoinForm } from './JoinForm.tsx';
 import { Lobby } from './Lobby.tsx';
 import { GameHistory, GameSummaryPage } from './GameHistory.tsx';
@@ -13,7 +14,7 @@ import keyart from './assets/illustrations/home-keyart.webp';
 import { AppShell, Button, ErrorState, Skeleton, type ShellView } from './ui/index.ts';
 import './pregame.css';
 import './home-art.css';
-import { lateJoinText, uiText } from './ui/strings.ts';
+import { homeText, lateJoinText, uiText } from './ui/strings.ts';
 
 type Status = 'checking' | 'connected' | 'unreachable';
 
@@ -27,17 +28,6 @@ async function checkHealth(baseUrl: string, signal: AbortSignal): Promise<Status
   }
 }
 
-/** ISK-137: players never see the server's own status text; only a wait bar or the failure with a retry. */
-const homeText = {
-  checking: 'กำลังตรวจสอบ server…',
-  restoring: 'กำลังเข้าเกม…',
-  down: 'ต่อไม่ได้ ตอนนี้ติดต่อ server ไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่',
-  retry: 'ลองใหม่',
-  lead: 'ถูกอัญเชิญไปต่างโลกพร้อมเพื่อน AI เล่าเรื่องและคุมเกม การตัดสินใจทุกครั้งเปลี่ยนกรรมของเจ้า',
-  create: 'สร้างเกม',
-  join: 'เข้าร่วมเกม',
-} as const;
-
 /** 'restoring' while a kept token is being checked with GET /api/me. */
 /** `game` is set right after creating a game (or from เกมของฉัน, then `enter`), so the lobby opens without another request. */
 type Auth =
@@ -45,8 +35,8 @@ type Auth =
   | { state: 'guest' }
   | { state: 'member'; member: Member; token: string; game?: GameView; enter?: boolean | 'round' };
 
-// ISK-206: `sessions` = the games the home lists (the gallery's design-e1 frame passes them; the home page that reads them is a later task).
-export function App({ apiBaseUrl }: { apiBaseUrl: string; sessions?: readonly KnownSession[] }) {
+/** ISK-206 / ISK-207: `sessions` = the games the home's 'เล่นต่อ' box lists, instead of this device's own (the gallery's design-e1 frame passes them). */
+export function App({ apiBaseUrl, sessions }: { apiBaseUrl: string; sessions?: readonly KnownSession[] }) {
   const [status, setStatus] = useState<Status>('checking');
   const [auth, setAuth] = useState<Auth>(() => (loadToken() ? { state: 'restoring' } : { state: 'guest' }));
   const [guestView, setGuestView] = useState<'join' | 'create'>('join');
@@ -207,7 +197,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string; sessions?: readonly Kn
       )}
       {!playing && view === 'style' && <MyStyle apiBaseUrl={apiBaseUrl} onClose={() => setView('home')} />}
       {view === 'home' && auth.state === 'guest' && guestView === 'join' && (
-        <div className="home">
+        <div className="home" data-design="page">
           {/* the painting has no words in it, so it is decoration */}
           <img className="home__art" src={keyart} alt="" width={1024} height={683} />
           {left && (
@@ -224,35 +214,39 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string; sessions?: readonly Kn
               </Button>
             </p>
           )}
-          <div className="home__hero">
-            <h2 className="home__title">Isekai Chronicles</h2>
-            <p className="home__lead">{homeText.lead}</p>
-            <div className="home__actions">
-              <Button variant="ornate" onClick={() => setGuestView('create')}>
-                {homeText.create}
-              </Button>
-              <Button
-                onClick={() => {
-                  const field = document.getElementById('join-inviteCode');
-                  field?.scrollIntoView?.({ block: 'center' });
-                  field?.focus();
-                }}
-              >
-                {homeText.join}
-              </Button>
+          <div className="home__main">
+            <section className="home__hero" data-design="home-hero">
+              <h1 className="home__title">Isekai Chronicles</h1>
+              <p className="home__lead">{homeText.lead}</p>
+              <div className="home__actions">
+                <Button variant="ornate" onClick={() => setGuestView('create')}>
+                  <svg className="home__plus" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  {homeText.create}
+                </Button>
+              </div>
+            </section>
+            <div className="home__side">
+              <JoinForm
+                key={rejoin ? `${rejoin.inviteCode} ${rejoin.name}` : 'blank'}
+                apiBaseUrl={apiBaseUrl}
+                onJoined={joined}
+                {...(rejoin ? { rejoin } : {})}
+                {...(notice ? { notice } : {})}
+                status={
+                  <>
+                    {status === 'checking' && <Skeleton lines={1} label={homeText.checking} />}
+                    {status === 'unreachable' && <ErrorState message={homeText.down} onRetry={retryHealth} />}
+                  </>
+                }
+              />
+              <HomeContinue apiBaseUrl={apiBaseUrl} sessions={sessions ?? loadKnownSessions() ?? []} onOpen={openGame} onAll={() => setView('games')} />
             </div>
-            {status === 'checking' && <Skeleton lines={1} label={homeText.checking} />}
-            {status === 'unreachable' && (
-              <ErrorState message={homeText.down} onRetry={retryHealth} />
-            )}
           </div>
-          <JoinForm
-            key={rejoin ? `${rejoin.inviteCode} ${rejoin.name}` : 'blank'}
-            apiBaseUrl={apiBaseUrl}
-            onJoined={joined}
-            {...(rejoin ? { rejoin } : {})}
-            {...(notice ? { notice } : {})}
-          />
+          <a className="home__admin" href="/admin">
+            {homeText.admin}
+          </a>
         </div>
       )}
       {view === 'home' && auth.state === 'guest' && guestView === 'create' && (

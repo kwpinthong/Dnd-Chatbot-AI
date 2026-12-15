@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // -> [ดูในเกมของฉัน] -> [เข้าเกม] of that game -> back in the lobby as the same player. No reload (enterAs-style token restore is not used).
 test('ISK-260_C10_leave_journey', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('e2e game');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('e2e-player');
   await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();

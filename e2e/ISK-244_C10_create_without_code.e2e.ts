@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // ISK-244 C10: home -> สร้างเกม -> the form has no create code field -> the lobby shows the game name and the room code.
 test('ISK-244_C10_create_without_code', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await expect(page.getByLabel('ชื่อเกม')).toBeVisible();
   await expect(page.getByLabel(/create code/i)).toHaveCount(0);
 

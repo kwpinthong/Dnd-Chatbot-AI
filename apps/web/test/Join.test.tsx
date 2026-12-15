@@ -26,7 +26,7 @@ const callsTo = (fetchMock: ReturnType<typeof stubApi>, path: string) =>
 function fillAndSubmit(values: { inviteCode?: string; name?: string }) {
   const { inviteCode = 'K7Q2MX', name = 'นก' } = values;
   // GEN-090 C2: a field tells its error once the player leaves it, and the button is off while one is wrong.
-  for (const [label, value] of [['โค้ดเกม', inviteCode], ['ชื่อผู้เล่น', name]] as const) {
+  for (const [label, value] of [['โค้ดเกม', inviteCode], ['ชื่อที่เพื่อนจะเห็น', name]] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
@@ -93,7 +93,7 @@ describe('Join page', () => {
     fillAndSubmit({ name: '' });
 
     expect(await screen.findByText('กรุณาใส่ชื่อผู้เล่น')).toBeTruthy();
-    expect(screen.getByLabelText('ชื่อผู้เล่น').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น').getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByLabelText('โค้ดเกม').getAttribute('aria-invalid')).toBe('false');
     expect(callsTo(fetchMock, '/api/join')).toHaveLength(0);
   });
@@ -111,7 +111,7 @@ describe('Join page', () => {
     fillAndSubmit({});
 
     expect(await screen.findByText('ชื่อยาวได้ไม่เกิน 32 ตัวอักษร')).toBeTruthy();
-    expect(screen.getByLabelText('ชื่อผู้เล่น').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น').getAttribute('aria-invalid')).toBe('true');
   });
 
   it('C7: a kept session is checked with GET /api/me and the page opens logged in', async () => {

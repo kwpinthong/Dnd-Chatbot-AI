@@ -39,7 +39,7 @@ async function joinAndReady(inviteCode: string, name: string, avatarId: string):
 test('ISK_161_C6_create_game_then_travel_sheet_hides_secret_place', async ({ browser, page }) => {
   // the GM creates the game in the browser (ISK-244: no create code, no scenario step: the game gets the default scenario)
   await page.goto('/');
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('เกมทดสอบที่ลับ');
   await page.getByRole('button', { name: 'ตัวเลือกเพิ่ม' }).click();
   await page.getByLabel(/มี GM คน/).check();

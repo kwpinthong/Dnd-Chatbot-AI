@@ -12,7 +12,7 @@ export type MyGameOpen =
   | { kind: 'summary'; session: KnownSession }
   | { kind: 'rejoin'; session: KnownSession };
 
-type RowState = MyGameState | { kind: 'loading' };
+export type RowState = MyGameState | { kind: 'loading' };
 
 const statusOf = (state: RowState): string => (state.kind === 'playing' ? t.status.playing(state.day) : t.status[state.kind]);
 
@@ -27,7 +27,8 @@ function since(iso: string | undefined): string | null {
   return days < 30 ? `${days} วันก่อน` : new Date(iso!).toLocaleDateString('th-TH');
 }
 
-function openOf(session: KnownSession, state: RowState): MyGameOpen | null {
+/** What pressing a row opens (null = nothing to open); the home page's 'เล่นต่อ' rows use the same rule. */
+export function openOf(session: KnownSession, state: RowState): MyGameOpen | null {
   switch (state.kind) {
     case 'lobby':
     case 'setup':

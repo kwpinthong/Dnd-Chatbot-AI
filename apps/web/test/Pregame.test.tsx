@@ -117,15 +117,15 @@ describe('C2 a wrong value is told in Thai at its field and the next button stay
     expect(button('เข้าร่วม').disabled).toBe(true);
 
     type('โค้ดเกม', 'K7Q-2MX');
-    fireEvent.blur(screen.getByLabelText('ชื่อผู้เล่น'));
+    fireEvent.blur(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น'));
 
-    expect(within(fieldOf('ชื่อผู้เล่น')).getByRole('alert').textContent).toBe('กรุณาใส่ชื่อผู้เล่น');
+    expect(within(fieldOf('ชื่อที่เพื่อนจะเห็น')).getByRole('alert').textContent).toBe('กรุณาใส่ชื่อผู้เล่น');
     expect(within(fieldOf('โค้ดเกม')).queryByRole('alert')).toBeNull();
     expect(button('เข้าร่วม').disabled).toBe(true);
     fireEvent.click(button('เข้าร่วม'));
     expect(fetchSpy).not.toHaveBeenCalled();
 
-    type('ชื่อผู้เล่น', 'นก');
+    type('ชื่อที่เพื่อนจะเห็น', 'นก');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(button('เข้าร่วม').disabled).toBe(false);
   });
@@ -338,7 +338,9 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     const onJoined = vi.fn();
     render(<JoinForm apiBaseUrl={base('guest')} onJoined={onJoined} />);
     type('โค้ดเกม', 'K7Q-2MX');
-    type('ชื่อผู้เล่น', 'นก');
+    type('ชื่อที่เพื่อนจะเห็น', 'นก');
+    // ISK-207: the player code and the opt-out are folded under ตัวเลือกเพิ่ม
+    fireEvent.click(button('ตัวเลือกเพิ่ม'));
     type(/รหัสผู้เล่น/, ' PC-7H2K ');
     fireEvent.click(screen.getByLabelText(/ไม่ต้องเก็บสไตล์ของฉัน/));
     fireEvent.click(button('เข้าร่วม'));

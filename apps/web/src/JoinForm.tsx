@@ -1,19 +1,21 @@
 import { joinFieldErrors, type JoinField, type Member } from '@isekai/protocol';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useFieldErrors } from './form-state.ts';
 import { postJoin } from './session.ts';
-import { Button, Field, Panel } from './ui/index.ts';
-import { myGamesText } from './ui/strings.ts';
+import { Button, Field } from './ui/index.ts';
+import { homeText, myGamesText } from './ui/strings.ts';
 import './pregame.css';
+
+const t = homeText.join;
 
 type Values = Record<JoinField, string>;
 
 /**
- * Join screen v2 (GEN-090, Screens and Flows v2 §1): invite code + player name in one form (ISK-259: no PIN; the
+ * Join frame of the home page (UI-E1, GEN-090): invite code + the name the friends see in one form (ISK-259: no PIN; the
  * same name again is the same seat). A field says what is wrong once the player leaves it and the join button stays
  * off until both pass (C2).
- * GEN-082: the optional player code + style opt-out (`JoinStyleFields`) go in the same body; the server keeps
- * only a hash of the code.
+ * GEN-082: the optional player code + style opt-out go in the same body, folded behind [ตัวเลือกเพิ่ม] (ISK-207); the
+ * server keeps only a hash of the code.
  * ISK-022 `rejoin`: a kept game whose session went: code + name come filled in.
  */
 export function JoinForm({
@@ -21,12 +23,16 @@ export function JoinForm({
   onJoined,
   rejoin,
   notice,
+  status,
 }: {
   apiBaseUrl: string;
   onJoined: (member: Member, token: string) => void;
   rejoin?: { inviteCode: string; name: string };
   notice?: string;
+  /** ISK-207: the home page's wait bar / failure + [ลองใหม่] (the server is not answering) sit at the top of this frame. */
+  status?: ReactNode;
 }) {
+  const [moreOpen, setMoreOpen] = useState(false);
   const [values, setValues] = useState<Values>({ inviteCode: rejoin?.inviteCode ?? '', name: rejoin?.name ?? '' });
   const [playerCode, setPlayerCode] = useState('');
   const [noStyle, setNoStyle] = useState(false);
@@ -61,38 +67,46 @@ export function JoinForm({
   });
 
   return (
-    <div className="pregame">
-      <Panel title="เข้าร่วมเกม" variant="framed" className="pregame__panel">
-        <form onSubmit={submit} noValidate>
-          <h2 className="pregame__title">เข้าร่วมเกม</h2>
-          <p className="pregame__lead">{rejoin ? myGamesText.rejoinLead : 'ใส่โค้ดเกมที่เพื่อนส่งให้ แล้วตั้งชื่อของคุณ'}</p>
-          <Field id="join-inviteCode" label="โค้ดเกม" error={errors.errorOf('inviteCode')}>
-            {(control) => <input {...control} {...bind('inviteCode')} className="code-input" autoComplete="off" autoCapitalize="characters" spellCheck={false} />}
-          </Field>
-          <Field id="join-name" label="ชื่อผู้เล่น" hint="ชื่อนี้ใช้เข้าระบบ ในเกมไม่มีใครเห็น" error={errors.errorOf('name')}>
-            {(control) => <input {...control} {...bind('name')} autoComplete="username" />}
-          </Field>
-          <Field id="join-playerCode" label="รหัสผู้เล่น (ไม่บังคับ)" hint="ตั้งรหัสของคุณเอง แล้วใช้รหัสเดิมทุกเกม ระบบจะจำสไตล์การเล่นของคุณข้ามเกม ไม่มีใครเห็นรหัสนี้">
-            {(control) => (
-              <input {...control} name="playerCode" value={playerCode} onChange={(e) => setPlayerCode(e.target.value)} className="code-input" autoComplete="off" spellCheck={false} maxLength={64} />
-            )}
-          </Field>
-          <label className="check">
-            <input type="checkbox" checked={noStyle} onChange={(e) => setNoStyle(e.target.checked)} />
-            <span>ไม่ต้องเก็บสไตล์ของฉัน</span>
-          </label>
-          {formError && (
-            <p className="field-error pregame__form-error" role="alert">
-              {formError}
-            </p>
-          )}
-          <div className="pregame__actions">
-            <Button type="submit" variant="primary" disabled={errors.invalid} loading={busy} loadingText="กำลังเข้าร่วม…" disabledReason="ใส่โค้ดเกมและชื่อให้ครบก่อน">
-              เข้าร่วม
-            </Button>
+    <div className="pregame home-join" data-design="home-join">
+      <form className="panel framed home-join__form" aria-labelledby="join-title" onSubmit={submit} noValidate>
+        <h2 id="join-title" className="home-join__title">
+          {t.title}
+        </h2>
+        {status}
+        {rejoin && <p className="pregame__lead">{myGamesText.rejoinLead}</p>}
+        <Field id="join-inviteCode" label={t.code} error={errors.errorOf('inviteCode')}>
+          {(control) => <input {...control} {...bind('inviteCode')} className="code-input" autoComplete="off" autoCapitalize="characters" spellCheck={false} />}
+        </Field>
+        <Field id="join-name" label={t.name} error={errors.errorOf('name')}>
+          {(control) => <input {...control} {...bind('name')} placeholder={t.namePlaceholder} autoComplete="username" />}
+        </Field>
+        <Button className="home-join__more" aria-expanded={moreOpen} aria-controls="join-more" onClick={() => setMoreOpen(!moreOpen)}>
+          {t.more}
+        </Button>
+        {moreOpen && (
+          <div id="join-more" className="home-join__more-body">
+            <Field id="join-playerCode" label="รหัสผู้เล่น (ไม่บังคับ)" hint="ตั้งรหัสของคุณเอง แล้วใช้รหัสเดิมทุกเกม ระบบจะจำสไตล์การเล่นของคุณข้ามเกม ไม่มีใครเห็นรหัสนี้">
+              {(control) => (
+                <input {...control} name="playerCode" value={playerCode} onChange={(e) => setPlayerCode(e.target.value)} className="code-input" autoComplete="off" spellCheck={false} maxLength={64} />
+              )}
+            </Field>
+            <label className="check">
+              <input type="checkbox" checked={noStyle} onChange={(e) => setNoStyle(e.target.checked)} />
+              <span>ไม่ต้องเก็บสไตล์ของฉัน</span>
+            </label>
           </div>
-        </form>
-      </Panel>
+        )}
+        {formError && (
+          <p className="field-error pregame__form-error" role="alert">
+            {formError}
+          </p>
+        )}
+        <div className="pregame__actions">
+          <Button type="submit" variant="primary" disabled={errors.invalid} loading={busy} loadingText="กำลังเข้าร่วม…" disabledReason="ใส่โค้ดเกมและชื่อให้ครบก่อน">
+            {t.submit}
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }

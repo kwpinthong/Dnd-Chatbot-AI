@@ -114,7 +114,7 @@ describe('ISK022_C1_two joins', () => {
     render(<App apiBaseUrl="" />);
     for (const [code, name] of [['AAA111', 'เกมแรก'], ['BBB222', 'เกมสอง']] as const) {
       fireEvent.change(await screen.findByLabelText('โค้ดเกม'), { target: { value: code } });
-      fireEvent.change(screen.getByLabelText('ชื่อผู้เล่น'), { target: { value: 'นก' } });
+      fireEvent.change(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น'), { target: { value: 'นก' } });
       fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
       await screen.findByRole('heading', { level: 1, name }); // ISK-210: the waiting room's title is the game's name
       fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'นก' }));

@@ -48,10 +48,10 @@ describe('ISK-259 web without a PIN', () => {
     localStorage.clear();
     render(<App apiBaseUrl={mockBaseUrl('guest', 'isk-259-c11-forms')} />);
     expect(await screen.findByLabelText('โค้ดเกม')).toBeTruthy();
-    expect(screen.getByLabelText('ชื่อผู้เล่น')).toBeTruthy();
+    expect(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น')).toBeTruthy();
     expect(screen.queryByLabelText(/PIN/)).toBeNull();
     expect(document.body.textContent).not.toContain('PIN');
-    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
+    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมใหม่' }));
     expect(await screen.findByLabelText('ชื่อเกม')).toBeTruthy();
     expect(screen.queryByLabelText(/PIN/)).toBeNull();
     expect(document.body.textContent).not.toContain('PIN');

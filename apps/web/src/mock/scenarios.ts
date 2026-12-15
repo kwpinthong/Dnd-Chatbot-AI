@@ -627,6 +627,13 @@ const E3_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>> 
 };
 /** UI-E1: the home of a player who has two games. */
 const E1_ROWS: readonly KnownSession[] = [E3_ROWS[0], E3_ROWS[1]];
+/** ISK-207 (home-long): the longest game name a player can make, on both rows of 'เล่นต่อ' (one playing, one in the room). */
+const HOME_LONG_GAME_NAME = 'ตำนานหุบเขาเถ้าถ่านแห่งราตรีอำพันที่ไม่มีวันสิ้นสุด';
+const LONG_ROWS = [e3Row('long-a', HOME_LONG_GAME_NAME, 'H4PM9X', 2 * E_HOUR), e3Row('long-b', HOME_LONG_GAME_NAME, 'B8WQ3N', 26 * E_HOUR)] as const;
+const LONG_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>> = {
+  [LONG_ROWS[0].token]: { 'GET /api/game': ok(asGame(LONG_ROWS[0], withPlayers(STARTED_GAME, 4))), 'GET /api/game/log': ok(atDay(PLAYING_LOG, LONG_ROWS[0].gameId, 3)) },
+  [LONG_ROWS[1].token]: { 'GET /api/game': ok(asGame(LONG_ROWS[1], withPlayers(LOBBY_GAME, 2))) },
+};
 /** ISK-244: the 6th room of the day from one IP. */
 const CREATE_LIMIT: MockReply = {
   status: 429,
@@ -678,7 +685,7 @@ export const SCENARIOS: readonly MockScenario[] = [
   },
   // ISK-137: the home while the server's /health is still loading, and when it does not answer.
   { id: 'home-checking', title: 'หน้าแรก กำลังตรวจ server', note: 'ยังไม่ได้คำตอบจาก /health: แถบโหลด', session: 'guest', screens: ['home'], http: { 'GET /health': { pending: true } }, room: room(BASE_ROOM) },
-  { id: 'home-server-down', title: 'หน้าแรก ต่อ server ไม่ได้', note: '/health ล้ม: ข้อความ + ปุ่ม [ลองใหม่] (ฟอร์มเข้าร่วมยังอยู่)', session: 'guest', screens: ['home'], http: { 'GET /health': { fail: 'network' } }, room: room(BASE_ROOM) },
+  { id: 'home-server-down', title: 'หน้าแรก ต่อ server ไม่ได้', note: '/health ล้ม: ข้อความ + ปุ่ม [ลองใหม่] (ฟอร์มเข้าร่วมยังอยู่ กดเข้าร่วมแล้วต่อไม่ได้เหมือนกัน)', session: 'guest', screens: ['home'], http: { 'GET /health': { fail: 'network' }, 'POST /api/join': { fail: 'network' } }, room: room(BASE_ROOM) },
   // ISK-140: my-style (type any code, then [ดูสไตล์]): with data, nothing stored yet, server error.
   {
     id: 'my-style-data',
@@ -709,6 +716,20 @@ export const SCENARIOS: readonly MockScenario[] = [
     screens: ['home'],
     http: {},
     homeRows: E1_ROWS,
+    // ISK-207: each row of 'เล่นต่อ' is asked with its own token (the same replies as the rows of design-e3)
+    byToken: E3_REPLIES,
+    room: room(BASE_ROOM),
+  },
+  // ISK-207: the same page with the longest game name on both rows (the real-use run measures that nothing overflows)
+  {
+    id: 'home-long',
+    title: 'หน้าแรก ชื่อเกมยาวมาก 2 เกม',
+    note: 'หน้าแรกเหมือน UI-E1 แต่ทั้ง 2 เกมชื่อ "ตำนานหุบเขาเถ้าถ่านแห่งราตรีอำพันที่ไม่มีวันสิ้นสุด": ชื่อถูกตัดด้วย … ป้ายสถานะยังอยู่ในแถว',
+    session: 'guest',
+    screens: ['home'],
+    http: {},
+    homeRows: LONG_ROWS,
+    byToken: LONG_REPLIES,
     room: room(BASE_ROOM),
   },
   {

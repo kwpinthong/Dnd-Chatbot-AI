@@ -13,7 +13,7 @@ test('ISK-259_C10_join_rejoin_without_pin', async ({ page, request }) => {
     await expect(page.getByLabel('โค้ดเกม')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByLabel(/PIN/)).toHaveCount(0);
     await page.getByLabel('โค้ดเกม').fill(game.inviteCode);
-    await page.getByLabel('ชื่อผู้เล่น', { exact: true }).fill('ไค');
+    await page.getByLabel('ชื่อที่เพื่อนจะเห็น', { exact: true }).fill('ไค');
     const answered = page.waitForResponse((r) => r.url().endsWith('/api/join') && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'เข้าร่วม', exact: true }).click();
     const res = await answered;

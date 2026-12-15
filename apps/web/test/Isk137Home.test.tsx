@@ -37,8 +37,10 @@ describe('ISK-137', () => {
   it('ISK-137_C1_home has create + join buttons and no dev text', async () => {
     const { url } = mock('normal');
     render(<App apiBaseUrl={url} />);
-    expect(await screen.findByRole('button', { name: 'สร้างเกม' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'เข้าร่วมเกม' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'สร้างเกมใหม่' })).toBeTruthy();
+    // ISK-207: joining is the frame beside the hero (code + name), no second button in the hero
+    expect(screen.getByRole('form', { name: 'เข้าร่วมห้อง' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'เข้าร่วมเกม' })).toBeNull();
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     expect(document.body.textContent).not.toContain('Server:');
     expect(document.body.textContent).not.toContain('database connected');
@@ -75,7 +77,7 @@ describe('ISK-137', () => {
     expect(calls('/api/join')).toBe(0);
 
     fireEvent.change(code, { target: { value: 'K7Q2MX' } });
-    fireEvent.change(screen.getByLabelText('ชื่อผู้เล่น'), { target: { value: 'นก' } });
+    fireEvent.change(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น'), { target: { value: 'นก' } });
     await waitFor(() => expect((screen.getByRole('button', { name: 'เข้าร่วม' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
     await waitFor(() => expect(calls('/api/join')).toBe(1));

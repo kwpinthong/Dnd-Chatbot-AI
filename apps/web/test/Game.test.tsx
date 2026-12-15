@@ -52,7 +52,7 @@ function view(patch: Partial<GameView> = {}): GameView {
 const created = (game: GameView) => ({ token: 'tok-new', expiresAt: '2026-12-22T12:00:00.000Z', member: owner, game });
 
 function openCreateForm() {
-  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
+  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมใหม่' }));
 }
 
 function fillCreate(values: { gameName?: string; name?: string } = {}) {

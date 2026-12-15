@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // after a reload the editor shows the saved value.
 test('ISK-245_C7_gm_edits_scenario', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('ห้องแก้ฉาก');
   await page.getByRole('button', { name: 'ตัวเลือกเพิ่ม' }).click();
   await page.getByLabel(/มี GM คน/).check();

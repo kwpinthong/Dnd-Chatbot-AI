@@ -34,7 +34,7 @@ const gameOf = async (request: APIRequestContext, token: string) =>
 test('ISK-232_C10 journey', async ({ browser, page, request }) => {
   // ไค creates the game in the browser and lands in the waiting room.
   await page.goto('/');
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('ห้องของไค');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill('ไค');
   await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();

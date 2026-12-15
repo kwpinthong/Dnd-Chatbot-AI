@@ -101,8 +101,8 @@ const posts = (page: Page) => page.evaluate(() => (window as unknown as { __call
 async function openCreate(page: Page, viewport: { width: number; height: number }) {
   await page.setViewportSize(viewport);
   await page.goto('/?scenario=guest');
-  // the home page's button keeps its name 'สร้างเกม' until ISK-207 (Q-819)
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
+  // the home page's button is 'สร้างเกมใหม่' (ISK-207)
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await page.locator('[data-design=create-form]').waitFor();
   await page.evaluate(() => document.fonts.ready);
 }

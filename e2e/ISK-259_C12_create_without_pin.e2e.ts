@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // ISK-259 C12: home -> สร้างเกม -> the form has no PIN field -> game name + player name -> สร้าง -> the new room's waiting room.
 test('ISK-259_C12_create_without_pin', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await expect(page.getByLabel('ชื่อเกม')).toBeVisible();
   await expect(page.getByLabel(/PIN/)).toHaveCount(0);
   await expect(page.getByText('PIN')).toHaveCount(0);

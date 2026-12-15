@@ -1,7 +1,7 @@
 // ISK-206: scenarios design-e1..e4 (the data of the boards UI-E1..E4) so the design comparer can open the entry pages.
 import { CONTRACT_SCHEMAS } from '@isekai/protocol/contract';
 import { GameView } from '@isekai/protocol';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Gallery } from '../src/dev/Gallery.tsx';
 import { SCREEN_VIEWS } from '../src/dev/screens.tsx';
@@ -137,8 +137,9 @@ describe('ISK-206 gallery', () => {
   it('ISK-206_C5_home_page: design-e1 shows the home (เข้าร่วม), not the game list', async () => {
     render(<Gallery search="?screen=home&scenario=design-e1" />);
     expect((await screen.findAllByRole('button', { name: /เข้าร่วม/ })).length).toBeGreaterThan(0);
-    // the game list (MyGames) would show the rows' names; the home page does not (the rows reach it only as a prop)
-    expect(screen.queryByText('หุบเขาเถ้าถ่าน')).toBeNull();
+    // the game list (MyGames) is not the page; since ISK-207 the rows reach the home's 'เล่นต่อ' box as a prop
+    expect(screen.queryByRole('region', { name: 'เกมของฉัน' })).toBeNull();
+    expect(within(await screen.findByRole('region', { name: 'เล่นต่อ' })).getByText('หุบเขาเถ้าถ่าน')).toBeTruthy();
   });
 
   it('ISK-206_C6_create_limit: pressing สร้างเกม shows the 429 message, no create code / PIN field', async () => {

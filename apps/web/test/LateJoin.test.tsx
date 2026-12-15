@@ -32,7 +32,7 @@ afterEach(() => {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
 function fill() {
-  for (const [label, value] of [['โค้ดเกม', 'K7Q2MX'], ['ชื่อผู้เล่น', 'ปลา']] as const) {
+  for (const [label, value] of [['โค้ดเกม', 'K7Q2MX'], ['ชื่อที่เพื่อนจะเห็น', 'ปลา']] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
