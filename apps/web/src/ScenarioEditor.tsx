@@ -403,7 +403,7 @@ export function ScenarioEditor({
         ...s,
         npcs: [
           ...s.npcs,
-          { id: newId('npc'), name: '', alias: '', rank: 'F', locationId: s.locations[0]!.id, personality: '', obsTrait: 0, otherNames: [], gmNote: '' },
+          { id: newId('npc'), name: '', alias: '', rank: 'F', locationId: s.locations[0]!.id, personality: '', obsTrait: 0, otherNames: [], occupation: '', skills: [], schedule: [], avatarImageId: null, gmNote: '' },
         ],
       }),
     );

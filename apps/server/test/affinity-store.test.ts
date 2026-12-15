@@ -113,6 +113,10 @@ describe('GEN-182 AI GM affinity is stored in npc_bond', { timeout: 60_000 }, ()
       locationId: MARKET,
       personality: '',
       obsTrait: 0,
+      occupation: '',
+      skills: [],
+      schedule: [],
+      avatarImageId: null,
       gmNote: '',
     }));
     const updated = updateGameScenario(server.orm, gameId, { ...scenario, npcs, timeline: scenario.timeline.map((e) => ({ ...e, npcIds: [] })) }, CLOCK);

@@ -134,12 +134,15 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     return undefined;
   }
 
+  /** ISK-239: the Abilities the GM may give an NPC as a skill (read now: the game data may be edited at /admin). */
+  const skillOptions = () => options.assets.abilities.map((a) => ({ name: a.name, category: a.category, rank: a.rank }));
+
   // Scenario (GEN-046): the Human GM reads it (ISK-245: and saves it with PUT below, until the game starts).
   app.get('/api/game/scenario', async (request, reply) => {
     const me = caller(request, reply);
     if (!me) return reply;
     const outcome = readScenario(db, me);
-    if (outcome.kind === 'ok') return reply.code(200).send({ scenario: outcome.scenario, locked: outcome.locked });
+    if (outcome.kind === 'ok') return reply.code(200).send({ scenario: outcome.scenario, locked: outcome.locked, skillOptions: skillOptions() });
     return sendError(reply, 403, {
       code: 'forbidden',
       message: 'เฉพาะ GM คนของเกมนี้ดู scenario ได้ (เกมที่ไม่มี GM คนใช้ scenario ตั้งต้น)',
@@ -152,10 +155,10 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     if (!me) return reply;
     const body = request.body;
     const input = typeof body === 'object' && body !== null && 'scenario' in body ? (body as { scenario: unknown }).scenario : undefined;
-    const outcome = saveScenario(db, me, input, now());
+    const outcome = saveScenario(db, me, input, now(), new Set(options.assets.abilities.map((a) => a.name)));
     switch (outcome.kind) {
       case 'ok':
-        return reply.code(200).send({ scenario: outcome.scenario, locked: outcome.locked });
+        return reply.code(200).send({ scenario: outcome.scenario, locked: outcome.locked, skillOptions: skillOptions() });
       case 'game_started':
         return sendError(reply, 409, { code: 'game_started', message: 'เกมเริ่มแล้ว แก้ฉากไม่ได้' });
       case 'invalid':

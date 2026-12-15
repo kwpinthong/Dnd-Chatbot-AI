@@ -1,4 +1,4 @@
-import { PERIODS } from '@isekai/rules';
+import { PERIODS, WEATHERS } from '@isekai/rules';
 import { z } from 'zod';
 
 /**
@@ -85,6 +85,9 @@ export const ScenarioLocation = z.object({
   /** Places reachable from here in one move. */
   connects: z.array(Id).default([]),
   description: optionalText(1000),
+  /** ISK-239: what the place is like by day (EOSORIA, SOLARION) and by night (HESPERION, NOCTHERION). */
+  dayNote: optionalText(200),
+  nightNote: optionalText(200),
   gmNote: GmNote,
 });
 
@@ -93,6 +96,28 @@ export const StartingNpcRank = z.enum(['F', 'B', 'A', 'S'], {
   error: (issue) =>
     issue.input === 'SS' ? 'เกรด SS เกิดเองไม่ได้ ต้องวิวัฒนาการจากเกรด F เท่านั้น' : 'เกรดต้องเป็น F, B, A หรือ S',
 });
+
+/** ISK-239: the sides an NPC may stand on. */
+export const NPC_FACTIONS = ['เป็นกลาง', 'ฝ่ายเมือง', 'ศาสนจักร', 'ใต้ดิน', 'อื่นๆ'] as const;
+export const NpcFaction = z.enum(NPC_FACTIONS, { error: `ฝ่ายต้องเป็น ${NPC_FACTIONS.join(', ')}` });
+export type NpcFaction = z.infer<typeof NpcFaction>;
+
+/**
+ * ISK-239: where an NPC is, by period and weather (the sheet's NPC_Schedule row, moved into the scenario). Empty
+ * `periods` / `weathers` = any; `condition` = a karma condition like "karma < -50" (empty = none). `locationId` must be a place of the scenario.
+ */
+export const NpcScheduleEntry = z.object({
+  // Not `Id`: a wrong place is reported once, by the cross check ("ไม่พบสถานที่ ...").
+  locationId: z.string({ error: 'ต้องเลือกสถานที่' }).min(1, 'ต้องเลือกสถานที่').max(200, 'ยาวได้ไม่เกิน 200 ตัวอักษร'),
+  periods: z.array(Phase).default([]),
+  weathers: z.array(z.enum(WEATHERS, { error: `สภาพอากาศต้องเป็น ${WEATHERS.join(', ')}` })).default([]),
+  note: optionalText(200),
+  condition: optionalText(100),
+});
+export type NpcScheduleEntry = z.infer<typeof NpcScheduleEntry>;
+
+/** ISK-239: the id of an image uploaded through the image system (sha-256 hex, GET /api/images/:id). */
+const ImageId = z.string({ error: 'รหัสรูปไม่ถูกต้อง' }).regex(/^[0-9a-f]{64}$/, 'รหัสรูปไม่ถูกต้อง');
 
 export const ScenarioNpc = z.object({
   id: Id,
@@ -107,6 +132,14 @@ export const ScenarioNpc = z.object({
   obsTrait: z.number().int().min(-2).max(2).default(0),
   /** Short forms of `name` the event text uses ("มัลคอล์ม"); the AI GM gets them as the NPC token too. */
   otherNames: z.array(text(60)).default([]),
+  /** ISK-239: what the NPC does for a living (the AI GM reads it). */
+  occupation: optionalText(40),
+  faction: NpcFaction.optional(),
+  /** ISK-239: names of `Ability` rows of the sheet (ability.json); the server checks them when the GM saves. */
+  skills: z.array(text(80)).default([]),
+  /** ISK-239: where the NPC is by period / weather; none = the sheet's NPC_Schedule rows of this NPC. */
+  schedule: z.array(NpcScheduleEntry).default([]),
+  avatarImageId: ImageId.nullable().default(null),
   gmNote: GmNote,
 });
 
@@ -274,6 +307,17 @@ function crossCheck(s: Shape, ctx: Ctx) {
   };
   s.locations.forEach((l, i) => l.connects.forEach((id, j) => place(id, ['locations', i, 'connects', j])));
   s.npcs.forEach((n, i) => place(n.locationId, ['npcs', i, 'locationId']));
+  s.npcs.forEach((n, i) =>
+    n.schedule.forEach((entry, j) => {
+      if (!locationIds.has(entry.locationId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['npcs', i, 'schedule', j, 'locationId'],
+          message: `ไม่พบสถานที่ "${entry.locationId}" เลือกจากรายการสถานที่`,
+        });
+      }
+    }),
+  );
   s.timeline.forEach((e, i) => {
     const seenPlaces = new Set<string>();
     (e.locationIds ?? []).forEach((id, j) => {
@@ -386,7 +430,12 @@ export function sortTimeline<T extends Pick<Scenario, 'timeline'>>(scenario: T):
  * 200 from GET / PUT /api/game/scenario and POST /api/game/scenario/reset (Human GM only, GEN-046).
  * `locked` once the game has started: the editor shows it read-only.
  */
-export const GameScenarioResponse = z.object({ scenario: Scenario, locked: z.boolean() });
+export const GameScenarioResponse = z.object({
+  scenario: Scenario,
+  locked: z.boolean(),
+  /** ISK-239: every Ability of the sheet the GM may give an NPC as a skill (name = what `skills` holds). */
+  skillOptions: z.array(z.object({ name: z.string(), category: z.string(), rank: z.string() })).optional(),
+});
 export type GameScenarioResponse = z.infer<typeof GameScenarioResponse>;
 
 /**

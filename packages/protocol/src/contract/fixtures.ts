@@ -416,6 +416,43 @@ const adminGameRow = {
   aiUsd: 0.42,
 } as const;
 
+/** ISK-239: the 33 Ability rows of apps/server/assets/ability.json as GET /api/game/scenario lists them (name, category, rank). */
+const SKILL_OPTIONS_FIXTURE = [
+  { name: 'The First Light', category: 'Buff', rank: 'SS' },
+  { name: 'ORDO TENEBRIS', category: 'Mind-Control', rank: 'SS' },
+  { name: 'I AM UNTOUCHED', category: 'Buff', rank: 'SS' },
+  { name: 'Grace of Dawn', category: 'Buff', rank: 'S' },
+  { name: 'Sanctuary Aegis', category: 'Defensive', rank: 'S' },
+  { name: 'Smite of Purgation', category: 'Offensive', rank: 'A' },
+  { name: 'Aegis of Faith', category: 'Defensive', rank: 'A' },
+  { name: 'Voice of Conscience', category: 'Mind-Control', rank: 'A' },
+  { name: 'Blessing of Hearth', category: 'Buff', rank: 'B' },
+  { name: 'Glare of Truth', category: 'Debuff', rank: 'B' },
+  { name: 'Plea of Mercy', category: 'Mind-Control', rank: 'B' },
+  { name: 'Luminous Strike', category: 'Offensive', rank: 'B' },
+  { name: 'Ward of Light', category: 'Defensive', rank: 'B' },
+  { name: 'Puppeteer’s Crown', category: 'Mind-Control', rank: 'S' },
+  { name: 'Abyssal Miasma', category: 'Debuff', rank: 'S' },
+  { name: 'Whisper of Temptation', category: 'Mind-Control', rank: 'A' },
+  { name: 'Venom of Despair', category: 'Debuff', rank: 'A' },
+  { name: 'Soul Siphon', category: 'Offensive', rank: 'A' },
+  { name: 'Feast of Malice', category: 'Buff', rank: 'B' },
+  { name: 'Mark of Paranoia', category: 'Debuff', rank: 'B' },
+  { name: 'Shadow Suggestion', category: 'Mind-Control', rank: 'B' },
+  { name: 'Backstab of Greed', category: 'Offensive', rank: 'B' },
+  { name: 'Scapegoat Veil', category: 'Defensive', rank: 'B' },
+  { name: 'Absolute Zero Law', category: 'Defensive', rank: 'S' },
+  { name: 'Observer’s Transcendence', category: 'Buff', rank: 'S' },
+  { name: 'Mirror of Equilibrium', category: 'Defensive', rank: 'A' },
+  { name: 'Detached Mind', category: 'Buff', rank: 'A' },
+  { name: 'Severance Strike', category: 'Offensive', rank: 'A' },
+  { name: 'Clear Horizon', category: 'Buff', rank: 'B' },
+  { name: 'Stasis Anchor', category: 'Debuff', rank: 'B' },
+  { name: 'Rational Paradox', category: 'Mind-Control', rank: 'B' },
+  { name: 'Calculated Blow', category: 'Offensive', rank: 'B' },
+  { name: 'Neutral Guard', category: 'Defensive', rank: 'B' },
+];
+
 export const CONTRACT_FIXTURES: Fixtures = {
   HealthResponse: [{ ok: true, db: 'connected' }],
   ApiError: [
@@ -442,7 +479,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
   GameView: [gameView, { ...gameView, status: 'started', startedAt: '2026-11-22T12:00:00.000Z', startBlockers: [], memory: { enabled: true, sources: [{ id: 'g-old', name: 'คืนจันทราโลหิต' }] } }],
   GameMemoryView: [{ enabled: false, sources: [] }],
   Scenario: [defaultScenario()],
-  GameScenarioResponse: [{ scenario: defaultScenario(), locked: false }],
+  GameScenarioResponse: [{ scenario: defaultScenario(), locked: false, skillOptions: SKILL_OPTIONS_FIXTURE }],
   GameScenarioSaveRequest: [{ scenario: defaultScenario() }],
   CharacterRequest: [
     {

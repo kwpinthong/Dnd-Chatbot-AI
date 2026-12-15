@@ -22,7 +22,7 @@ import { getGameScenario } from '../scenario/store.ts';
 import { originOf } from '../game/origin.ts';
 import { START_RULES } from '../game/start-rules.ts';
 import { ASTRAL_PLANE, knownPlacesOf, locationSnapshot, moveCharacter, presenceOf } from '../visibility/store.ts';
-import { hazardStaminaLoss, npcsAt, PLACE_TAG, placeMap, placeOfPresence, planMove, travelSheet, type MoveContext, type MoveKind, type MoveRefusal, type Place, type ScenarioPlaces } from './rules.ts';
+import { effectiveSchedule, hazardStaminaLoss, npcsAt, PLACE_TAG, placeMap, placeOfPresence, planMove, travelSheet, type MoveContext, type MoveKind, type MoveRefusal, type Place, type ScenarioPlaces } from './rules.ts';
 
 export interface TravelRequest {
   /** A place id (Location name). */
@@ -210,9 +210,13 @@ export function completeTravel(db: DbOrTx, gameId: string, now: number): void {
 /** NPCs the schedule puts where `memberId` is, in the current period (Q-092). */
 export function npcsMetBy(db: DbOrTx, assets: GameAssets, gameId: string, memberId: string, weather: Weather | null = null): string[] {
   const presence = presenceOf(db, memberId);
-  if (!presence || presence.gameId !== gameId || !assets.npcSchedule) return [];
-  const place = placeOfPresence(placeMap(assets), getGameScenario(db, gameId), presence.locationId);
+  if (!presence || presence.gameId !== gameId) return [];
+  const scenario = getGameScenario(db, gameId);
+  // ISK-239: the game's own schedule first, else the sheet's.
+  const schedule = effectiveSchedule(scenario, assets.npcSchedule);
+  if (!schedule) return [];
+  const place = placeOfPresence(placeMap(assets), scenario, presence.locationId);
   if (!place) return [];
   const state = ensurePhaseState(db, gameId, Date.now());
-  return npcsAt(assets.npcSchedule, place.name, { phase: state.phase, weather, karma: karmaOf(db, [memberId]).get(memberId) ?? 0 });
+  return npcsAt(schedule, place.name, { phase: state.phase, weather, karma: karmaOf(db, [memberId]).get(memberId) ?? 0 });
 }
