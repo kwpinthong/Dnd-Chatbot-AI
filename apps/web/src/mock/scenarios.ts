@@ -1900,7 +1900,7 @@ export const SCENARIOS: readonly MockScenario[] = [
     note: 'รู้จักที่เดียว: ที่ชัด 1 แถว นอกนั้นหมอก',
     session: 'player',
     screens: ['play-map'],
-    http: { 'GET /api/game/map': ok({ ...F.MapView[0]!, places: F.MapView[0]!.places.filter((p) => p.id === 'fountain' || p.tier === 'fog') }) },
+    http: { 'GET /api/game/map': ok({ ...F.MapView[0]!, places: F.MapView[0]!.places.filter((p) => p.id === 'fountain' || p.tier === 'fog'), lastSeen: [] }) },
     room: room(BASE_ROOM),
   },
   { id: 'map-gm', title: 'แมพ GM', note: 'เห็นทุกที่ + คนที่ถูกวาง; ?as=<memberId> = ดูแบบผู้เล่น', session: 'gm', screens: ['gm-map'], http: {}, room: room(BASE_ROOM) },

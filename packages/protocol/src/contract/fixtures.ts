@@ -454,6 +454,9 @@ const SKILL_OPTIONS_FIXTURE = [
   { name: 'Neutral Guard', category: 'Defensive', rank: 'B' },
 ];
 
+/** ISK-242: a map place with nothing remembered (fog / faint / GM): the card fields stay empty. */
+const nothingSeen = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null };
+
 export const CONTRACT_FIXTURES: Fixtures = {
   HealthResponse: [{ ok: true, db: 'connected' }],
   ApiError: [
@@ -616,12 +619,27 @@ export const CONTRACT_FIXTURES: Fixtures = {
       timeOfDay: 'day',
       you: { placeId: 'fountain' },
       places: [
-        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null },
-        { id: 'inn', tier: 'clear', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', zone: 'โซนใจกลางเมือง', travel: { id: 'โรงเตี๊ยมและกิลด์นักเดินทาง', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', tags: ['safe'], note: null, action: 'go' } },
-        { id: 'temple', tier: 'faint', name: 'โบสถ์', zone: 'โซนใจกลางเมือง', travel: { id: 'โบสถ์', name: 'โบสถ์', tags: [], note: null, action: 'go' } },
-        { id: 'forest', tier: 'fog', name: null, zone: null, travel: null },
+        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null, ...nothingSeen, visits: 3, description: 'ลานกว้างกลางเมือง', nowNote: 'เช้า (แดดจ้า): คึกคักที่สุด' },
+        { id: 'inn', tier: 'clear', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', zone: 'โซนใจกลางเมือง', travel: { id: 'โรงเตี๊ยมและกิลด์นักเดินทาง', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', tags: ['safe'], note: null, action: 'go' }, ...nothingSeen, visits: 1, description: 'ที่พักและจุดรับงานของนักเดินทาง', nowNote: 'เช้า–บ่าย: ศูนย์รวมรับงานและฝึกฝน', travelCost: { turns: 0, stamina: 1 } },
+        {
+          id: 'market',
+          tier: 'clear',
+          name: 'ย่านการค้า-ตลาดมืด',
+          zone: 'โซนการค้าทิศตะวันตก',
+          travel: { id: 'ย่านการค้า-ตลาดมืด', name: 'ย่านการค้า-ตลาดมืด', tags: [], note: null, action: 'go' },
+          visits: 2,
+          description: 'ย่านค้าขายที่คึกคักทั้งวัน ด้านหลังมีตรอกมืด',
+          nowNote: 'เช้า–บ่าย (แดดจ้า): ตลาดเปิดคึกคัก',
+          npcsSeen: [{ id: 'rosa', name: 'นายหญิงโรซา' }],
+          // The mock assumes negative karma: the black market is open to the player at night.
+          travelCost: { turns: 1, stamina: 3 },
+        },
+        { id: 'barracks', tier: 'clear', name: 'ค่ายทหารป้องกันเมือง', zone: 'โซนการค้าทิศตะวันตก', travel: null, ...nothingSeen, visits: 1, description: 'ค่ายของทหารยามประจำเมือง', nowNote: 'เช้า–บ่าย: ฝึกซ้อม' },
+        { id: 'temple', tier: 'faint', name: 'โบสถ์', zone: 'โซนใจกลางเมือง', travel: { id: 'โบสถ์', name: 'โบสถ์', tags: [], note: null, action: 'go' }, ...nothingSeen },
+        { id: 'forest', tier: 'fog', name: null, zone: null, travel: null, ...nothingSeen },
       ],
       people: [{ ref: 'p-red', name: null, avatarId: 'avatar-05', placeId: 'fountain' }],
+      lastSeen: [{ ref: 'p-may', name: 'เมย์', avatarId: 'avatar-09', placeId: 'barracks', day: 3, phase: 'SOLARION' }],
       viewer: 'player',
       viewingAs: null,
     },
@@ -629,8 +647,9 @@ export const CONTRACT_FIXTURES: Fixtures = {
       phase: 'NOCTHERION',
       timeOfDay: 'night',
       you: null,
-      places: [{ id: 'fountain', tier: 'fog', name: null, zone: null, travel: null }],
+      places: [{ id: 'fountain', tier: 'fog', name: null, zone: null, travel: null, ...nothingSeen }],
       people: [],
+      lastSeen: [],
       viewer: 'player',
       viewingAs: null,
     },
@@ -639,10 +658,11 @@ export const CONTRACT_FIXTURES: Fixtures = {
       timeOfDay: 'day',
       you: null,
       places: [
-        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null },
-        { id: 'astral-rift', tier: 'clear', name: 'มิติพิศวง (The Astral Rift)', zone: 'รูทลับ 1%', travel: null },
+        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null, ...nothingSeen, description: 'ลานกว้างกลางเมือง', nowNote: 'เช้า (แดดจ้า): คึกคักที่สุด' },
+        { id: 'astral-rift', tier: 'clear', name: 'มิติพิศวง (The Astral Rift)', zone: 'รูทลับ 1%', travel: null, ...nothingSeen, description: 'ช่องว่างระหว่างมิติ', nowNote: null },
       ],
       people: [{ ref: 'p-red', name: 'ดาริน', avatarId: 'avatar-05', placeId: 'fountain' }],
+      lastSeen: [],
       viewer: 'gm',
       viewingAs: null,
     },
@@ -650,8 +670,9 @@ export const CONTRACT_FIXTURES: Fixtures = {
       phase: 'HESPERION',
       timeOfDay: 'night',
       you: { placeId: 'fountain' },
-      places: [{ id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null }],
+      places: [{ id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null, ...nothingSeen, visits: 1, description: 'ลานกว้างกลางเมือง', nowNote: 'ค่ำ: จุดนัดพบลับ' }],
       people: [],
+      lastSeen: [],
       viewer: 'gm',
       viewingAs: { memberId: ME, name: 'ลิน' },
     },

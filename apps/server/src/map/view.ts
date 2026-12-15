@@ -1,14 +1,17 @@
-import type { MapView, Scenario } from '@isekai/protocol';
+import { Phase, type MapView, type Scenario } from '@isekai/protocol';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { GameAssets } from '../assets/load.ts';
 import type { DbOrTx } from '../db/client.ts';
 import { character, member } from '../db/schema.ts';
+import { shownNpcName } from '../companions/store.ts';
 import { ensurePhaseState } from '../room/store.ts';
 import { getGameScenario } from '../scenario/store.ts';
 import { PLACE_TAG, placeMap } from '../travel/rules.ts';
 import { travelSheetOf } from '../travel/service.ts';
-import { ASTRAL_PLANE, knownPlacesOf, namesVisibleTo, presenceOf, presencesInGame } from '../visibility/store.ts';
+import { ASTRAL_PLANE, knownPlacesOf, namesVisibleTo, npcBondsOf, npcSightingsOf, playerSightingsOf, presenceOf, presencesInGame, visitsOf } from '../visibility/store.ts';
 import { otherCharacterView } from '../visibility/views.ts';
+
+const orNull = (text: string) => (text === '' ? null : text);
 
 /**
  * The map for one viewer (ISK-154). A stored place (a scenario id, else the Thai Location name) becomes the
@@ -24,7 +27,8 @@ export function mapViewOf(db: DbOrTx, assets: GameAssets, gameId: string, viewer
   const locations = scenario?.locations ?? [];
   const idOf = (raw: string) => (locations.find((l) => l.id === raw) ?? locations.find((l) => l.name === raw))?.id ?? null;
   const map = placeMap(assets);
-  const presences = presencesInGame(db, gameId).flatMap((p) => {
+  const allPresences = presencesInGame(db, gameId);
+  const presences = allPresences.flatMap((p) => {
     const placeId = idOf(p.locationId);
     return p.locationId === ASTRAL_PLANE || placeId === null ? [] : [{ p, placeId }];
   });
@@ -46,9 +50,10 @@ export function mapViewOf(db: DbOrTx, assets: GameAssets, gameId: string, viewer
       you: null,
       places: locations.map((l) => {
         const place = map.place(l.name);
-        return { id: l.id, tier: 'clear' as const, name: l.name, zone: place?.zone ?? null, travel: null };
+        return { id: l.id, tier: 'clear' as const, name: l.name, zone: place?.zone ?? null, travel: null, visits: null, description: orNull(l.description), nowNote: orNull(timeOfDay === 'day' ? l.dayNote : l.nightNote), npcsSeen: [], travelCost: null };
       }),
       people: presences.flatMap((p) => personOf(p, () => true)),
+      lastSeen: [],
     };
   }
 
@@ -57,21 +62,69 @@ export function mapViewOf(db: DbOrTx, assets: GameAssets, gameId: string, viewer
   const youId = here && here.gameId === gameId && here.locationId !== ASTRAL_PLANE ? idOf(here.locationId) : null;
   const linked = new Set(locations.find((l) => l.id === youId)?.connects ?? []);
   const sheet = travelSheetOf(db, assets, gameId, memberId, now);
-  const destinations = new Map((sheet?.zones ?? []).flatMap((z) => z.destinations).map((d) => [d.name, d]));
+  const destinations = new Map((sheet?.zones ?? []).flatMap((z) => z.destinations.map((d) => [d.name, { d, zone: z }] as const)));
   const names = namesVisibleTo(db, memberId);
+
+  // ISK-242: what the viewer remembers, by scenario place id (a stored place may be an id or a Thai name).
+  const visits = new Map<string, number>();
+  for (const [raw, n] of Object.entries(visitsOf(db, memberId))) {
+    const id = idOf(raw);
+    if (id !== null) visits.set(id, (visits.get(id) ?? 0) + n);
+  }
+  // An NPC's name is the one this player is allowed to see (alias until revealed), the rule the place screen uses.
+  const bonds = new Map(npcBondsOf(db, memberId).map((b) => [b.npcId, b]));
+  const npcsSeen = new Map<string, { id: string; name: string }[]>();
+  for (const s of npcSightingsOf(db, memberId)) {
+    const placeId = idOf(s.placeId);
+    const npc = scenario?.npcs.find((n) => n.id === s.npcId);
+    if (placeId !== null && npc !== undefined) npcsSeen.set(placeId, [...(npcsSeen.get(placeId) ?? []), { id: npc.id, name: shownNpcName(assets, gameId, memberId, npc, bonds.get(npc.id)) }]);
+  }
 
   const places = locations.flatMap((l): MapView['places'] => {
     const place = map.place(l.name);
     const isKnown = known.has(l.id);
     if (place?.tags.includes(PLACE_TAG.rift) && !isKnown) return [];
     const tier = isKnown ? ('clear' as const) : linked.has(l.id) ? ('faint' as const) : ('fog' as const);
-    if (tier === 'fog') return [{ id: l.id, tier, name: null, zone: null, travel: null }];
-    return [{ id: l.id, tier, name: l.name, zone: place?.zone ?? null, travel: destinations.get(l.name) ?? null }];
+    const none = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null };
+    if (tier === 'fog') return [{ id: l.id, tier, name: null, zone: null, travel: null, ...none }];
+    const go = destinations.get(l.name);
+    const travel = go?.d ?? null;
+    if (tier === 'faint') return [{ id: l.id, tier, name: l.name, zone: place?.zone ?? null, travel, ...none }];
+    return [
+      {
+        id: l.id,
+        tier,
+        name: l.name,
+        zone: place?.zone ?? null,
+        travel,
+        visits: visits.get(l.id) ?? 0,
+        description: orNull(l.description),
+        nowNote: orNull(timeOfDay === 'day' ? l.dayNote : l.nightNote),
+        npcsSeen: npcsSeen.get(l.id) ?? [],
+        // The same sheet the travel route sends: only a place you can go to now has a cost.
+        travelCost: go && go.d.action === 'go' ? { turns: go.zone.arrives === 'next_turn' ? (1 as const) : (0 as const), stamina: go.zone.staminaCost } : null,
+      },
+    ];
+  });
+
+  const people = youId === null ? [] : presences.filter((p) => p.placeId === youId && p.p.memberId !== memberId).flatMap((p) => personOf(p, (id) => names.has(id)));
+  // Players met before who are not here now: where and when they were last met (never where they are now).
+  const shown = new Set(places.map((p) => p.id));
+  const together = new Set(people.map((p) => p.ref));
+  const lastSeen = playerSightingsOf(db, memberId).flatMap((s) => {
+    const placeId = idOf(s.placeId);
+    const phaseOk = Phase.safeParse(s.phase);
+    const other = allPresences.find((p) => p.memberId === s.otherMemberId);
+    const c = characters.find((x) => x.character.memberId === s.otherMemberId)?.character;
+    if (placeId === null || !shown.has(placeId) || !phaseOk.success || !c || !other || together.has(other.ref)) return [];
+    const v = otherCharacterView(c, other, names.has(s.otherMemberId));
+    return [{ ref: v.ref, name: v.name, avatarId: v.avatarId, placeId, day: s.day, phase: phaseOk.data }];
   });
   return {
     ...base,
     you: youId === null ? null : { placeId: youId },
     places,
-    people: youId === null ? [] : presences.filter((p) => p.placeId === youId && p.p.memberId !== memberId).flatMap((p) => personOf(p, (id) => names.has(id))),
+    people,
+    lastSeen,
   };
 }
