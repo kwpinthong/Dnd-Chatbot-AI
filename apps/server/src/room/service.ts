@@ -49,6 +49,7 @@ import {
   presenceOf,
   presencesInGame,
 } from '../visibility/store.ts';
+import { recordSightings } from '../visibility/sightings.ts';
 import { witnessesOf } from '../visibility/views.ts';
 import { advanceTimeline, gmEventLines } from '../timeline/store.ts';
 import type { GameAssets } from '../assets/load.ts';
@@ -484,6 +485,8 @@ export function createRoomService(
             return null;
           }
           const at = { day: current.day, phase: current.phase, turn: current.turn };
+          // ISK-241: who met whom and which NPCs each player saw, from where everyone stood during this turn.
+          recordSightings(tx, assets, gameId, at, t);
           // GEN-114: what each player's own values were before this turn's effects.
           const s0 = snapshotsOf(tx, assets, gameId, current, current.order);
           // GEN-129: each Public action, as it was typed, for the others at its place (never the actor; a Secret one gives none).

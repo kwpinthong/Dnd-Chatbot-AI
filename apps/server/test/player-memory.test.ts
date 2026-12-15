@@ -502,6 +502,8 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
     // ISK-120's uploaded images.
     sqlite.exec('drop table image_asset');
     // ISK-153's known places.
+    sqlite.exec('drop table npc_sighting');
+    sqlite.exec('drop table player_sighting');
     sqlite.exec('drop table known_place');
     sqlite.exec('drop table player_style_item_pref');
     sqlite.exec('drop table deleted_game_session');

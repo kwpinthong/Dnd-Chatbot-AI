@@ -317,6 +317,8 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     // Drizzle only runs migrations newer than the last applied one, so the later ones (ISK-116's admin sessions, ISK-120's images) go too.
     sqlite.prepare('drop table admin_session').run();
     sqlite.prepare('drop table image_asset').run();
+    sqlite.prepare('drop table npc_sighting').run();
+    sqlite.prepare('drop table player_sighting').run();
     sqlite.prepare('drop table known_place').run();
     sqlite.prepare('drop table player_style_item_pref').run();
     sqlite.prepare('drop table deleted_game_session').run();

@@ -332,6 +332,8 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     // ISK-120's uploaded images.
     sqlite.prepare('drop table image_asset').run();
     // ISK-153's known places.
+    sqlite.prepare('drop table npc_sighting').run();
+    sqlite.prepare('drop table player_sighting').run();
     sqlite.prepare('drop table known_place').run();
     sqlite.prepare('drop table player_style_item_pref').run();
     // ISK-233's deleted-game sessions.
