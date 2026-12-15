@@ -162,6 +162,8 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('already_kicked'), message: z.string() }),
   /** 409 (ISK-001): the server owner closed this game; nothing changes any more. */
   z.object({ code: z.literal('game_closed'), message: z.string() }),
+  /** ISK-240: PUT /api/game/rating more than 24 h after the game ended. */
+  z.object({ code: z.literal('rating_locked'), message: z.string() }),
   /** 404 (ISK-001): the game was closed before it was played, so it has no end page. */
   z.object({ code: z.literal('not_started'), message: z.string() }),
   /** 400 (ISK-010): POST /api/feedback with no text, too long a text, or a type / page outside the lists. */

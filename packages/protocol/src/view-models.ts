@@ -291,6 +291,8 @@ export const GameRatingView = z.strictObject({
   average: z.number().nullable(),
   raters: z.number().int().min(0),
   members: z.number().int().min(0),
+  /** ISK-240: ISO time until which the score can be changed (the end of the game + 24 h); after it PUT = 409 `rating_locked`. */
+  editableUntil: z.string().optional(),
 });
 export type GameRatingView = z.infer<typeof GameRatingView>;
 

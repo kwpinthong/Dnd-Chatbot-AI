@@ -1,15 +1,28 @@
 import type { GameReveal } from '@isekai/protocol';
-import { karmaTitle } from '@isekai/rules';
+import { karmaTitle, PERIODS, restorePhaseState } from '@isekai/rules';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { GameAssets } from '../assets/load.ts';
 import type { DbOrTx } from '../db/client.ts';
-import { character, characterPresence, member, roomEntry, roomEntryRecipient } from '../db/schema.ts';
+import { character, characterOrigin, characterPresence, gameClose, gamePhase, member, roomEntry, roomEntryRecipient } from '../db/schema.ts';
 import { titleOf } from '../game/character.ts';
 import { companionIdsOf } from '../gm/finale.ts';
 import { rulingsOf } from '../rating/store.ts';
 import { ownEndingText } from '../room/entry-view.ts';
 import { getGameScenario } from '../scenario/store.ts';
 import { getEnding } from './store.ts';
+
+/**
+ * ISK-240: turns resolved in the whole game, counted from the point the game stopped at (2 turns a period). A game
+ * that ended by itself resolved its last turn; a game the owner closed stopped on a turn that was never resolved.
+ */
+function turnsResolved(db: DbOrTx, gameId: string): number {
+  const stored = db.select({ state: gamePhase.state }).from(gamePhase).where(eq(gamePhase.gameId, gameId)).get();
+  if (!stored) return 0;
+  const at = restorePhaseState(JSON.parse(stored.state));
+  const closed = db.select({ id: gameClose.gameId }).from(gameClose).where(eq(gameClose.gameId, gameId)).get() !== undefined;
+  const index = ((at.day - 1) * PERIODS.length + PERIODS.indexOf(at.phase)) * 2 + (at.turn - 1);
+  return Math.max(0, index + (closed ? 0 : 1));
+}
 
 /**
  * The secret reveal of an ended game (GEN-059 C5): every player's real name, karma (Q-196: tier word +
@@ -51,9 +64,15 @@ export function revealFor(db: DbOrTx, assets: GameAssets, gameId: string, viewer
     .all();
   // GEN-078: each carries the `sourceRef` a 👍 names; oldest first.
   const secrets = rulingsOf(db, gameId).filter((r) => r.visibility === 'secret');
+  /** ISK-240: the karma the start scenario set at the start (the sheet's Start_Karma); 0 when the origin or its row is unknown. */
+  const startKarma = new Map(
+    db.select({ memberId: characterOrigin.memberId, name: characterOrigin.startScenario }).from(characterOrigin).where(eq(characterOrigin.gameId, gameId)).all().map((o) => [o.memberId, assets.startScenarios.find((s) => s.name === o.name)?.startKarma ?? 0]),
+  );
   return {
     path: ending?.path ?? null,
+    totalTurns: turnsResolved(db, gameId),
     players: rows.map((r) => ({
+      karmaDelta: r.karma - (startKarma.get(r.memberId) ?? 0),
       memberId: r.memberId,
       lobbyName: r.lobbyName,
       characterName: r.characterName,

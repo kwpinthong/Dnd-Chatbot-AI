@@ -298,6 +298,7 @@ const revealPlayer: In<typeof p.GameRevealPlayer> = {
   characterName: 'ลิน',
   karma: 24,
   karmaTier: 'ผู้มีจิตใจเอื้อเฟื้อ',
+  karmaDelta: 19,
   outcome: 'survived',
   spawn: 'ลูกมือล้างจานประจำร้าน',
   companions: ['โนอา'],
@@ -306,7 +307,7 @@ const revealPlayer: In<typeof p.GameRevealPlayer> = {
   finalTitle: 'ผู้ใจบุญ',
   epilogue: 'ลินยืนดูแสงรุ่งอรุณคืนสู่เมือง',
 };
-const reveal: In<typeof p.GameReveal> = { path: 'good', players: [revealPlayer] };
+const reveal: In<typeof p.GameReveal> = { path: 'good', totalTurns: 182, players: [revealPlayer] };
 const playerTimeline: In<typeof p.GameTimelineResponse> = {
   view: 'player',
   at: { day: 3, phase: 'SOLARION' },
@@ -346,7 +347,7 @@ const correction: In<typeof p.AdminCorrection> = {
   libraryCandidate: true,
   createdAt: '2026-11-23T09:30:00.000Z',
 };
-const rating: In<typeof p.GameRatingView> = { mine: { score: 9, comment: 'สนุกมาก' }, myVotes: { '2-HESPERION-1-7': 'up' }, canVote: true, average: 8.6, raters: 3, members: 4 };
+const rating: In<typeof p.GameRatingView> = { mine: { score: 9, comment: 'สนุกมาก' }, myVotes: { '2-HESPERION-1-7': 'up' }, canVote: true, average: 8.6, raters: 3, members: 4, editableUntil: '2026-11-23T12:00:00.000Z' };
 const learningSource = { sourceGameId: 'g-old', sourceGameName: 'คืนจันทราโลหิต', sourceScore: 8.6, status: 'active', createdAt: 1_795_200_000_000 } as const;
 const scheduleRow = { npc: 'โนอา', location: 'น้ำพุกลางเมือง', periods: ['SOLARION', 'HESPERION'], weathers: [], condition: '', note: 'ช่วงบ่าย-ค่ำ' };
 const gameDataSummary: In<typeof p.GameDataSetSummary> = {
@@ -688,7 +689,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
   GameRatingRequest: [{ score: 9, comment: 'สนุกมาก' }, { score: 7 }],
   GameRatingResponse: [
     { rating },
-    { rating: { mine: null, myVotes: {}, canVote: true, average: null, raters: 0, members: 4 } },
+    { rating: { mine: null, myVotes: {}, canVote: true, average: null, raters: 0, members: 4, editableUntil: '2026-11-23T12:00:00.000Z' } },
     // GEN-171: a 👎, and the Human GM's view (rates, never votes).
     { rating: { ...rating, myVotes: { '2-HESPERION-1-7': 'down' } } },
     { rating: { ...rating, myVotes: {}, canVote: false } },

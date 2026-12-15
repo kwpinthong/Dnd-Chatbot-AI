@@ -12,7 +12,7 @@ const FORBIDDEN_KEYS = new Set(['karma', 'reputation', 'reputationscore', 'affin
 const FORBIDDEN_PARTS = ['karma', 'reputation', 'affinity', 'relationship'];
 
 /** Q-196: the end page shows the karma tier word with the number small beside it, after the end only. */
-export const PLAYER_NUMBER_ALLOWED = ['GameLogResponse.reveal.players[].karma'];
+export const PLAYER_NUMBER_ALLOWED = ['GameLogResponse.reveal.players[].karma', 'GameLogResponse.reveal.players[].karmaDelta'];
 
 type Def = { type: string; [key: string]: unknown };
 const defOf = (schema: unknown): Def => (schema as { _zod: { def: Def } })._zod.def;

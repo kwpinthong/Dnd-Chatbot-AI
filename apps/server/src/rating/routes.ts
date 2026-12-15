@@ -5,7 +5,7 @@ import { bearerToken, sendError } from '../auth/routes.ts';
 import type { Db } from '../db/client.ts';
 import type { MemberRow } from '../game/service.ts';
 import { syncExamples } from '../learning/examples.ts';
-import { gameEnded, ratingViewFor, saveRating, setRulingVote } from './store.ts';
+import { gameEnded, ratingEditableUntil, ratingViewFor, saveRating, setRulingVote } from './store.ts';
 
 /**
  * After the end (GEN-078): each member's score 1–10 + comment, and their 👍 on the rulings of the end page.
@@ -40,6 +40,11 @@ export function registerRatingRoutes(app: FastifyInstance, db: Db, now: Clock, o
   app.put('/api/game/rating', async (request, reply) => {
     const me = rater(request, reply);
     if (!me) return reply;
+    // ISK-240: a score can be changed for 24 h after the game ended (or was closed), a first one too.
+    const until = ratingEditableUntil(db, me.gameId);
+    if (until !== null && now() > until) {
+      return sendError(reply, 409, { code: 'rating_locked', message: 'แก้คะแนนได้ภายใน 24 ชม. หลังเกมจบเท่านั้น ตอนนี้เกินเวลาแล้ว' });
+    }
     const parsed = GameRatingRequest.safeParse(request.body ?? {});
     if (!parsed.success) {
       const fields: Record<string, string> = {};

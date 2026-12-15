@@ -114,7 +114,7 @@ describe('GEN-080 learning extract (lore + feedback_note)', { timeout: 120_000 }
     // The finale narration (the epilogue on the end page) names the NPC and the lobby name of A.
     insertEntry(server!.orm, gameId, { kind: 'narration', meta: { finale: true }, at, locationId: null, text: `เมืองรอดเพราะ ${npc.name} และนก ยืนอยู่หน้าโบสถ์` }, [t.a.memberId, t.b.memberId], CLOCK);
     if (end) {
-      db.prepare("insert into game_ending (game_id, reason, path, outcomes, narrated_at, created_at) values (?, 'finale', 'good', ?, 0, 0)").run(gameId, JSON.stringify({ [t.a.memberId]: 'survived', [t.b.memberId]: 'defeated' }));
+      db.prepare("insert into game_ending (game_id, reason, path, outcomes, narrated_at, created_at) values (?, 'finale', 'good', ?, 0, ?)").run(gameId, JSON.stringify({ [t.a.memberId]: 'survived', [t.b.memberId]: 'defeated' }), CLOCK);
       savePhaseState(server!.orm, gameId, { ...ensurePhaseState(server!.orm, gameId, CLOCK), day: 12, phase: 'NOCTHERION', turn: 2, status: 'finale' }, CLOCK);
     }
     return { t, gameId, npc };
