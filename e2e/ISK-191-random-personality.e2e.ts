@@ -28,12 +28,39 @@ test('ISK-191_C9_random_personality_journey', async ({ page }) => {
   expect(text.length).toBeGreaterThan(0);
   expect([...text].length).toBeLessThanOrEqual(483);
   await page.getByRole('button', { name: 'ถัดไป: ของติดตัว' }).click();
-  await expect(page.getByRole('region', { name: 'ขั้นของติดตัว' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('region', { name: 'ของติดตัว' })).toBeVisible({ timeout: 15_000 });
 
   const token = await page.evaluate((key) => localStorage.getItem(key), TOKEN_KEY);
   const answer = await page.request.get('/api/game/character', { headers: { authorization: `Bearer ${token}` } });
   expect(answer.ok()).toBe(true);
   expect((await answer.json()).character.personality).toBe(text);
+});
+
+// ISK-214_C8: lobby -> create character -> step 1 with sex + age -> next (step 2) -> back to step 1 (also after a reload): sex + age are still picked.
+test('ISK-214_C8_sex_age_journey', async ({ page }) => {
+  await openCharacterPage(page, 'e2e-sexage');
+  await page.getByLabel('ชื่อจริง', { exact: true }).fill('ลิน');
+  await page.getByRole('textbox', { name: 'บุคลิก', exact: true }).fill('ช่างสังเกต พูดน้อย');
+  await page.getByRole('radiogroup', { name: 'รูปตัวละคร' }).getByRole('radio').nth(2).click();
+  await page.getByRole('group', { name: 'เพศ', exact: true }).getByRole('button', { name: 'หญิง', exact: true }).click();
+  await page.getByRole('group', { name: 'อายุ', exact: true }).getByRole('button', { name: 'ผู้ใหญ่', exact: true }).click();
+  await page.getByRole('button', { name: 'ถัดไป: ของติดตัว' }).click();
+  await expect(page.getByRole('region', { name: 'ของติดตัว' })).toBeVisible({ timeout: 15_000 });
+
+  const step1 = async () => {
+    await page.getByRole('navigation', { name: 'ขั้นตอนสร้างตัวละคร' }).getByRole('button', { name: /ตัวตน/ }).click();
+    await expect(page.getByLabel('ชื่อจริง', { exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'เพศ', exact: true }).getByRole('button', { name: 'หญิง', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('group', { name: 'เพศ', exact: true }).getByRole('button', { name: 'ชาย', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('group', { name: 'อายุ', exact: true }).getByRole('button', { name: 'ผู้ใหญ่', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  };
+  await step1();
+
+  // after a reload the page asks the server: the saved character brings sex + age back
+  await page.reload();
+  await page.getByRole('button', { name: 'ตัวละครของฉัน' }).click();
+  await expect(page.getByRole('region', { name: 'ของติดตัว' })).toBeVisible({ timeout: 15_000 });
+  await step1();
 });
 
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);

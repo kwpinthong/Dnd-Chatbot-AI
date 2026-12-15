@@ -394,42 +394,6 @@
   min-width: 0;
 }
 
-.wizard__summary {
-  order: -1;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  background: var(--bg);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-md);
-}
-
-.wizard__summary-body {
-  display: none;
-  margin: var(--space-2) 0 0;
-}
-
-.wizard__summary[data-open='true'] .wizard__summary-body {
-  display: block;
-}
-
-.wizard__summary-body div {
-  padding: var(--space-1) 0;
-}
-
-.wizard__summary-body dl {
-  margin: 0;
-}
-
-/* the picked picture; round and small on the phone sheet, a big framed portrait on desktop */
-.wizard__summary-avatar {
-  display: block;
-  width: 96px;
-  height: 96px;
-  margin: 0 auto var(--space-2);
-  border-radius: 50%;
-  object-fit: cover;
-}
-
 .review__chips {
   display: flex;
   flex-wrap: wrap;
@@ -449,13 +413,11 @@
   color: var(--muted);
 }
 
-.wizard__summary-body dt,
 .review__list dt {
   color: var(--muted);
   font-size: var(--text-xs);
 }
 
-.wizard__summary-body dd,
 .review__list dd {
   margin: 0;
 }
@@ -1082,107 +1044,141 @@
   }
 }
 
-/* ---------- ISK-007: the looks (avatar grid + chips) of the identity step ---------- */
-.looks {
-  margin: var(--space-4) 0;
+/* ---------- ISK-214 (UI-E5): the looks (avatar grid + chip rows) and the cards of character step 1 ---------- */
+.char-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.char-form__main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
   min-width: 0;
 }
 
-.looks__head {
+/* the board's .panel: 18 px inside, 10 px corners, a 12 px rhythm between its parts */
+.panel.char-card {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 10px;
+}
+
+.char-card__title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.char-card__head {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 
-.looks__title {
+.char-card__head > .btn-wrap,
+.char-card__head > .looks__roll {
+  margin-left: auto;
+}
+
+.char-card .field {
   margin: 0;
-  font-size: var(--text-md);
 }
 
-.looks__preview {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin: var(--space-3) 0;
-  padding: var(--space-3);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-}
-
-.looks__preview .chat-avatar {
-  width: 72px;
-  height: 72px;
-  font-size: var(--text-lg);
-}
-
-.looks__sentence {
+.char-card .pregame__note,
+.char-card .pregame__roll {
   margin: 0;
-  min-width: 0;
 }
 
 .looks__group {
-  margin: var(--space-3) 0;
   min-width: 0;
 }
 
-.looks__label {
-  margin: 0 0 var(--space-1);
-  font-weight: 500;
-}
-
-/* 4 columns on a 390 px phone, 6 from tablet up; each picture keeps its square */
+/* 4 columns on a 390 px phone, 6 from tablet up; the picture keeps its square */
 .looks__avatars {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: var(--space-3);
+  justify-items: center;
 }
 
 .pregame .looks__avatar {
   min-width: 0;
   min-height: 44px;
-  padding: 2px;
-  aspect-ratio: 1;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--bg);
-}
-
-.pregame .looks__avatar[aria-checked='true'] {
-  border: 3px solid var(--highlight);
-  background: var(--accent);
-}
-
-.pregame .looks__avatar:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  width: 100%;
+  max-width: 92px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  /* the picture sits on the text baseline like the board's, so a row is a few px taller than the picture */
+  display: block;
+  font: 13.3333px/normal Arial, sans-serif;
 }
 
 .looks__avatar img {
-  display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid var(--line);
   border-radius: 50%;
+  background: var(--panel2);
+  box-shadow: 0 0 0 2px var(--page), 0 4px 12px var(--shadow-ink);
   object-fit: cover;
+  opacity: 0.82;
+}
+
+.pregame .looks__avatar[aria-checked='true'] img {
+  border-color: var(--highlight);
+  box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--highlight);
+  opacity: 1;
+}
+
+.pregame .looks__avatar:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 7px;
+}
+
+.looks__row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+.looks__label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.looks__rowbody {
+  min-width: 0;
 }
 
 .looks__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 6px;
 }
 
+/* ISK-171 (.chip.meta / .chip.ok of UI-E5): not chosen = line edge + muted words; chosen = green tint + green edge. */
 .pregame .looks__chip {
   min-width: 44px;
   min-height: 44px;
+  padding: 0 14px;
+  border: var(--line-w) solid var(--line);
   border-radius: var(--radius-pill);
-  /* ISK-171 (.chip/.seg of UI-E5): not chosen = line edge + muted words; chosen = solid tint + coloured edge. */
   background: transparent;
   color: var(--muted);
-  border-color: var(--line);
+  cursor: pointer;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 1.5;
 }
 
 .pregame .looks__chip:hover:not(:disabled):not([aria-pressed='true']) {
@@ -1190,14 +1186,231 @@
 }
 
 .pregame .looks__chip[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--highlight) 16%, var(--panel2));
-  color: var(--text);
-  border-color: var(--highlight);
+  border-color: color-mix(in srgb, var(--success) 50%, transparent);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+}
+
+.pregame .btn.looks__roll {
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  font-size: 14px;
   font-weight: 600;
+  gap: 8px;
 }
 
 .looks__error {
   margin: var(--space-1) 0 0;
+}
+
+.looks__need {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.looks__summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.looks__picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.looks__tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.pregame .btn.looks__edit {
+  min-height: 44px;
+  padding: 0 18px;
+  background: transparent;
+  font-weight: 600;
+}
+
+/* the sheet is drawn outside .pregame's box, so it carries the class itself */
+.pregame.looks-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: none;
+  margin: 0;
+  padding-bottom: var(--space-2);
+}
+
+/* the preview card (the board's aside): a kit-panel frame with the big picture, the name, the sentence, a divider and [ถัดไป] */
+.char-aside {
+  min-width: 0;
+}
+
+.char-aside__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border: 34px solid transparent;
+  border-image: url('./assets/frames/kit-panel.webp') 40 fill / 34px stretch;
+  text-align: center;
+}
+
+.char-aside__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.char-aside__art {
+  width: 100%;
+  height: 330px;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+
+.char-aside__art--blank {
+  display: grid;
+  place-items: center;
+  border: var(--line-w) dashed var(--line-strong);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.char-aside__name {
+  max-width: 100%;
+  margin: 0;
+  font-size: 24px;
+}
+
+.char-aside__name--blank {
+  color: var(--muted);
+}
+
+.char-aside__text {
+  max-width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.char-aside__divider {
+  width: 100%;
+  height: 26px;
+  margin: 4px 0;
+  background: url('./assets/frames/kit-divider.webp') center / contain no-repeat;
+}
+
+.char-aside__go {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.char-aside__go .btn-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.pregame .btn.char-aside__next {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* a button that cannot be pressed yet (the looks are not complete) is still pressable to say why: it looks like the real :disabled one (theme.css) and takes no hover glow */
+.pregame .btn.char-aside__next[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pregame .btn.char-aside__next[aria-disabled='true']:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* a phone has no preview card: only [ถัดไป] stays, as a bar stuck to the bottom of the screen */
+@media (max-width: 767px) {
+  .char-aside {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin: 0 -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: var(--line-w) solid var(--line);
+    background: var(--page);
+  }
+
+  .char-aside__frame {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-image: none;
+  }
+
+  .char-aside__preview,
+  .char-aside__divider {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .pregame .looks__chip {
+    min-height: 40px;
+  }
+
+  .pregame .btn.looks__roll {
+    min-height: 40px;
+  }
+
+  .looks__avatars {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .char-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: start;
+    gap: 36px;
+  }
+
+  /* the card stays in the screen while the long form scrolls, so [ถัดไป] is always reachable */
+  .char-aside {
+    position: sticky;
+    top: 0;
+    padding-top: 44px;
+  }
 }
 
 .review__who {
@@ -1259,7 +1472,7 @@
   }
 }
 
-/* ---------- Desktop: the character form with its summary beside it ---------- */
+/* ---------- Desktop: the review step column ---------- */
 @media (min-width: 1024px) {
   .wizard {
     grid-template-columns: minmax(0, 1fr) 320px;
@@ -1268,34 +1481,6 @@
 
   .wizard--review {
     grid-template-columns: minmax(0, 760px);
-  }
-
-  .wizard__summary {
-    order: 0;
-    position: sticky;
-    top: var(--space-4);
-    padding: var(--space-2) var(--space-3);
-    border: 34px solid transparent;
-    border-image: url('./assets/frames/kit-panel.webp') 40 fill / 34px stretch;
-    border-radius: 0;
-    background: none;
-  }
-
-  .wizard__summary-avatar {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-    border-radius: var(--radius-sm);
-  }
-
-  .pregame .wizard__summary-toggle {
-    display: none;
-  }
-
-  .wizard__summary-body,
-  .wizard__summary[data-open='true'] .wizard__summary-body {
-    display: block;
-    margin: 0;
   }
 }
 

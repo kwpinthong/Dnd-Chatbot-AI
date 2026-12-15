@@ -1,0 +1,136 @@
+{
+  "390": {
+    "sheet": {
+      "dialog": {
+        "x": 0,
+        "y": 168.8125,
+        "width": 390,
+        "height": 675.1875
+      },
+      "close": {
+        "x": 323.046875,
+        "y": 189.765625,
+        "width": 50.953125,
+        "height": 44
+      },
+      "feature": {
+        "x": 16,
+        "y": 725.765625,
+        "width": 358,
+        "height": 94
+      }
+    },
+    "scroll": {
+      "sw": 390,
+      "iw": 390
+    },
+    "bottom": {
+      "card": {
+        "x": 16,
+        "y": 241.53125,
+        "width": 358,
+        "height": 386.390625
+      },
+      "next": {
+        "x": 16,
+        "y": 658.921875,
+        "width": 358,
+        "height": 44
+      },
+      "need": {
+        "x": 35,
+        "y": 588.125,
+        "width": 320,
+        "height": 20.796875
+      }
+    },
+    "disabledLook": {
+      "aria": {
+        "background": "rgb(219, 183, 128)",
+        "opacity": "0.45",
+        "cursor": "not-allowed"
+      },
+      "real": {
+        "background": "rgb(219, 183, 128)",
+        "opacity": "0.45",
+        "cursor": "not-allowed"
+      },
+      "enabled": {
+        "background": "rgb(219, 183, 128)",
+        "opacity": "1",
+        "cursor": "pointer"
+      },
+      "ariaAttr": "true",
+      "native": false
+    }
+  },
+  "1366x768": {
+    "scroll": {
+      "sw": 1366,
+      "iw": 1366
+    },
+    "disabledLook": {
+      "aria": {
+        "background": "rgb(219, 183, 128)",
+        "opacity": "0.45",
+        "cursor": "not-allowed"
+      },
+      "real": {
+        "background": "rgb(219, 183, 128)",
+        "opacity": "0.45",
+        "cursor": "not-allowed"
+      },
+      "enabled": {
+        "background": "rgb(219, 183, 128)",
+        "opacity": "1",
+        "cursor": "pointer"
+      },
+      "ariaAttr": "true",
+      "native": false
+    },
+    "next": {
+      "x": 950,
+      "y": 603.15625,
+      "width": 292,
+      "height": 44
+    },
+    "card": {
+      "frame": {
+        "x": 906,
+        "y": 44,
+        "width": 380,
+        "height": 665.546875
+      },
+      "name": {
+        "x": 950,
+        "y": 426,
+        "width": 292,
+        "height": 62.375
+      },
+      "text": {
+        "x": 950,
+        "y": 500.375,
+        "width": 292,
+        "height": 67.171875
+      },
+      "art": {
+        "x": 950,
+        "y": 84,
+        "width": 292,
+        "height": 330
+      }
+    }
+  },
+  "leave1366": {
+    "x": 1078.734375,
+    "y": 33.5,
+    "width": 126.015625,
+    "height": 44
+  },
+  "leave390": {
+    "x": 222,
+    "y": 33.5,
+    "width": 44,
+    "height": 44
+  }
+}
