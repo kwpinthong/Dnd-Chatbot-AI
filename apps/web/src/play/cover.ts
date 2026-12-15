@@ -1,14 +1,10 @@
-/**
- * ISK-207 / ISK-208: the cover picture of a game = one place card (assets/place-cards/*.webp, 15 files, no astral-rift)
- * chosen by a hash of the game id, so a game gets the same picture every time. `eager` + `import: 'default'` gives only
- * the hashed URL of each file: the browser fetches a file only when an <img> uses it.
- */
-const FILES = import.meta.glob<string>('../assets/place-cards/*.webp', { eager: true, import: 'default' });
+import { PLACE_CARDS, placeCard } from './place-art.ts';
 
-/** The card URLs in file-name order (so the choice does not depend on the build's order). */
-const COVERS: readonly string[] = Object.entries(FILES)
-  .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-  .map(([, url]) => url);
+/**
+ * ISK-207 / ISK-208: the cover picture of a game = one place card (place-art.ts, no astral-rift) chosen by a hash of the
+ * game id, so a game gets the same picture every time. ISK-217: the table is the one of place-art.ts.
+ */
+const COVERS: readonly string[] = Object.keys(PLACE_CARDS).flatMap((id) => placeCard(id) ?? []);
 
 /** FNV-1a over the UTF-16 units of the id. */
 function hash(text: string): number {

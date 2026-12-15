@@ -1083,29 +1083,52 @@
 }
 
 
-/* ---------- Origin card (4k): yours alone, over the play room ---------- */
+/* ---------- Origin card (4k, ISK-217 board UI-E8): yours alone, over the play room ---------- */
+/* The veil is the screen. Phone: it is the one scroller (the card, then the panel; the start button sticks to its bottom).
+   1024 px and up: it never scrolls; the card and the panel sit side by side, centred, and only the story (in the card)
+   and the panel (when it is taller than the screen) scroll. Never place-items:center on something that can outgrow it:
+   margin-block:auto centres a short page and stops a tall one at the edge (ISK-264). */
 .origin-veil {
   position: fixed;
   inset: 0;
   z-index: 20;
-  /* ISK-264: the veil is the screen and never scrolls; the card is a flex item that centres (margin auto) when it is
-     short and stops at the veil's edge when it is tall (never place-items:center on something that can outgrow it). */
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 80% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    radial-gradient(900px 500px at 0% 100%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%), var(--bg);
+}
+
+.origin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 600px;
+  min-width: 0;
+  margin: auto;
+  padding: 16px 16px 0;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .origin-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  gap: 14px;
+  min-width: 0;
   min-height: 0;
-  margin-block: auto;
-  padding: var(--space-5) var(--space-4);
-  background: var(--private-bg);
+  padding: 6px 10px;
+  border: 26px solid transparent;
+  border-image: url('./assets/frames/kit-panel.webp') 40 fill / 26px stretch;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent);
   color: var(--text);
+  text-align: center;
   overflow-wrap: anywhere;
   animation: origin-arrive 0.28s ease-out both;
 }
@@ -1113,111 +1136,290 @@
 .origin-card__head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: var(--line-w) solid var(--ornament);
+  align-items: center;
+  gap: 14px;
   flex: none;
 }
 
-/* The middle (spawn, place, story, facts): the one part of the card that scrolls. */
+/* the picture shrinks with a short screen (220 px at the board's height) */
+.origin-card__pic {
+  position: relative;
+  width: 100%;
+  height: clamp(120px, 28vh, 220px);
+}
+
+.origin-card__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: 62% 40%;
+}
+
+.origin-card__private {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--private-bg);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* where you woke up: a caption on the picture's foot (the board has none; it adds no height) */
+.origin-card__where {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  text-align: left;
+}
+
+.origin-card__title {
+  margin: 0;
+  color: var(--highlight);
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.origin-card__rarity {
+  padding: 2px 10px;
+  border: var(--line-w) solid color-mix(in srgb, var(--highlight) 50%, transparent);
+  border-radius: var(--radius-pill);
+  color: var(--highlight);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* The middle (the story): the one part of the card that scrolls on a wide screen. */
 .origin-card__body {
   flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-bottom: var(--space-2);
+  min-height: 3.2em;
 }
 
 .origin-card__body:focus-visible {
   outline-offset: -2px;
 }
 
-.origin-card__private {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.origin-card__title {
-  margin: 0;
-  font-size: var(--text-md);
-  color: var(--muted);
-  font-family: var(--font-body);
-  font-weight: 500;
-}
-
-.origin-card__spawn {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-3);
-  margin: 0;
-  font-size: var(--text-xl);
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--highlight);
-}
-
-.origin-card__rarity {
-  padding: 0 var(--space-2);
-  border: var(--line-w) solid currentColor;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-  line-height: 1.8;
-}
-
-.origin-card__place {
-  margin: var(--space-1) 0 var(--space-4);
-  color: var(--muted);
-}
-
-/* The crossing story is long reading text: the paper card of the theme. */
-.origin-card__story {
-  padding: var(--space-3) var(--space-4);
-  background: var(--card-bg);
-  color: var(--card-text);
-  border-radius: var(--radius-sm);
-}
-
 .origin-card__story p {
   margin: 0;
-  color: var(--card-text);
+  color: var(--muted);
   white-space: pre-wrap;
 }
 
-.origin-card__facts {
-  margin: var(--space-4) 0 0;
-}
-
-.origin-card__facts div {
-  padding: var(--space-2) 0;
-  border-bottom: var(--line-w) solid var(--line);
-}
-
-.origin-card__facts dt {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.origin-card__facts dd {
-  margin: 0;
+.origin-card__story .skeleton {
+  margin-top: var(--space-3);
 }
 
 .origin-card__actions {
   flex: none;
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
+  gap: 14px;
+  padding-bottom: var(--space-2);
+  background: var(--panel);
 }
 
 .origin-card__actions .btn {
+  align-self: stretch;
   width: 100%;
   min-height: 44px;
+}
+
+.origin-card__actions[data-quiet] .btn:focus-visible {
+  outline: none;
+}
+
+/* what you have now */
+.origin-have {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding-bottom: 16px;
+}
+
+.origin-have__title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.origin-have__box {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px;
+  border: var(--line-w) solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.origin-have__gift {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.origin-have__gift .game-icon {
+  flex: none;
+  border-radius: 8px;
+}
+
+.origin-have__gift-text {
+  min-width: 0;
+}
+
+.origin-have__help {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.origin-have__label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.origin-have__chips {
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+/* the board's chip is a 26 px pill with a 22 px round picture (the chip is a read-out here, 24 px target at least) */
+.origin-have__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+
+.origin-have__chips .chip__btn {
+  min-height: 24px;
+  padding: 2px 10px 2px 3px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.origin-have__chips .game-icon {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50%;
+}
+
+/* the board's buff chip: the buff green (the success token) on a faint wash of it, edge in the same colour */
+.origin-have__chips .chip--buff {
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+}
+
+.origin-have__facts {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.origin-have__facts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.origin-have__facts dt {
+  color: var(--muted);
+}
+
+.origin-have__facts dd {
+  margin: 0;
+}
+
+.origin-have__party {
+  display: flex;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.origin-have__party li + li {
+  margin-left: -8px;
+}
+
+@media (min-width: 768px) {
+  .origin-card {
+    border-width: 34px;
+    border-image-width: 34px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .origin-veil {
+    overflow-y: hidden;
+  }
+
+  .origin-page {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 460px);
+    grid-template-rows: minmax(0, 1fr);
+    justify-content: center;
+    align-items: center;
+    gap: 48px;
+    box-sizing: border-box;
+    max-width: none;
+    max-height: 100%;
+    padding: 40px 24px;
+  }
+
+  .origin-card {
+    max-height: 100%;
+  }
+
+  .origin-card__body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .origin-have {
+    max-height: 100%;
+    padding-bottom: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The board's panel always ends with the companions box, so its column is centred as a taller one; without a companion
+     the column keeps that height's centre line by reserving the box's slack underneath (as in the board). */
+  .origin-have--solo {
+    margin-bottom: 62px;
+  }
+
+  .origin-card__actions {
+    position: static;
+    padding-bottom: 0;
+    background: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .origin-page {
+    padding-inline: 80px;
+  }
 }
 
 /* A frame that keeps the fixed veil inside itself (the dev gallery). */
@@ -1642,27 +1844,6 @@
 
   .invite__code {
     flex: 1 1 auto;
-  }
-
-  .origin-veil {
-    align-items: center;
-    padding: var(--space-5);
-  }
-
-  .origin-card {
-    width: 100%;
-    max-width: 560px;
-    height: auto;
-    max-height: 100%;
-    margin-block: auto;
-    padding: var(--space-5) var(--space-6);
-    border: var(--line-w) solid var(--line);
-    border-radius: var(--radius-md);
-  }
-
-  .origin-card__actions .btn {
-    width: auto;
-    align-self: flex-end;
   }
 }
 

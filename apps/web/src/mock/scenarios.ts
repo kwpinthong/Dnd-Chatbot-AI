@@ -402,7 +402,7 @@ const E8_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? {
   illness: null,
   narration: 'เจ้าลืมตาขึ้นบนหน้าผาเหนือหุบเขา แสงจันทร์สีอำพันส่องลงบนมือที่มีรูนเรืองแสง',
 } : null;
-const E8_CHARACTER: CharacterView = { ...KAI_CHARACTER, editable: false, statuses: [{ label: 'อวยพร', kind: 'buff', description: 'โชคเข้าข้างเล็กน้อย', icon: { kind: 'builtin', name: 'fx-blessing' } }] };
+const E8_CHARACTER: CharacterView = { ...KAI_CHARACTER, editable: false, statuses: [{ label: 'อวยพร', kind: 'buff', description: 'โชคเข้าข้างเล็กน้อย', icon: { kind: 'builtin', name: 'fx-buff' } }] };
 /** UI-E9: three items of the style (games 3 / 2 / 1; the last one off). */
 const E9_STYLE = {
   verbs: [{ verb: 'describe', count: 3 }, { verb: 'formal-speech', count: 2 }],
@@ -1213,6 +1213,8 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: {
       'GET /api/game/origin': ok({ view: 'player', origin: LONG_ORIGIN }),
       'GET /api/game/character': ok(F.CharacterResponse[0]),
+      // ISK-217: the start button says the day it starts on
+      'GET /api/game/timeline': ok({ view: 'player', at: { day: 1, phase: 'EOSORIA' }, ended: false, events: [] }),
     },
     room: room(BASE_ROOM),
   },

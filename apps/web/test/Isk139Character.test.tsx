@@ -139,7 +139,7 @@ describe('ISK-139', () => {
 
     cleanup();
     render(<OriginCard apiBaseUrl={base('origin-rare')} token={MOCK_TOKEN} onClose={noop} />);
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
-    expect(await within(card).findByText('หายาก')).toBeTruthy();
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
+    expect(await within(card).findByText('จุดเกิดหายาก · พบ 1 ใน 3')).toBeTruthy();
   });
 });

@@ -21,3 +21,24 @@ export function placeArt(placeId: string | undefined, phase: string | undefined)
   if (!placeId || !phase || !KNOWN_PHASES.includes(phase)) return null;
   return PLACE_ART_TABLE[`${placeId}-${phase.toLowerCase()}`] ?? PLACE_ART_TABLE[`${placeId}-eosoria`] ?? null;
 }
+
+/**
+ * ISK-217: the place CARDS (assets/place-cards/<id>.webp, 15 files): the map's place card, the origin card and the
+ * cover of a game (cover.ts) read this one table. `eager` + `import: 'default'` gives only the hashed URLs.
+ */
+const CARDS = import.meta.glob<string>('../assets/place-cards/*.webp', { eager: true, import: 'default' });
+
+/** The card URLs by place id, in file-name order (so a choice by index does not depend on the build's order). */
+export const PLACE_CARDS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(CARDS)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([path, url]) => [/([^/]+)\.webp$/.exec(path)![1]!, url]),
+);
+
+/**
+ * The card of this place, or null (no card: the caller shows its own picture). The secret place has no file in assets/place-cards
+ * on purpose (CREDITS.md; the build must never name it, test/isk-161-bundle), so it has none here until it is found and shipped.
+ */
+export function placeCard(id: string): string | null {
+  return PLACE_CARDS[id] ?? null;
+}

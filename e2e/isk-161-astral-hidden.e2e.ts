@@ -70,7 +70,7 @@ test('ISK_161_C6_create_game_then_travel_sheet_hides_secret_place', async ({ bro
   const enter = tab.getByRole('button', { name: 'เข้าห้องเล่น' });
   if (await enter.waitFor({ timeout: 10_000 }).then(() => true, () => false)) await enter.click();
   await tab.getByRole('region', { name: 'ห้องเล่น' }).waitFor({ timeout: 20_000 });
-  const begin = tab.getByRole('button', { name: 'เริ่มเล่น' });
+  const begin = tab.getByRole('button', { name: /^เริ่ม(วันที่ \d+|เล่น)$/ });
   if (await begin.waitFor({ timeout: 3_000 }).then(() => true, () => false)) await begin.click();
 
   const travelJson = tab.waitForResponse((r) => r.url().includes('/api/game/travel'));

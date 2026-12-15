@@ -274,40 +274,43 @@ describe('the origin card after the start (4k)', () => {
   it('shows your own start, as a private card, and closes on เริ่มเล่น', async () => {
     const onClose = vi.fn();
     render(<OriginCard apiBaseUrl={base('normal')} token={MOCK_TOKEN} onClose={onClose} />);
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
     expect(await within(card).findByText('ลูกมือล้างจานประจำร้าน')).toBeTruthy();
-    await within(card).findByText('เริ่มด้วย');
+    // ISK-217: the numbers, the title and the conduct word are in the panel beside the card
+    const have = await screen.findByRole('region', { name: 'สิ่งที่เจ้ามีตอนนี้' });
+    await within(have).findByText('เริ่มด้วย');
     expect(card.textContent).toContain('โรงเตี๊ยมและกิลด์นักเดินทาง');
     expect(within(card).getByText('คุณลืมตาขึ้นท่ามกลางกองจานสกปรก…')).toBeTruthy();
     expect(card.textContent).toContain('เห็นคนเดียว');
-    expect(card.textContent).toContain('HP 22/30');
+    expect(have.textContent).toContain('HP 22/30');
     expect(card.textContent).not.toMatch(/หายาก|ลับมาก/);
     // no Karma number, only the word
-    expect(card.textContent).toContain('เป็นกลาง');
-    fireEvent.click(within(card).getByRole('button', { name: 'เริ่มเล่น' }));
+    expect(have.textContent).toContain('เป็นกลาง');
+    fireEvent.click(await within(card).findByRole('button', { name: 'เริ่มวันที่ 3' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('origin-rare: a rare start says so in words, and a story still being written says so', async () => {
     render(<OriginCard apiBaseUrl={base('origin-rare')} token={MOCK_TOKEN} onClose={noop} />);
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
-    expect(await within(card).findByText('หายาก')).toBeTruthy();
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
+    expect(await within(card).findByText('จุดเกิดหายาก · พบ 1 ใน 3')).toBeTruthy();
     expect(within(card).getByText(/AI กำลังเขียนเรื่องการข้ามโลกของคุณ/)).toBeTruthy();
   });
 
   it('ISK-264_C7_origin_long_closes_once_per_press_or_esc', async () => {
     const onClose = vi.fn();
     render(<OriginCard apiBaseUrl={base('origin-long')} token={MOCK_TOKEN} onClose={onClose} />);
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
-    await within(card).findByText('โรคเรื้อรัง');
-    expect(card.textContent).toContain('ต้องรักษาสำเร็จอีก 2 ครั้ง');
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
+    const have = await screen.findByRole('region', { name: 'สิ่งที่เจ้ามีตอนนี้' });
+    await within(have).findByText('โรคเรื้อรัง');
+    expect(have.textContent).toContain('ต้องรักษาสำเร็จอีก 2 ครั้ง');
     // the middle is the one scrolling region, the head and the action stay outside it
     const body = within(card).getByRole('region', { name: 'เรื่องจุดเกิด' });
     expect(body.getAttribute('tabindex')).toBe('0');
     expect(body.getAttribute('data-design')).toBe('origin-body');
-    const start = within(card).getByRole('button', { name: 'เริ่มเล่น' });
+    const start = await within(card).findByRole('button', { name: /^เริ่ม(วันที่ \d+|เล่น)$/ });
     expect(body.contains(start)).toBe(false);
-    expect(body.contains(within(card).getByRole('heading', { name: 'จุดเกิดของคุณ' }))).toBe(false);
+    expect(body.contains(within(card).getByRole('heading', { name: 'ลูกมือล้างจานประจำร้าน' }))).toBe(false);
     expect(document.activeElement).toBe(start);
     fireEvent.click(start);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -319,8 +322,8 @@ describe('the origin card after the start (4k)', () => {
     const url = base('normal');
     const { unmount } = render(<Lobby apiBaseUrl={url} token={MOCK_TOKEN} onSessionLost={noop} />);
     fireEvent.click(await screen.findByRole('button', { name: 'เข้าห้องเล่น' }));
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
-    fireEvent.click(await within(card).findByRole('button', { name: 'เริ่มเล่น' }));
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
+    fireEvent.click(await within(card).findByRole('button', { name: 'เริ่มวันที่ 3' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await screen.findByText('เชื่อมต่อแล้ว')).toBeTruthy();
     unmount();
