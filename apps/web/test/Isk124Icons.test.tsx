@@ -121,7 +121,7 @@ describe('ISK-124', () => {
     }
     fireEvent.click(screen.getByRole('radio', { name: /สายตาเหยี่ยว/ }));
     fireEvent.click(screen.getByRole('radio', { name: /เสื้อหนัง/ }));
-    fireEvent.click(screen.getByRole('button', { name: /ยืนยัน|เลือก/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'ถัดไป: ตรวจทาน' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true));
     const post = fetchMock.mock.calls.find(([, i]) => i?.method === 'POST')!;
     expect(JSON.parse(String(post[1]?.body))).toEqual({ skillIds: ['s2'], itemIds: ['i1'] });

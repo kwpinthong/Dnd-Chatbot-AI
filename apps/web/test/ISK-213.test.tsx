@@ -60,8 +60,8 @@ describe('ISK-213 gallery', () => {
 
   it('ISK-213_C3_e6_offer: 3 skills + 3 items, the rosary picked, one reroll left', async () => {
     open('character', 'design-e6');
-    const skillGroup = await screen.findByRole('radiogroup', { name: 'เลือก skill 1 อย่าง' });
-    const itemGroup = screen.getByRole('radiogroup', { name: 'เลือกไอเท็ม 1 อย่าง' });
+    const skillGroup = await screen.findByRole('radiogroup', { name: 'สกิล' });
+    const itemGroup = screen.getByRole('radiogroup', { name: 'ไอเท็ม' });
     const skills = within(skillGroup).getAllByRole('radio');
     const items = within(itemGroup).getAllByRole('radio');
     expect(skills).toHaveLength(3);
@@ -71,7 +71,7 @@ describe('ISK-213 gallery', () => {
     expect((within(itemGroup).getByRole('radio', { name: ITEMS[0]! }) as HTMLInputElement).checked).toBe(true);
     expect((within(itemGroup).getByRole('radio', { name: ITEMS[1]! }) as HTMLInputElement).checked).toBe(false);
     expect((within(itemGroup).getByRole('radio', { name: ITEMS[2]! }) as HTMLInputElement).checked).toBe(false);
-    expect(screen.getByText('สุ่มใหม่ได้อีก 1 ครั้ง')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'ขอชุดใหม่ (เหลือ 1 ครั้ง)' })).toBeTruthy();
     expect(currentStep()).toMatch(/ของติดตัว/);
   });
 

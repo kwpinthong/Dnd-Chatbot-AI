@@ -82,12 +82,10 @@ describe('C1 the character steps show where you are and let you go back', () => 
     const loot = await screen.findByRole('region', { name: 'ของติดตัว' });
     // nothing kept yet: the review step is closed, with the reason in words
     expect(button('ถัดไป: ตรวจทาน').disabled).toBe(true);
-    expect(screen.getByText('เลือกความสามารถและของติดตัวให้ครบก่อน')).toBeTruthy();
+    expect(await within(loot).findByText('เลือกสกิลและไอเท็มอย่างละ 1 อย่างก่อน')).toBeTruthy();
     fireEvent.click(await within(loot).findByLabelText(/Glare of Truth/));
     fireEvent.click(within(loot).getByLabelText(/Prism of Truth/));
-    fireEvent.click(within(loot).getByRole('button', { name: 'ยืนยันของติดตัว' }));
-    await within(loot).findByRole('list', { name: 'ของติดตัวที่เลือก' });
-
+    // ISK-215: [ถัดไป: ตรวจทาน] saves the pick and goes on
     fireEvent.click(button('ถัดไป: ตรวจทาน'));
     expect(await screen.findByText('ขั้นที่ 3 / 3')).toBeTruthy();
     const review = screen.getByRole('region', { name: 'ตัวละครของคุณ' });
@@ -176,7 +174,7 @@ describe('C3 waiting for the loot, and the AI failing', () => {
     const loot = await screen.findByRole('region', { name: 'ของติดตัว' });
     fireEvent.click(await within(loot).findByRole('button', { name: 'ให้ AI วิเคราะห์บุคลิก' }));
 
-    expect(await within(loot).findByText('AI กำลังอ่านบุคลิกของคุณ…')).toBeTruthy();
+    expect(await within(loot).findByText(/AI กำลังวิเคราะห์/)).toBeTruthy();
     const busy = loot.querySelector('button[aria-busy="true"]') as HTMLButtonElement;
     expect(busy.disabled).toBe(true);
     fireEvent.click(busy);
@@ -191,7 +189,7 @@ describe('C3 waiting for the loot, and the AI failing', () => {
     fireEvent.click(await within(loot).findByRole('button', { name: 'ให้ AI วิเคราะห์บุคลิก' }));
 
     expect((await within(loot).findByRole('alert')).textContent).toContain('วิเคราะห์ไม่สำเร็จ ลองอีกครั้ง');
-    expect(within(loot).queryByText('AI กำลังอ่านบุคลิกของคุณ…')).toBeNull();
+    expect(within(loot).queryByText(/AI กำลังวิเคราะห์/)).toBeNull();
     fireEvent.click(within(loot).getByRole('button', { name: 'ลองใหม่' }));
     await waitFor(() => expect(lootPosts(fetchSpy)).toHaveLength(2));
     expect((await within(loot).findByRole('alert')).textContent).toContain('วิเคราะห์ไม่สำเร็จ ลองอีกครั้ง');

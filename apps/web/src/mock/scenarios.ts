@@ -363,15 +363,28 @@ const E6_SKILLS = [
   sheetOption('e6-s3', 'skill', 'Shadow Suggestion', 'Active', 3, 'สะกดจิตอ่อน ๆ ให้เป้าหมายเผลอคายความลับหรือทำของติดตัวหล่น 1 ชิ้น (d20)'),
 ];
 const E6_ITEMS = [
-  sheetOption('e6-i1', 'item', 'Silver Rosary of Hearth (ลูกประคำเงินแห่งเตาผิง)', 'Passive', 0, 'ฟื้นฟู HP +4 และ Stamina +3 ทุกครั้งที่จบช่วงเวลาในสถานที่ปลอดภัย (เช่น โรงเตี๊ยม โบสถ์)'),
-  sheetOption('e6-i2', 'item', 'Prism of Truth (ปริซึมส่องสัจจะ)', 'Active', 3, 'สามารถมองเห็นออร่าความรู้สึกจริงของ NPC เกรด B–A ได้ 1 ครั้งต่อช่วงเวลา (รู้ว่ากำลังโกหกหรือหวาดกลัว)'),
-  sheetOption('e6-i3', 'item', 'Shadow-Silk Lockpick (ชุดสะเดาะกลอนไหมเงา)', 'Passive', 0, 'เปิดประตูและหีบสมบัติได้ทุกชนิดโดยไม่เกิดเสียง และลดการใช้ Stamina ในการลอบเร้นลง 2 หน่วย'),
+  sheetOption('e6-i1', 'item', 'Silver Rosary of Hearth (ลูกประคำเงินแห่งเตาผิง)', 'Passive', 0, 'ฟื้น HP +8 ช่วยคนอื่นใช้ Stamina น้อยลง'),
+  sheetOption('e6-i2', 'item', 'Prism of Truth (ปริซึมส่องสัจจะ)', 'Active', 3, 'เปิดโปงเจตนาร้าย ศัตรูใช้ Secret Action ไม่ได้'),
+  sheetOption('e6-i3', 'item', 'Shadow-Silk Lockpick (ชุดสะเดาะกลอนไหมเงา)', 'Passive', 0, 'สะกดจิตเบาๆ ให้เป้าหมายหลุดความลับ'),
 ];
 const E6_TRAITS = F.LootResponse[0]!.loot.offer!;
 const E6_LOOT = { loot: { offer: { strength: E6_TRAITS.strength, weakness: E6_TRAITS.weakness, skills: E6_SKILLS, items: E6_ITEMS }, chosen: null, rerollsUsed: 1, rerollLimit: 2, canReroll: true, needsNewChoice: false } };
 const E7_LOOT = { loot: { ...E6_LOOT.loot, offer: null, chosen: { strength: E6_TRAITS.strength, weakness: E6_TRAITS.weakness, skill: E6_SKILLS[0]!, item: E6_ITEMS[0]! } } };
 const E5_HTTP: Record<string, MockReply> = { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok({ character: null }), 'GET /api/game/character/loot': ok(E6_LOOT) };
-const E6_HTTP: Record<string, MockReply> = { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok({ character: KAI_CHARACTER }), 'GET /api/game/character/loot': ok(E6_LOOT) };
+/** ISK-215: the one reroll left is used up (2 of 2) and the pick is cleared; [ถัดไป: ตรวจทาน] saves the pick and the page goes on. */
+const E6_REROLLED = { loot: { ...E6_LOOT.loot, rerollsUsed: 2, canReroll: false } };
+const E6_HTTP: Record<string, MockReply> = {
+  'GET /api/game': ok(noCharacterGame),
+  'GET /api/game/character': ok({ character: KAI_CHARACTER }),
+  'GET /api/game/character/loot': ok(E6_LOOT),
+  'POST /api/game/character/loot': ok(E6_REROLLED),
+  'POST /api/game/character/loot/choose': ok(E7_LOOT),
+};
+/** ISK-215 (loot-long): the E6 offer where the rosary has a 40-letter Thai name and a 400-letter description (the longest card there is). */
+const LONG_THAI_NAME = 'ลูกประคำเงินแห่งเตาผิงที่ไม่เคยดับสนิทตลอดกาลนานแสนนาน'.slice(0, 40);
+const LONG_ITEM_TEXT = 'ลูกประคำเงินเก่าแก่ที่ส่งต่อกันมาหลายชั่วอายุคน ให้ความอบอุ่นแก่ผู้ถือและคนรอบข้างในยามค่ำคืนอันหนาวเหน็บ '.repeat(8).slice(0, 400);
+const LONG_ITEM: LootOption = { ...E6_ITEMS[0]!, name: `Silver Rosary of Hearth (${LONG_THAI_NAME})`, description: LONG_ITEM_TEXT };
+const LONG_LOOT = { loot: { ...E6_LOOT.loot, offer: { ...E6_LOOT.loot.offer, items: [LONG_ITEM, E6_ITEMS[1]!, E6_ITEMS[2]!] } } };
 /** UI-E8: a rare start at the library; ไค with the Blessing status, 40/40, nobody with them, day 1. */
 const E8_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? {
   ...ORIGIN.origin,
@@ -757,6 +770,16 @@ export const SCENARIOS: readonly MockScenario[] = [
     screens: ['character'],
     http: E6_HTTP,
     characterDraft: { step: 1, ...KAI_DRAFT, pick: { itemId: E6_ITEMS[0]!.id } },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'loot-long',
+    title: 'ขั้น 2 ข้อความยาวที่สุด',
+    note: 'เหมือน design-e6 แต่ไอเท็มชิ้นแรกชื่อไทย 40 ตัวอักษรและคำอธิบาย 400 ตัวอักษร (การ์ดต้องไม่ล้น ปุ่มไม่ถูกทับ)',
+    session: 'player',
+    screens: ['character'],
+    http: { ...E6_HTTP, 'GET /api/game/character/loot': ok(LONG_LOOT) },
+    characterDraft: { step: 1, ...KAI_DRAFT, pick: { itemId: LONG_ITEM.id } },
     room: room(BASE_ROOM),
   },
   {

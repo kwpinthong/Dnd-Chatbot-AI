@@ -66,14 +66,14 @@ describe('ISK-139', () => {
   it('ISK-139_C3_loot_cards_and_validation', async () => {
     const spy = vi.spyOn(globalThis, 'fetch');
     render(<LootStep apiBaseUrl={base('no-character')} token={MOCK_TOKEN} onSessionLost={noop} />);
-    const skills = await screen.findByRole('radiogroup', { name: 'เลือก skill 1 อย่าง' });
-    const items = screen.getByRole('radiogroup', { name: 'เลือกไอเท็ม 1 อย่าง' });
+    const skills = await screen.findByRole('radiogroup', { name: 'สกิล' });
+    const items = screen.getByRole('radiogroup', { name: 'ไอเท็ม' });
     for (const group of [skills, items]) {
-      const cards = group.querySelectorAll('label.choice');
+      const cards = group.querySelectorAll('label.loot-card');
       expect(cards.length).toBeGreaterThan(0);
       cards.forEach((card) => {
-        const icon = card.querySelector('.choice__icon')!;
-        const name = card.querySelector('.choice__name')!;
+        const icon = card.querySelector('.loot-card__icon')!;
+        const name = card.querySelector('.loot-card__title')!;
         expect(icon.querySelector('img, svg, [role="img"]')).toBeTruthy();
         expect(name.textContent!.length).toBeGreaterThan(0);
         expect(icon.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -81,12 +81,15 @@ describe('ISK-139', () => {
     }
     const chooses = () => spy.mock.calls.filter(([input]) => String(input).endsWith('/loot/choose'));
     fireEvent.click(within(skills).getAllByRole('radio')[0]!);
-    fireEvent.click(screen.getByRole('button', { name: 'ยืนยันของติดตัว' }));
-    expect((await within(items).findByRole('alert')).textContent).toContain('กรุณาเลือกไอเท็ม 1 อย่าง');
+    // ISK-215: with an item missing the next button (which saves) is off and says so; nothing is sent
+    expect((within(skills).getAllByRole('radio')[0] as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('button', { name: 'ถัดไป: ตรวจทาน' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('เลือกไอเท็ม 1 อย่างก่อน')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'ถัดไป: ตรวจทาน' }));
     expect(chooses()).toHaveLength(0);
 
     fireEvent.click(within(items).getAllByRole('radio')[0]!);
-    fireEvent.click(screen.getByRole('button', { name: 'ยืนยันของติดตัว' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ถัดไป: ตรวจทาน' }));
     await waitFor(() => expect(chooses()).toHaveLength(1));
     const body = JSON.parse(String((chooses()[0]![1] as RequestInit).body)) as { skillIds: string[]; itemIds: string[] };
     expect(body.skillIds).toHaveLength(1);
@@ -98,7 +101,7 @@ describe('ISK-139', () => {
     // analysing: the roll never answers
     render(<LootStep apiBaseUrl={base('loot-loading')} token={MOCK_TOKEN} onSessionLost={noop} />);
     fireEvent.click(await screen.findByRole('button', { name: 'ให้ AI วิเคราะห์บุคลิก' }));
-    expect(await screen.findByRole('status', { name: 'AI กำลังอ่านบุคลิกของคุณ…' })).toBeTruthy();
+    expect(await screen.findByRole('status', { name: /AI กำลังวิเคราะห์/ })).toBeTruthy();
     cleanup();
 
     // error: ErrorState + 'ลองใหม่' asks again once
@@ -121,10 +124,9 @@ describe('ISK-139', () => {
     fireEvent.click(within(avatarGroup()).getAllByRole('radio')[2]!);
     fireEvent.click(button(/^ถัดไป/));
     const loot = await screen.findByRole('region', { name: 'ของติดตัว' });
-    const skills = await within(loot).findByRole('radiogroup', { name: 'เลือก skill 1 อย่าง' });
+    const skills = await within(loot).findByRole('radiogroup', { name: 'สกิล' });
     fireEvent.click(within(skills).getAllByRole('radio')[0]!);
-    fireEvent.click(within(within(loot).getByRole('radiogroup', { name: 'เลือกไอเท็ม 1 อย่าง' })).getAllByRole('radio')[0]!);
-    fireEvent.click(within(loot).getByRole('button', { name: 'ยืนยันของติดตัว' }));
+    fireEvent.click(within(within(loot).getByRole('radiogroup', { name: 'ไอเท็ม' })).getAllByRole('radio')[0]!);
     await waitFor(() => expect(button('ถัดไป: ตรวจทาน').disabled).toBe(false));
     fireEvent.click(button('ถัดไป: ตรวจทาน'));
 

@@ -290,9 +290,24 @@ export function CharacterScreen({
     ['ของติดตัว', chosen ? chosen.item.name : '-'],
   ];
 
+  // ISK-215 (UI-E6): step 2 is one column under the step bar, with its own [ย้อนกลับ] / [ถัดไป: ตรวจทาน] row (the next button also saves the pick).
+  if (step === 1) {
+    return (
+      <div className="pregame loot-page" data-design="page">
+        <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="loot" />
+        <div className="loot-page__main" data-design="loot-main">
+          <Stepper label="ขั้นตอนสร้างตัวละคร" steps={STEPS} current={step} canOpen={canOpen} onOpen={(index) => setStep(index as Step)} numbered />
+          <LootStep apiBaseUrl={apiBaseUrl} token={token} onSessionLost={onSessionLost} onLoot={setLoot} onBack={() => setStep(0)} onNext={() => setStep(2)} {...(initial?.pick ? { initialPick: initial.pick } : {})} />
+          <p className="pregame__note">แก้บุคลิกในขั้นตัวตน = ล้างของติดตัวที่เลือกไว้</p>
+          {back}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pregame pregame--wide">
-      <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page={step === 1 ? 'loot' : 'character'} />
+      <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="character" />
       <div className="wizard__head">
         {back}
         <h2 className="pregame__title">สร้างตัวละคร</h2>
@@ -367,19 +382,6 @@ export function CharacterScreen({
                   </Button>
                 </div>
               </form>
-            </Panel>
-          )}
-
-          {step === 1 && (
-            <Panel title="ขั้นของติดตัว" className="pregame__panel">
-              <LootStep apiBaseUrl={apiBaseUrl} token={token} onSessionLost={onSessionLost} onLoot={setLoot} {...(initial?.pick ? { initialPick: initial.pick } : {})} />
-              <p className="pregame__note">แก้บุคลิกในขั้นตัวตน = ล้างของติดตัวที่เลือกไว้</p>
-              <div className="pregame__actions pregame__actions--split">
-                <Button onClick={() => setStep(0)}>ย้อนกลับ</Button>
-                <Button variant="primary" disabled={!chosen} disabledReason="เลือกความสามารถและของติดตัวให้ครบก่อน" onClick={() => setStep(2)}>
-                  ถัดไป: ตรวจทาน
-                </Button>
-              </div>
             </Panel>
           )}
 
