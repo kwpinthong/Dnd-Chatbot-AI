@@ -1189,6 +1189,8 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: {
       'GET /api/game/origin': ok({ view: 'player', origin: LONG_ORIGIN }),
       'GET /api/game/character': ok(F.CharacterResponse[0]),
+      // ISK-217: the start button says the day it starts on
+      'GET /api/game/timeline': ok({ view: 'player', at: { day: 1, phase: 'EOSORIA' }, ended: false, events: [] }),
     },
     room: room(BASE_ROOM),
   },

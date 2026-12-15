@@ -6,8 +6,10 @@ import { evidenceDir } from './compare.ts';
 
 const URL = (scenario: string) => `/dev/gallery?screen=origin-card&scenario=${scenario}&bare=1`;
 const TITLE = '.origin-card__title';
-const START = 'เริ่มเล่น';
+// ISK-217: the start button says the day it starts on (the mock timeline of origin-long: day 1); the title is the start's own name
+const START = 'เริ่มวันที่ 1';
 const CONDUCT = 'ความประพฤติตอนนี้';
+const SPAWN = 'ลูกมือล้างจานประจำร้าน';
 
 type Size = { width: number; height: number };
 
@@ -18,7 +20,9 @@ async function open(page: Page, scenario: string, size: Size) {
   await page.goto(URL(scenario));
   await page.locator('[data-design=screen]').waitFor();
   await page.locator('[data-design=origin-card]').waitFor();
-  await page.locator('.origin-card__facts').waitFor({ state: 'attached' });
+  await page.locator('.origin-card__story').waitFor({ state: 'attached' });
+  await page.locator('.origin-have__facts').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: /^เริ่ม(วันที่ \d+|เล่น)$/ }).waitFor();
   const veil = await page.locator('.origin-veil').boundingBox();
   expect(veil, 'veil bbox').not.toBeNull();
   expect(veil!.x, 'veil x').toBeCloseTo(0, 0);
@@ -47,6 +51,10 @@ async function longCardInsideScreen(page: Page, size: Size, name: string) {
   const title = await bb(page, TITLE);
   expect(title.y, 'title top').toBeGreaterThanOrEqual(0);
   expect(title.y + title.height, 'title bottom').toBeLessThanOrEqual(size.height);
+  expect(await page.locator(TITLE).textContent(), 'the title is the start name, not the generic one').toBe(SPAWN);
+  const have = await bb(page, '[data-design=origin-have]');
+  expect(have.y, 'panel top').toBeGreaterThanOrEqual(0);
+  expect(have.y + have.height, 'panel bottom').toBeLessThanOrEqual(size.height);
   const btn = await startButton(page).boundingBox();
   expect(btn, 'start button').not.toBeNull();
   expect(btn!.height, 'start button height').toBeGreaterThanOrEqual(44);
@@ -69,16 +77,22 @@ test('ISK-264_C3_long_card_fits_390x844', async ({ page }) => {
   const size = { width: 390, height: 844 };
   await open(page, 'origin-long', size);
   const card = await bb(page, '[data-design=origin-card]');
-  expect(card.x, 'card x').toBeCloseTo(0, 0);
-  expect(card.y, 'card y').toBeCloseTo(0, 0);
-  expect(card.width, 'card width').toBeCloseTo(390, 0);
-  expect(card.height, 'card height').toBeCloseTo(844, 0);
+  // ISK-217: the card is as wide as the screen less the page gutters, with the panel under it in the ONE scroller (the veil);
+  // the page itself (document) does not scroll, the top is where the scroller starts (scrollTop 0) and the body has no scroll of its own
+  expect(card.x, 'card x').toBeGreaterThanOrEqual(0);
+  expect(card.x + card.width, 'card right').toBeLessThanOrEqual(390);
+  expect(card.width, 'card width').toBeGreaterThanOrEqual(390 - 33);
+  expect(card.y, 'card top').toBeGreaterThanOrEqual(0);
   const scroll = await page.evaluate(() => {
     const v = document.querySelector('.origin-veil')!;
-    return { vs: v.scrollHeight, vc: v.clientHeight, ds: document.documentElement.scrollHeight, wh: window.innerHeight };
+    const b = document.querySelector('[data-design=origin-body]')!;
+    return { vs: v.scrollHeight, vc: v.clientHeight, vt: v.scrollTop, ds: document.documentElement.scrollHeight, wh: window.innerHeight, bs: b.scrollHeight, bc: b.clientHeight };
   });
-  expect(scroll.vs, 'veil scrollHeight <= clientHeight').toBeLessThanOrEqual(scroll.vc);
+  expect(scroll.vs, 'veil scrolls (the card and the panel are taller than the screen)').toBeGreaterThan(scroll.vc);
+  expect(scroll.vt, 'veil starts at the top').toBe(0);
   expect(scroll.ds, 'document does not scroll').toBeLessThanOrEqual(scroll.wh);
+  expect(scroll.bs, 'body has no scroll of its own on a phone').toBe(scroll.bc);
+  expect(await page.locator(TITLE).textContent(), 'the title is the start name').toBe(SPAWN);
   const title = await bb(page, TITLE);
   expect(title.y, 'title top').toBeGreaterThanOrEqual(0);
   expect(title.y + title.height, 'title bottom').toBeLessThanOrEqual(size.height);
@@ -105,10 +119,15 @@ test('ISK-264_C4_body_scrolls_ends_on_conduct', async ({ page }) => {
   await expect
     .poll(() => page.locator('[data-design=origin-body]').evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop), { timeout: 5000 })
     .toBeLessThanOrEqual(1);
-  const row = await bb(page, `.origin-card__facts div:has-text("${CONDUCT}")`);
+  // ISK-217: the story is the body now: its last line is in view at the end; the conduct row lives in the panel, inside the screen
   const bodyAfter = await bb(page, '[data-design=origin-body]');
-  expect(row.y, 'conduct row top inside body').toBeGreaterThanOrEqual(bodyAfter.y - 0.5);
-  expect(row.y + row.height, 'conduct row bottom inside body').toBeLessThanOrEqual(bodyAfter.y + bodyAfter.height + 0.5);
+  const lastLine = await bb(page, '.origin-card__story p');
+  expect(lastLine.y + lastLine.height, 'story ends inside body').toBeLessThanOrEqual(bodyAfter.y + bodyAfter.height + 0.5);
+  const row = await bb(page, `.origin-have__facts div:has-text("${CONDUCT}")`);
+  const have = await bb(page, '[data-design=origin-have]');
+  expect(row.y, 'conduct row top inside the panel').toBeGreaterThanOrEqual(have.y - 0.5);
+  expect(row.y + row.height, 'conduct row bottom inside the panel').toBeLessThanOrEqual(have.y + have.height + 0.5);
+  expect(row.y + row.height, 'conduct row inside the screen').toBeLessThanOrEqual(768);
   const headAfter = await bb(page, '.origin-card__head');
   const btnAfter = await bb(page, '.origin-card__actions .btn');
   expect(headAfter.y, 'head y unchanged').toBeCloseTo(headBefore.y, 0);
@@ -133,7 +152,11 @@ test('ISK-264_C6_short_card_centered', async ({ page }) => {
   await open(page, 'origin-rare', size);
   const card = await bb(page, '[data-design=origin-card]');
   expect(Math.abs(card.y - (size.height - (card.y + card.height))), 'top gap - bottom gap').toBeLessThanOrEqual(2);
-  expect(Math.abs(card.x - (size.width - (card.x + card.width))), 'left gap - right gap').toBeLessThanOrEqual(2);
+  // ISK-217: the card has the panel beside it now: the pair (card + panel) is what sits in the middle
+  const have = await bb(page, '[data-design=origin-have]');
+  const left = Math.min(card.x, have.x);
+  const right = Math.max(card.x + card.width, have.x + have.width);
+  expect(Math.abs(left - (size.width - right)), 'left gap - right gap of the card and the panel').toBeLessThanOrEqual(2);
   const body = await page.locator('[data-design=origin-body]').evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
   expect(body.sh, 'origin-body has no scroll').toBe(body.ch);
   await shot(page, 'origin-rare-1366x900');

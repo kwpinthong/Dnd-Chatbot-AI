@@ -88,7 +88,8 @@ export async function intoRoom(page: Page): Promise<void> {
   if (await enter.waitFor({ timeout: 10_000 }).then(() => true, () => false)) await enter.click();
   await page.getByRole('region', { name: 'ห้องเล่น' }).waitFor({ timeout: 20_000 });
   // the first time in: the "your starting place" dialog
-  const start = page.getByRole('button', { name: 'เริ่มเล่น' });
+  // ISK-217: the button says the day the game is on ("เริ่มวันที่ N"), or "เริ่มเล่น" when the day is not known
+  const start = page.getByRole('button', { name: /^เริ่ม(วันที่ \d+|เล่น)$/ });
   if (await start.waitFor({ timeout: 3_000 }).then(() => true, () => false)) await start.click();
 }
 
