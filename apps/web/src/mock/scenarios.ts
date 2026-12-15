@@ -1,5 +1,6 @@
 import { defaultScenario, GameView, OriginResponse, isVotableEntry, RoomEntry, RoomState, SurroundingsResponse, type CharacterView, type LobbyReadyEvent, type LobbyStartBlockedEvent, type RoomDeletedEvent } from '@isekai/protocol';
 import { CONTRACT_FIXTURES as F, CONTRACT_SCREENS, type ScreenId } from '@isekai/protocol/contract';
+import type { AppearanceTraits, LootOption } from '@isekai/protocol';
 import type { CreateDraft } from '../CreateGameForm.tsx';
 import type { KnownSession } from '../session.ts';
 import type { StageNotes } from '../play/chat/Stage.tsx';
@@ -53,6 +54,16 @@ export interface MockScenario {
   myGames?: readonly KnownSession[];
   /** ISK-206: the rows the home page (App, task #2) lists as the player's games; the gallery's home frame hands them over as `sessions`. */
   homeRows?: readonly KnownSession[];
+  /** ISK-213: where the gallery's character frame opens (step, avatar, chips, typed fields, the card picked on step 2). */
+  characterDraft?: {
+    step: 0 | 1 | 2;
+    avatarId: string;
+    traits: AppearanceTraits;
+    name: string;
+    personality: string;
+    extra: string;
+    pick?: { skillId?: string; itemId?: string };
+  };
   /** ISK-248: the NPC the play room starts talking with (`ref`); only the gallery's play frame reads it. */
   talkingTo?: string;
   /** ISK-248: what the play room's text box starts with; only the gallery's play frame reads it. */
@@ -312,6 +323,79 @@ const DRAFT_SAVES = {
   'PUT /api/game/character': ok(DRAFT_CHARACTER),
   'POST /api/game/character/loot/choose': ok(LOOT_KEPT),
 } as const;
+
+// --- ISK-213: the boards UI-E5..E9 (character steps, origin card, my-style) with the same content as the design ---
+const KAI_TRAITS: AppearanceTraits = { sex: 'male', age: 'teen', hairColor: 'brown', hairStyle: 'short', eyes: 'blue', outfit: 'traveler', feature: 'none', build: 'average' };
+const KAI_EXTRA = 'ชอบพกสมุดบันทึกเล่มเล็ก';
+const KAI_PERSONALITY = 'เด็กหนุ่มนักเดินทางผมน้ำตาลตาฟ้า สวมผ้าคลุมสีเขียว ชอบพกสมุดบันทึกเล่มเล็ก';
+const KAI_DRAFT = { avatarId: 'avatar-01', traits: KAI_TRAITS, name: 'ไค', personality: KAI_PERSONALITY, extra: KAI_EXTRA } as const;
+/** ไค before the start (HP 40/40, Stamina 30/30, karma 0 = a word, no number); the looks are the chips of KAI_TRAITS. */
+const KAI_CHARACTER: CharacterView = {
+  ...F.CharacterResponse[0]!.character!,
+  name: 'ไค',
+  personality: KAI_PERSONALITY,
+  avatarId: 'avatar-01',
+  appearance: 'ชายวัยรุ่น ผมสั้นสีน้ำตาล ดวงตาสีฟ้า รูปร่างสมส่วน สวมชุดเดินทาง ชอบพกสมุดบันทึกเล่มเล็ก',
+  appearanceTraits: { ...KAI_TRAITS, extra: KAI_EXTRA },
+  hp: { current: 40, max: 40 },
+  stamina: { current: 30, max: 30 },
+  conduct: 'เป็นกลาง',
+  statuses: [],
+  editable: true,
+};
+/** A Rank B option of the sheet (apps/server/assets ability.json / item.json): the item's name is the sheet's `name` ("English (ไทย)"). */
+const sheetOption = (id: string, kind: 'skill' | 'item', name: string, triggerType: string, dailyLimit: number, description: string): LootOption => ({
+  id,
+  kind,
+  name,
+  description,
+  rank: 'B',
+  triggerType,
+  dailyLimit,
+  verbTags: [],
+  targetTags: [],
+  effects: [],
+  icon: { kind: 'builtin', name: triggerType === 'Active' ? 'fx-active' : 'fx-passive' },
+});
+const E6_SKILLS = [
+  sheetOption('e6-s1', 'skill', 'Blessing of Hearth', 'Passive', 0, 'ฟื้นฟู HP +8 และลดการใช้ Stamina ลง 2 หน่วยในการกระทำช่วยเหลือผู้อื่น'),
+  sheetOption('e6-s2', 'skill', 'Glare of Truth', 'Active', 3, 'เปิดโปงเจตนาร้าย ทำให้เป้าหมายไม่สามารถใช้ Secret Action ในช่วงเวลาถัดไปได้ (d20)'),
+  sheetOption('e6-s3', 'skill', 'Shadow Suggestion', 'Active', 3, 'สะกดจิตอ่อน ๆ ให้เป้าหมายเผลอคายความลับหรือทำของติดตัวหล่น 1 ชิ้น (d20)'),
+];
+const E6_ITEMS = [
+  sheetOption('e6-i1', 'item', 'Silver Rosary of Hearth (ลูกประคำเงินแห่งเตาผิง)', 'Passive', 0, 'ฟื้นฟู HP +4 และ Stamina +3 ทุกครั้งที่จบช่วงเวลาในสถานที่ปลอดภัย (เช่น โรงเตี๊ยม โบสถ์)'),
+  sheetOption('e6-i2', 'item', 'Prism of Truth (ปริซึมส่องสัจจะ)', 'Active', 3, 'สามารถมองเห็นออร่าความรู้สึกจริงของ NPC เกรด B–A ได้ 1 ครั้งต่อช่วงเวลา (รู้ว่ากำลังโกหกหรือหวาดกลัว)'),
+  sheetOption('e6-i3', 'item', 'Shadow-Silk Lockpick (ชุดสะเดาะกลอนไหมเงา)', 'Passive', 0, 'เปิดประตูและหีบสมบัติได้ทุกชนิดโดยไม่เกิดเสียง และลดการใช้ Stamina ในการลอบเร้นลง 2 หน่วย'),
+];
+const E6_TRAITS = F.LootResponse[0]!.loot.offer!;
+const E6_LOOT = { loot: { offer: { strength: E6_TRAITS.strength, weakness: E6_TRAITS.weakness, skills: E6_SKILLS, items: E6_ITEMS }, chosen: null, rerollsUsed: 1, rerollLimit: 2, canReroll: true, needsNewChoice: false } };
+const E7_LOOT = { loot: { ...E6_LOOT.loot, offer: null, chosen: { strength: E6_TRAITS.strength, weakness: E6_TRAITS.weakness, skill: E6_SKILLS[0]!, item: E6_ITEMS[0]! } } };
+const E5_HTTP: Record<string, MockReply> = { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok({ character: null }), 'GET /api/game/character/loot': ok(E6_LOOT) };
+const E6_HTTP: Record<string, MockReply> = { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok({ character: KAI_CHARACTER }), 'GET /api/game/character/loot': ok(E6_LOOT) };
+/** UI-E8: a rare start at the library; ไค with the Blessing status, 40/40, nobody with them, day 1. */
+const E8_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? {
+  ...ORIGIN.origin,
+  kind: 'special' as const,
+  // the card prints the tier label (and not the odds), so the board's "จุดเกิดหายาก" is the tier label too
+  tierLabel: 'จุดเกิดหายาก',
+  rarity: { label: 'จุดเกิดหายาก', oneIn: 3 },
+  spawnLabel: 'ซากหอคอยใต้จันทร์อำพัน',
+  location: { id: 'library', name: 'หอสมุดหลวง' },
+  passive: 'Blessing of Hearth · ติดตัว · ฟื้น HP +8',
+  illness: null,
+  narration: 'เจ้าลืมตาขึ้นบนหน้าผาเหนือหุบเขา แสงจันทร์สีอำพันส่องลงบนมือที่มีรูนเรืองแสง',
+} : null;
+const E8_CHARACTER: CharacterView = { ...KAI_CHARACTER, editable: false, statuses: [{ label: 'อวยพร', kind: 'buff', description: 'โชคเข้าข้างเล็กน้อย', icon: { kind: 'builtin', name: 'fx-blessing' } }] };
+/** UI-E9: three items of the style (games 3 / 2 / 1; the last one off). */
+const E9_STYLE = {
+  verbs: [{ verb: 'ชอบบรรยายฉากยาว', count: 3 }, { verb: 'NPC พูดสุภาพแบบโบราณ', count: 2 }, { verb: 'ไม่ชอบมุกตลกตอนต่อสู้', count: 1 }],
+  summary: 'ชอบฉากยาว ๆ และบทพูดแบบโบราณ',
+  items: [
+    { verb: 'ชอบบรรยายฉากยาว', label: 'ชอบบรรยายฉากยาว', games: 3, enabled: true },
+    { verb: 'NPC พูดสุภาพแบบโบราณ', label: 'NPC พูดสุภาพแบบโบราณ', games: 2, enabled: true },
+    { verb: 'ไม่ชอบมุกตลกตอนต่อสู้', label: 'ไม่ชอบมุกตลกตอนต่อสู้', games: 1, enabled: false },
+  ],
+};
 
 /** GET /api/game/surroundings with your own gauges changed, so the status column agrees with the lock (GEN-088). */
 function surroundingsWith(you: Partial<CharacterView>): Readonly<Record<string, MockReply>> {
@@ -651,6 +735,65 @@ export const SCENARIOS: readonly MockScenario[] = [
       'POST /api/game/start': ok({ ...STARTED_GAME, name: E4_GAME.name, inviteCode: E4_GAME.inviteCode }),
       // ISK-233: the owner's [ลบเกม] (ISK-210 draws it): 204, everyone leaves the room.
       'DELETE /api/game': { status: 204, body: null },
+    },
+    room: room(BASE_ROOM),
+  },
+  // ISK-213: the boards UI-E5 / E6 / E7 (character steps 1-3), UI-E8 (origin card) and UI-E9 (my-style after a code).
+  {
+    id: 'design-e5',
+    title: 'ดีไซน์ UI-E5 สร้างตัวละคร ขั้น 1',
+    note: 'ไค: ชาย วัยรุ่น ผมน้ำตาลสั้น ตาฟ้า ชุดเดินทาง ไม่มีลักษณะเด่น สมส่วน กรอกชื่อ บุคลิก และรายละเอียดแล้ว',
+    session: 'player',
+    screens: ['character'],
+    http: E5_HTTP,
+    characterDraft: { step: 0, ...KAI_DRAFT },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e6',
+    title: 'ดีไซน์ UI-E6 สร้างตัวละคร ขั้น 2',
+    note: 'AI เสนอ 3 สกิล + 3 ไอเท็ม เลือกลูกประคำเงินแห่งเตาผิงแล้ว สุ่มใหม่ไปแล้ว 1 จาก 2 ครั้ง',
+    session: 'player',
+    screens: ['character'],
+    http: E6_HTTP,
+    characterDraft: { step: 1, ...KAI_DRAFT, pick: { itemId: E6_ITEMS[0]!.id } },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e7',
+    title: 'ดีไซน์ UI-E7 สร้างตัวละคร ขั้น 3 ตรวจทาน',
+    note: 'ไค HP 40/40 Stamina 30/30 ความประพฤติเป็นกลาง (ไม่มีตัวเลขกรรม) ของติดตัว: ลูกประคำเงินแห่งเตาผิง (มอบ Blessing of Hearth)',
+    session: 'player',
+    screens: ['character'],
+    http: { ...E6_HTTP, 'GET /api/game/character/loot': ok(E7_LOOT) },
+    characterDraft: { step: 2, ...KAI_DRAFT },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e8',
+    title: 'ดีไซน์ UI-E8 การ์ดจุดเกิด',
+    note: 'ซากหอคอยใต้จันทร์อำพัน (หอสมุดหลวง) จุดเกิดหายาก 1 ใน 3 ติดตัว Blessing of Hearth สถานะอวยพร ไม่มีเพื่อนร่วมทาง เริ่มวันที่ 1',
+    session: 'player',
+    screens: ['origin-card'],
+    http: {
+      'GET /api/game/origin': ok({ view: 'player', origin: E8_ORIGIN }),
+      'GET /api/game/character': ok({ character: E8_CHARACTER }),
+      'GET /api/game/companions': ok({ companions: [] }),
+      'GET /api/game/timeline': ok({ view: 'player', at: { day: 1, phase: 'EOSORIA' }, ended: false, events: [] }),
+    },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e9',
+    title: 'ดีไซน์ UI-E9 สไตล์ของฉัน',
+    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: 3 ข้อ (3 / 2 / 1 เกม ข้อที่ 3 ปิดอยู่) เปิด/ปิด/ลบรายข้อและลบทั้งหมดได้',
+    session: 'player',
+    screens: ['my-style'],
+    http: {
+      'POST /api/style': ok({ style: E9_STYLE, optOut: false }),
+      'PUT /api/style/item': ok({ style: E9_STYLE, optOut: false }),
+      'POST /api/style/item/delete': ok({ style: E9_STYLE, optOut: false }),
+      'POST /api/style/delete': ok({ style: null, optOut: false }),
     },
     room: room(BASE_ROOM),
   },

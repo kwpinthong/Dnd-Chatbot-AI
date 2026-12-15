@@ -59,16 +59,19 @@ export function LootStep({
   token,
   onSessionLost,
   onLoot,
+  initialPick,
 }: {
   apiBaseUrl: string;
   token: string;
   onSessionLost: () => void;
   onLoot?: (loot: LootView) => void;
+  /** ISK-213: the gallery's design frames open with a card already picked; the app never sets it. */
+  initialPick?: { skillId?: string; itemId?: string };
 }) {
   /** undefined while loading. */
   const [loot, setLoot] = useState<LootView>();
-  const [skillId, setSkillId] = useState<string>();
-  const [itemId, setItemId] = useState<string>();
+  const [skillId, setSkillId] = useState<string | undefined>(initialPick?.skillId);
+  const [itemId, setItemId] = useState<string | undefined>(initialPick?.itemId);
   const [error, setError] = useState<string>();
   /** Validation text under the group it is about (a skill or an item not chosen). */
   const [fieldError, setFieldError] = useState<{ skill?: string | undefined; item?: string | undefined }>({});
@@ -92,7 +95,7 @@ export function LootStep({
       if (action.kind !== 'choose') setRetry(action);
       return;
     }
-    if (action.kind !== 'choose') {
+    if (action.kind === 'roll') {
       setSkillId(undefined);
       setItemId(undefined);
     }

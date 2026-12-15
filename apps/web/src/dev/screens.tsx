@@ -174,7 +174,12 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
   character: {
     page: 'CharacterScreen',
     socket: false,
-    render: ({ baseUrl, token }) => <CharacterScreen apiBaseUrl={baseUrl} token={token} onBack={noop} onSessionLost={noop} />,
+    render: ({ baseUrl, token, scenario }) => {
+      // ISK-213: a design scenario opens the page on its step with its fields filled (CharacterScreen's `initial`).
+      const d = scenarioById(scenario).characterDraft;
+      const initial = d && { step: d.step, name: d.name, personality: d.personality, looks: { avatarId: d.avatarId, traits: (({ extra: _x, ...chips }) => chips)(d.traits), extra: d.extra }, ...(d.pick ? { pick: d.pick } : {}) };
+      return <CharacterScreen apiBaseUrl={baseUrl} token={token} onBack={noop} onSessionLost={noop} {...(initial ? { initial } : {})} />;
+    },
   },
   'origin-card': {
     page: 'OriginCard',

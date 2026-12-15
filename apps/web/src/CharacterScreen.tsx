@@ -13,7 +13,7 @@ import {
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { AppearancePicker, CATEGORY_WORD, completeTraits, missingLooks, looksSentence, NO_LOOKS, type Looks, type LooksOptions } from './AppearancePicker.tsx';
 import { useFieldErrors } from './form-state.ts';
-import { appearanceOptionsCall, characterCall, personalityOptionsCall, type LooksField } from './game-api.ts';
+import { appearanceOptionsCall, characterCall, lootCall, personalityOptionsCall, type LooksField } from './game-api.ts';
 import { LootIcon, LootStep, lootSummary } from './LootStep.tsx';
 import { Avatar } from './play/chat/Bubbles.tsx';
 import { avatarArt } from './play/ring-art.ts';
@@ -26,6 +26,16 @@ import './pregame.css';
 
 const STEPS = ['ตัวตน', 'ของติดตัว', 'ตรวจทาน'] as const;
 type Step = 0 | 1 | 2;
+
+/** ISK-213: where a gallery design frame starts (replaces the empty first state; only the mock scenarios build one). */
+export interface CharacterInitial {
+  step: Step;
+  looks: Looks;
+  name: string;
+  personality: string;
+  /** The skill / item card already picked on step 2. */
+  pick?: { skillId?: string; itemId?: string };
+}
 
 /** The typed fields; the looks (ISK-007) are picked in AppearancePicker. */
 type TextField = 'name' | 'personality';
@@ -87,6 +97,7 @@ export function CharacterScreen({
   onGameStarted,
   onConfirm = onBack,
   gameId,
+  initial,
 }: {
   apiBaseUrl: string;
   token: string;
@@ -99,13 +110,15 @@ export function CharacterScreen({
   onGameStarted?: () => void;
   /** Keys the looks draft (ISK-007); left out = no draft. */
   gameId?: string | undefined;
+  /** ISK-213: the state the gallery's design frames open in (step, typed fields, looks, the pick); the app never sets it. */
+  initial?: CharacterInitial;
 }) {
   /** undefined while loading; null when the player has no character yet. */
   const [character, setCharacter] = useState<CharacterView | null>();
-  const [step, setStep] = useState<Step>(0);
-  const [values, setValues] = useState<Identity>(empty);
+  const [step, setStep] = useState<Step>(initial?.step ?? 0);
+  const [values, setValues] = useState<Identity>(initial ? { name: initial.name, personality: initial.personality } : empty);
   const [draft] = useState(() => readDraft(gameId));
-  const [looks, setLooks] = useState<Looks>(draft ?? NO_LOOKS);
+  const [looks, setLooks] = useState<Looks>(draft ?? initial?.looks ?? NO_LOOKS);
   const [options, setOptions] = useState<LooksOptions>({ kind: 'loading' });
   const [optionsTry, setOptionsTry] = useState(0);
   // ISK-191: the phrase library (once per mount), the last rolled text (kept only here) and a roll waiting for an answer.
@@ -135,13 +148,25 @@ export function CharacterScreen({
         // An unsaved draft wins over what was saved; a character made before ISK-006 has no looks to fill in.
         if (!draft && result.character.avatarId) setLooks(looksOf(result.character));
         // With an identity already saved, the page opens on the step that still needs a choice.
-        setStep(1);
+        setStep(initial?.step ?? 1);
       }
     });
     return () => {
       cancelled = true;
     };
     // Loaded once per token.
+  }, [apiBaseUrl, token]);
+
+  // ISK-213: a frame that opens on the review step has not passed the loot step, so it reads the kept set itself.
+  useEffect(() => {
+    if (initial?.step !== 2) return;
+    let cancelled = false;
+    void lootCall(apiBaseUrl, token, { kind: 'get' }).then((result) => {
+      if (!cancelled && result.kind === 'ok') setLoot(result.loot);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [apiBaseUrl, token]);
 
   useEffect(() => {
@@ -347,7 +372,7 @@ export function CharacterScreen({
 
           {step === 1 && (
             <Panel title="ขั้นของติดตัว" className="pregame__panel">
-              <LootStep apiBaseUrl={apiBaseUrl} token={token} onSessionLost={onSessionLost} onLoot={setLoot} />
+              <LootStep apiBaseUrl={apiBaseUrl} token={token} onSessionLost={onSessionLost} onLoot={setLoot} {...(initial?.pick ? { initialPick: initial.pick } : {})} />
               <p className="pregame__note">แก้บุคลิกในขั้นตัวตน = ล้างของติดตัวที่เลือกไว้</p>
               <div className="pregame__actions pregame__actions--split">
                 <Button onClick={() => setStep(0)}>ย้อนกลับ</Button>
