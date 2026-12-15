@@ -405,13 +405,23 @@ const E8_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? {
 const E8_CHARACTER: CharacterView = { ...KAI_CHARACTER, editable: false, statuses: [{ label: 'อวยพร', kind: 'buff', description: 'โชคเข้าข้างเล็กน้อย', icon: { kind: 'builtin', name: 'fx-blessing' } }] };
 /** UI-E9: three items of the style (games 3 / 2 / 1; the last one off). */
 const E9_STYLE = {
-  verbs: [{ verb: 'ชอบบรรยายฉากยาว', count: 3 }, { verb: 'NPC พูดสุภาพแบบโบราณ', count: 2 }, { verb: 'ไม่ชอบมุกตลกตอนต่อสู้', count: 1 }],
+  verbs: [{ verb: 'describe', count: 3 }, { verb: 'formal-speech', count: 2 }],
   summary: 'ชอบฉากยาว ๆ และบทพูดแบบโบราณ',
   items: [
-    { verb: 'ชอบบรรยายฉากยาว', label: 'ชอบบรรยายฉากยาว', games: 3, enabled: true },
-    { verb: 'NPC พูดสุภาพแบบโบราณ', label: 'NPC พูดสุภาพแบบโบราณ', games: 2, enabled: true },
-    { verb: 'ไม่ชอบมุกตลกตอนต่อสู้', label: 'ไม่ชอบมุกตลกตอนต่อสู้', games: 1, enabled: false },
+    { verb: 'describe', label: 'ชอบบรรยายฉากยาว', games: 3, enabled: true },
+    { verb: 'formal-speech', label: 'NPC พูดสุภาพแบบโบราณ', games: 2, enabled: true },
+    { verb: 'joke', label: 'ไม่ชอบมุกตลกตอนต่อสู้', games: 1, enabled: false },
   ],
+};
+/** ISK-218 (real use): 10 items, the first one a tag the label table does not know (the page shows the verb itself), 12 games. */
+const LONG_STYLE = {
+  verbs: E9_STYLE.verbs,
+  summary: E9_STYLE.summary,
+  items: Array.from({ length: 10 }, (_, i) => {
+    if (i === 0) return { verb: 'very-long-unknown-style-tag-from-old-save', label: 'very-long-unknown-style-tag-from-old-save', games: 12, enabled: true };
+    const base = E9_STYLE.items[(i - 1) % 3]!;
+    return { verb: `${base.verb}-${i + 1}`, label: base.label, games: Math.max(1, 12 - i), enabled: base.enabled };
+  }),
 };
 
 /** GET /api/game/surroundings with your own gauges changed, so the status column agrees with the lock (GEN-088). */
@@ -694,10 +704,24 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'my-style-data',
     title: 'สไตล์ของฉัน มีข้อมูล',
-    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: เห็นคำที่ใช้บ่อย + โทน',
+    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: เห็น 3 ข้อ พร้อมสวิตช์ จำนวนเกม และปุ่มลบ',
     session: 'player',
     screens: ['my-style'],
     http: { 'POST /api/style': ok({ style: MY_STYLE, optOut: false }), 'PUT /api/style/item': ok({ style: MY_STYLE, optOut: false }), 'POST /api/style/item/delete': ok({ style: MY_STYLE, optOut: false }) },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'my-style-long',
+    title: 'สไตล์ของฉัน ยาวที่สุด',
+    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: 10 ข้อ ข้อแรกเป็นแท็กที่ไม่รู้จัก (แสดง verb) จาก 12 เกม',
+    session: 'player',
+    screens: ['my-style'],
+    http: {
+      'POST /api/style': ok({ style: LONG_STYLE, optOut: false }),
+      'PUT /api/style/item': ok({ style: LONG_STYLE, optOut: false }),
+      'POST /api/style/item/delete': ok({ style: LONG_STYLE, optOut: false }),
+      'POST /api/style/delete': ok({ style: null, optOut: false }),
+    },
     room: room(BASE_ROOM),
   },
   { id: 'my-style-empty', title: 'สไตล์ของฉัน ยังไม่มี', note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: ขึ้นสถานะว่าง', session: 'player', screens: ['my-style'], http: { 'POST /api/style': ok({ style: null, optOut: false }) }, room: room(BASE_ROOM) },

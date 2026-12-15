@@ -162,14 +162,286 @@
   }
 }
 
-/* ---------- My style (GEN-200): the top verbs as chips in one wrapping row ---------- */
-.my-style__verbs {
+/* ---------- My style (ISK-218, UI-E9): the list left (1fr), the cards right (380px); one column on a phone with the code card above the list ---------- */
+.pregame.my-style {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: none;
+  margin: 0;
+  padding: 20px 16px 96px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.my-style__main,
+.my-style__aside {
+  display: contents;
+}
+
+.my-style__head {
+  order: 0;
+}
+
+.my-style__code {
+  order: 1;
+}
+
+.my-style__box {
+  order: 2;
+}
+
+.my-style__optout {
+  order: 3;
+}
+
+.my-style__aside > .my-style__panel:not(.my-style__code):not(.my-style__optout) {
+  order: 4;
+}
+
+.my-style__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.my-style__subtitle {
+  margin: 0;
+  color: var(--muted);
+}
+
+.my-style__box,
+.my-style__panel {
+  position: relative;
+  min-width: 0;
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.my-style__panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
+  flex-direction: column;
+  gap: 12px;
+}
+
+.my-style__all {
+  gap: 10px;
+}
+
+.my-style__code .field {
+  margin: 0;
+}
+
+.my-style__code .pregame__actions {
+  margin-top: 0;
+}
+
+/* whole-pixel line heights in the code and opt-out cards, so the cards under them start on a whole pixel like the board's */
+.my-style__code .field label,
+.my-style__code .field__hint,
+.my-style__code .field-error {
+  line-height: 21px;
+}
+
+.my-style__optout .pregame__note {
+  line-height: 22px;
+}
+
+.pregame.my-style .btn {
+  min-height: 44px;
+}
+
+.my-style__h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.my-style__panel > .my-style__h2 {
+  margin-bottom: 0;
+}
+
+.my-style__help {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.my-style__list {
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.my-style__row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.my-style__line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.my-style__what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.my-style__what strong {
+  font-weight: 600;
+}
+
+.my-style__games {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.my-style__error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.pregame .my-style__switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  width: 42px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.my-style__track {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.my-style__track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.my-style__switch[aria-checked='true'] .my-style__track {
+  background: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.my-style__switch[aria-checked='true'] .my-style__track::after {
+  left: 21px;
+  background: var(--accent);
+}
+
+.pregame .my-style__bin {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.my-style__bin:hover {
+  border-color: var(--ornament);
+}
+
+.my-style__switch:focus-visible,
+.my-style__bin:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
+}
+
+/* an aria-disabled button keeps focus and is still a button: it needs the disabled look here */
+.my-style__switch[aria-disabled='true'],
+.my-style__bin[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pregame.my-style .my-style__danger {
+  align-self: flex-start;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.my-style__optout .pregame__note {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .pregame .my-style__switch {
+    width: 44px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .pregame.my-style {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 36px;
+    padding: 36px 80px 96px;
+  }
+
+  .my-style__main,
+  .my-style__aside {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .my-style__main,
+  .my-style__aside {
+    gap: 16px;
+  }
+
+  .my-style__main {
+    align-self: start;
+  }
+
+  .my-style__aside {
+    padding-top: 70px;
+  }
+
+  .my-style__title {
+    font-size: 38px;
+  }
+
+  .pregame.my-style .my-style__danger {
+    min-height: 40px;
+  }
 }
 
 /* ---------- Memory toggle (create game) ---------- */

@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const STYLE = { verbs: [{ verb: 'OBSERVE', count: 14 }], summary: 'ชอบสังเกตก่อนลงมือ', items: [] };
+const STYLE = { verbs: [{ verb: 'OBSERVE', count: 14 }], summary: 'ชอบสังเกตก่อนลงมือ', items: [{ verb: 'observe', label: 'ชอบสังเกต', games: 3, enabled: true }] };
 
 function stub(reply: () => Response) {
   vi.stubGlobal('fetch', vi.fn(async () => reply()));
@@ -47,8 +47,9 @@ describe('ISK-140 shared states + my style', () => {
     stub(() => Response.json({ style: STYLE, optOut: false }));
     render(<MyStyle apiBaseUrl="http://api" />);
     await lookUp();
-    expect(await screen.findByText('ชอบสังเกตก่อนลงมือ')).toBeTruthy();
-    expect(screen.getByText('OBSERVE')).toBeTruthy();
+    expect(await screen.findByText('ชอบสังเกต')).toBeTruthy();
+    expect(screen.getByText('จาก 3 เกม')).toBeTruthy();
+    expect(screen.queryByText('OBSERVE')).toBeNull();
     cleanup();
 
     stub(() => Response.json({ style: null, optOut: false }));
