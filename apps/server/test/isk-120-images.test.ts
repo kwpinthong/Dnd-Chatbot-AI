@@ -185,6 +185,8 @@ describe('ISK-120 uploaded images', { timeout: 60_000 }, () => {
     const sqlite = new Database(`${dir}/isekai.sqlite`);
     sqlite.exec('drop table image_asset');
     // Drizzle only runs migrations newer than the last applied one, so the later ones (ISK-153's known places) go too.
+    sqlite.exec('drop table npc_sighting');
+    sqlite.exec('drop table player_sighting');
     sqlite.exec('drop table known_place');
     sqlite.exec('drop table player_style_item_pref');
     sqlite.exec('drop table deleted_game_session');
