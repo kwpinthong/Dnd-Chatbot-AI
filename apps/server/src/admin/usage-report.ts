@@ -1,6 +1,6 @@
-import type { AiUsageGameResponse, AiUsageOverviewResponse, UsageCeiling, UsageFailure, UsageTotals } from '@isekai/protocol';
+import type { AiUsageGameResponse, AiUsageOverviewResponse, UsageCeiling, UsageFailedCall, UsageFailure, UsageTotals } from '@isekai/protocol';
 import { PERIODS } from '@isekai/rules';
-import { eq, max, sql, sum, count } from 'drizzle-orm';
+import { and, desc, eq, max, sql, sum, count } from 'drizzle-orm';
 import type { AiConfig } from '../ai/config.ts';
 import { monthStartUtc } from '../ai/core/usage.ts';
 import type { Db } from '../db/client.ts';
@@ -165,7 +165,47 @@ export function gameUsageReport(db: Db, config: AiConfig, now: number, gameId: s
       .map(({ key, totals: t }) => ({ model: key, priced: key in config.prices, totals: t })),
     failures: failures(list),
     refusals: gameRefusals(db, gameId),
+    recentFailures: recentFailures(db, gameId),
   };
+}
+
+const RECENT_FAILURES_LIMIT = 50;
+/** Only these kinds carry the provider's own words; the others can quote the AI's answer. */
+const DETAIL_KINDS: readonly string[] = ['provider_error', 'rate_limited', 'timeout'];
+
+/** ISK-276: the newest failed calls of a game with the provider's reason (kinds that cannot hold the AI's answer). */
+function recentFailures(db: Db, gameId: string): UsageFailedCall[] {
+  const rows = db
+    .select({
+      at: aiUsage.createdAt,
+      purpose: aiUsage.purpose,
+      day: aiUsage.day,
+      phase: aiUsage.phase,
+      turn: aiUsage.turn,
+      attempt: aiUsage.attempt,
+      reason: aiUsage.failureReason,
+    })
+    .from(aiUsage)
+    .where(and(eq(aiUsage.gameId, gameId), eq(aiUsage.ok, 0)))
+    .orderBy(desc(aiUsage.createdAt), desc(aiUsage.id))
+    .limit(RECENT_FAILURES_LIMIT)
+    .all();
+  return rows.map((r) => {
+    const reason = r.reason ?? '';
+    const cut = reason.indexOf(':');
+    const kind = safeKind(cut < 0 ? reason : reason.slice(0, cut));
+    const detail = DETAIL_KINDS.includes(kind) ? reason.slice(`${kind}: `.length) : null;
+    return {
+      at: new Date(r.at).toISOString(),
+      purpose: r.purpose,
+      day: r.day,
+      phase: r.phase,
+      turn: r.turn,
+      kind,
+      attempt: r.attempt,
+      detail: detail === '' ? null : detail,
+    };
+  });
 }
 
 export function overviewUsageReport(db: Db, config: AiConfig, now: number): AiUsageOverviewResponse {

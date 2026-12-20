@@ -292,6 +292,27 @@ const totals = {
 } as const;
 const ceiling = { spentUsdMicros: 410_000, ceilingUsdMicros: 20_000_000, percent: 2, status: 'ok' } as const;
 
+const aiUsageGame: In<typeof p.AiUsageGameResponse> = {
+  generatedAt: '2026-11-22T12:00:00.000Z',
+  game: { id: GAME_ID, name: null },
+  ceiling,
+  totals,
+  byPurpose: [{ purpose: 'narrate_player', totals }],
+  byPeriod: [{ day: 3, phase: 'SOLARION', totals }, { day: null, phase: null, totals }],
+  byModel: [{ model: 'claude-sonnet-5-5', priced: true, totals }],
+  failures: [],
+  refusals: [
+    {
+      at: '2026-11-22T11:58:00.000Z',
+      purpose: 'gm_adjudicate',
+      stage: 'first',
+      errors: [{ code: 'stamina_cost_mismatch', path: 'actions[0].staminaCost', message: 'general costs 3, got 9', got: '9' }],
+      proposal: '{"actions":[{"actionId":"act-1","actor":"r1","staminaCost":9,"reason":"{{p:r1}} ค้นห้องเก็บของ…"}]}',
+    },
+  ],
+  recentFailures: [],
+};
+
 const revealPlayer: In<typeof p.GameRevealPlayer> = {
   memberId: ME,
   lobbyName: 'นก',
@@ -777,23 +798,22 @@ export const CONTRACT_FIXTURES: Fixtures = {
     },
   ],
   AiUsageGameResponse: [
+    aiUsageGame,
     {
-      generatedAt: '2026-11-22T12:00:00.000Z',
-      game: { id: GAME_ID, name: null },
-      ceiling,
-      totals,
-      byPurpose: [{ purpose: 'narrate_player', totals }],
-      byPeriod: [{ day: 3, phase: 'SOLARION', totals }, { day: null, phase: null, totals }],
-      byModel: [{ model: 'claude-sonnet-5-5', priced: true, totals }],
-      failures: [],
-      refusals: [
+      ...aiUsageGame,
+      recentFailures: [
         {
-          at: '2026-11-22T11:58:00.000Z',
+          at: '2026-12-13T14:50:11.000Z',
           purpose: 'gm_adjudicate',
-          stage: 'first',
-          errors: [{ code: 'stamina_cost_mismatch', path: 'actions[0].staminaCost', message: 'general costs 3, got 9', got: '9' }],
-          proposal: '{"actions":[{"actionId":"act-1","actor":"r1","staminaCost":9,"reason":"{{p:r1}} ค้นห้องเก็บของ…"}]}',
+          day: 2,
+          phase: 'EOSORIA',
+          turn: 1,
+          kind: 'provider_error',
+          attempt: 1,
+          detail:
+            'http 400 invalid_request_error: messages.0.content: text content blocks must be non-empty | shape system=[2731,1200,900] cache=3 messages=[user:24100] max_tokens=8000',
         },
+        { at: '2026-12-13T14:40:00.000Z', purpose: 'summarize_day', day: null, phase: null, turn: null, kind: 'schema_mismatch', attempt: 2, detail: null },
       ],
     },
   ],
