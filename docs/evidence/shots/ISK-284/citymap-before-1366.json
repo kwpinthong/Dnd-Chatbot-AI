@@ -1,0 +1,11 @@
+[
+  {
+    "cls": "chat-avatar chat-avatar--md chat-avatar--plain",
+    "w": 24,
+    "h": 24,
+    "bw": "2px",
+    "bs": "solid",
+    "bc": "rgba(0, 0, 0, 0)",
+    "face": true
+  }
+]

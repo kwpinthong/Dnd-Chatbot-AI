@@ -33,7 +33,7 @@ describe('C4 the ring follows the grade the payload gave, never one it did not',
     const { container } = render(<NpcBubble name="ลูเซีย" grade={g} text="สวัสดี" />);
     expect(ringOf(container)).toBe(g.toLowerCase());
     expect(container.querySelector('.chat-avatar')?.textContent).toBe('ล');
-    expect(container.querySelector('.chat-avatar__ring')?.getAttribute('src')).toContain(`avatar-ring-${g.toLowerCase()}`);
+    expect(container.querySelector('.chat-avatar__ring')).toBeNull();
   });
 
   it('an NPC whose grade is not sent gets the neutral ring (no grade is revealed)', () => {
