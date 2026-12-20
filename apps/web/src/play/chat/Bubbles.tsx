@@ -5,7 +5,7 @@ import { skillArt, statusArt, statusKind } from '../../ui/gen-art.ts';
 import { playText } from '../../ui/strings.ts';
 import kitDivider from '../../assets/frames/kit-divider.webp';
 import { npcArt, type Feeling } from '../npc-art.ts';
-import { avatarArt, RING_ART, ringFor } from '../ring-art.ts';
+import { avatarArt, ringFor } from '../ring-art.ts';
 import type { BadgeTone } from './chat-model.ts';
 import { splitBubbles } from './stream.ts';
 
@@ -56,7 +56,6 @@ export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId, 
   return (
     <span className={`chat-avatar chat-avatar--${size} chat-avatar--${grade ? `g-${grade.toLowerCase()}` : 'plain'}${slot ? ` chat-avatar--npc-${slot}` : ''}`} data-ring={ring} {...(alt && art ? {} : { 'aria-hidden': true })}>
       {art ? <img className={`chat-avatar__face${face ? ' chat-avatar__face--npc' : ''}`} src={art.src} srcSet={art.srcSet} alt={alt ?? ''} onError={() => setBroken(id ?? undefined)} /> : ([...name][0] ?? '?')}
-      <img className="chat-avatar__ring" src={RING_ART[ring]} alt="" />
     </span>
   );
 }

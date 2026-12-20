@@ -1,0 +1,13 @@
+[
+  {
+    "cls": "chat-avatar chat-avatar--sm chat-avatar--plain",
+    "parent": "chip",
+    "w": 28,
+    "h": 28,
+    "bw": "2px",
+    "bs": "solid",
+    "bc": "rgb(57, 68, 58)",
+    "face": true,
+    "visible": true
+  }
+]

@@ -1972,10 +1972,6 @@
   box-shadow: 0 0 0 2px var(--page), 0 4px 12px color-mix(in srgb, black 40%, transparent);
 }
 
-.v3-story .chat-avatar__ring {
-  display: none;
-}
-
 .v3-story .chat-bubble {
   gap: 0;
   padding: 10px 14px;
