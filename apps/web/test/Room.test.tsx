@@ -716,7 +716,7 @@ describe('GEN-101 Play as its own page (Q-265)', () => {
     // ISK-135: the list is the "เกมของฉัน" view of the app header; the lobby stays mounted under it.
     const nav = await screen.findByRole('button', { name: 'เกมของฉัน' });
     expect(nav.getAttribute('aria-current')).toBe('page');
-    expect(await screen.findByRole('region', { name: 'รายการเกม' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'เกมของฉัน' })).toBeTruthy(); // ISK-208: the page is เกมของฉัน (the old list is behind a link)
   });
 });
 

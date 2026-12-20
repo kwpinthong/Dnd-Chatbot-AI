@@ -43,11 +43,16 @@ async function myGames() {
 async function rowOf(name: string): Promise<HTMLElement> {
   return (await within(await myGames()).findByText(name)).closest('li')!;
 }
-/** The row once its status from GET /api/game is shown. */
+/** The row once its status chip from GET /api/game is shown (ISK-208: the chip says the status, the day is in the meta line). */
 async function rowWith(name: string, status: string): Promise<HTMLElement> {
   const row = await rowOf(name);
   await within(row).findByText(status);
   return row;
+}
+/** ISK-208: [เอาออกจากรายการ] is in the ⋯ menu of the row. */
+function removeItem(row: HTMLElement): HTMLElement {
+  fireEvent.click(within(row).getByRole('button', { name: /^ตัวเลือกของ / }));
+  return within(row).getByRole('menuitem', { name: 'เอาออกจากรายการ' });
 }
 
 describe('ISK022_C10_the stored list (session.ts)', () => {
@@ -139,53 +144,59 @@ describe('ISK022_C1_two joins', () => {
 describe('ISK022_C11_C12_C7 each row says where its game is (GET /api/game with its own token)', () => {
   it('lobby / setup / playing day 3 / ended / closed, newest first', async () => {
     onMock('my-games');
-    await rowWith(MY_GAMES.lobby.gameName!, 'รอเริ่ม');
+    await rowWith(MY_GAMES.lobby.gameName!, 'กำลังเตรียมตัว');
     await rowWith(MY_GAMES.setup.gameName!, 'กำลังเตรียมตัว');
-    await rowWith(MY_GAMES.playing.gameName!, 'กำลังเล่น วันที่ 3');
+    const playing = await rowWith(MY_GAMES.playing.gameName!, 'กำลังเล่น');
+    await waitFor(() => expect(playing.querySelector('.my-games__meta')?.textContent).toMatch(/^วันที่ 3\/12/));
     await rowWith(MY_GAMES.ended.gameName!, 'จบแล้ว');
     await rowWith(MY_GAMES.closed.gameName!, 'ปิดโดยผู้ดูแล');
-    const names = within(await myGames()).getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent);
+    const names = within(await myGames())
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('h2, strong')?.textContent?.replace(/^ติดต่อเกม "(.*)" ไม่ได้$/, '$1'));
     expect(names).toEqual(Object.values(MY_GAMES).map((r) => r.gameName));
   });
 
   it('ISK022_C12_kicked = "ถูกเชิญออกจากเกมนี้" and no way in; a row that cannot connect says so with [ลองใหม่], the others still show', async () => {
     onMock('my-games');
     const kicked = await rowWith(MY_GAMES.kicked.gameName!, 'ถูกเชิญออกจากเกมนี้');
-    expect(within(kicked).queryByRole('button', { name: 'เข้าเกม' })).toBeNull();
-    expect(within(kicked).getByRole('button', { name: 'เอาออกจากรายการ' })).toBeTruthy();
+    // no main button (only the ⋯ menu), and the menu has [เอาออกจากรายการ]
+    expect(within(kicked).getAllByRole('button')).toHaveLength(1);
+    expect(removeItem(kicked)).toBeTruthy();
 
-    const offline = await rowWith(MY_GAMES.offline.gameName!, 'ต่อไม่ได้');
-    expect(within(offline).queryByRole('button', { name: 'เข้าเกม' })).toBeNull();
-    fireEvent.click(within(offline).getByRole('button', { name: 'ลองใหม่' }));
-    expect(await within(offline).findByText('ต่อไม่ได้')).toBeTruthy();
-    await rowWith(MY_GAMES.lobby.gameName!, 'รอเริ่ม');
+    // ISK-208: a row that cannot connect is the board's error row: ✕ + the name + [ลองอีกครั้ง]
+    const offlineMessage = await within(await myGames()).findByText(`ติดต่อเกม "${MY_GAMES.offline.gameName}" ไม่ได้`);
+    const offline = offlineMessage.closest('li')!;
+    expect(within(offline).queryByRole('button', { name: 'เล่นต่อ' })).toBeNull();
+    fireEvent.click(within(offline).getByRole('button', { name: 'ลองอีกครั้ง' }));
+    expect(await within(await myGames()).findByText(`ติดต่อเกม "${MY_GAMES.offline.gameName}" ไม่ได้`)).toBeTruthy();
+    await rowWith(MY_GAMES.lobby.gameName!, 'กำลังเตรียมตัว');
   });
 
   it('ISK022_C7_a game the server does not have (404) = "หาเกมไม่พบ" with [เอาออกจากรายการ], no way in', async () => {
     onMock('my-games');
     const gone = await rowWith(MY_GAMES.gone.gameName!, 'หาเกมไม่พบ');
-    expect(within(gone).queryByRole('button', { name: 'เข้าเกม' })).toBeNull();
-    expect(within(gone).getByRole('button', { name: 'เอาออกจากรายการ' })).toBeTruthy();
+    expect(within(gone).getAllByRole('button')).toHaveLength(1); // no main button
+    expect(removeItem(gone)).toBeTruthy();
   });
 });
 
 describe('pressing a row opens the page of its phase', () => {
   it('ISK022_C2_a game being played with a good token opens Play at once', async () => {
     onMock('my-games');
-    fireEvent.click(within(await rowWith(MY_GAMES.playing.gameName!, 'กำลังเล่น วันที่ 3')).getByRole('button', { name: 'เข้าเกม' }));
+    fireEvent.click(within(await rowWith(MY_GAMES.playing.gameName!, 'กำลังเล่น')).getByRole('button', { name: 'เล่นต่อ' }));
     expect(await screen.findByText('เชื่อมต่อแล้ว')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'ห้องรอ' })).toBeNull();
   });
 
   it('ISK022_C11_lobby opens the lobby', async () => {
     onMock('my-games');
-    fireEvent.click(within(await rowWith(MY_GAMES.lobby.gameName!, 'รอเริ่ม')).getByRole('button', { name: 'เข้าเกม' }));
+    fireEvent.click(within(await rowWith(MY_GAMES.lobby.gameName!, 'กำลังเตรียมตัว')).getByRole('button', { name: 'เข้าห้องรอ' }));
     expect(await screen.findByRole('region', { name: 'ห้องรอ' })).toBeTruthy();
   });
 
   it('ISK022_C11_setup opens the character step', async () => {
     onMock('my-games');
-    fireEvent.click(within(await rowWith(MY_GAMES.setup.gameName!, 'กำลังเตรียมตัว')).getByRole('button', { name: 'เข้าเกม' }));
+    fireEvent.click(within(await rowWith(MY_GAMES.setup.gameName!, 'กำลังเตรียมตัว')).getByRole('button', { name: 'เข้าห้องรอ' }));
     expect((await screen.findAllByRole('region', { name: 'สร้างตัวละคร' })).length).toBeGreaterThan(0);
   });
 
@@ -200,7 +211,7 @@ describe('pressing a row opens the page of its phase', () => {
 
   it('ISK022_C3_401 session_expired: [เข้าใหม่] joins with the row\'s code + name (ISK-259) and goes back into the same game', async () => {
     onMock('my-games-expired');
-    const row = await rowWith(MY_GAMES.expired.gameName!, 'session หมดอายุ กดเข้าใหม่เพื่อกลับเข้าเกม');
+    const row = await rowWith(MY_GAMES.expired.gameName!, 'session หมดอายุ');
     fireEvent.click(within(row).getByRole('button', { name: 'เข้าใหม่' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: MY_GAMES.expired.gameName! })).toBeTruthy();
@@ -212,8 +223,8 @@ describe('pressing a row opens the page of its phase', () => {
 describe('ISK022_C5_C6 the list on this device only', () => {
   it('ISK022_C5_[เอาออกจากรายการ] drops the row from this device and says the game itself is still there', async () => {
     onMock('my-games');
-    const row = await rowWith(MY_GAMES.lobby.gameName!, 'รอเริ่ม');
-    fireEvent.click(within(row).getByRole('button', { name: 'เอาออกจากรายการ' }));
+    const row = await rowWith(MY_GAMES.lobby.gameName!, 'กำลังเตรียมตัว');
+    fireEvent.click(removeItem(row));
 
     await waitFor(() => expect(within(screen.getByRole('region', { name: 'เกมของฉัน' })).queryByText(MY_GAMES.lobby.gameName!)).toBeNull());
     expect(within(screen.getByRole('region', { name: 'เกมของฉัน' })).getByRole('status').textContent).toMatch(new RegExp(`${MY_GAMES.lobby.gameName}.*เกมยังอยู่`));
@@ -240,16 +251,19 @@ describe('ISK022_C5_C6 the list on this device only', () => {
 describe('ISK022_C8_390 px', () => {
   const src = (file: string) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', file), 'utf8').replace(/\r\n/g, '\n');
 
-  it('rows wrap instead of overflowing, every button is a 44 x 44 target, colours come from tokens', async () => {
+  it('ISK-208: the row is a 2-column grid on a phone (buttons under the text), every button is a 44 x 44 target, colours come from tokens', async () => {
     const css = src('pregame.css');
-    expect(css).toMatch(/\.my-games__row \{[^}]*flex-wrap: wrap/);
-    expect(css).toMatch(/\.my-games \.btn \{[^}]*min-height: 44px;[^}]*min-width: 44px/);
+    expect(css).toMatch(/@media \(max-width: 767\.98px\) \{[\s\S]*\.my-games__row \{[^}]*grid-template-columns: 88px minmax\(0, 1fr\)/);
+    expect(css).toMatch(/\.my-games__actions \.btn \{[^}]*min-height: 44px;[^}]*min-width: 44px/);
+    expect(css).toMatch(/\.my-games__more \{[^}]*width: 44px/);
     expect(src('MyGames.tsx')).not.toMatch(/#[0-9a-fA-F]{3,6}\b|rgb\(/);
 
     onMock('my-games');
-    const row = await rowWith(MY_GAMES.lobby.gameName!, 'รอเริ่ม');
+    const row = await rowWith(MY_GAMES.lobby.gameName!, 'กำลังเตรียมตัว');
     expect(row.className).toContain('my-games__row');
-    for (const button of within(row).getAllByRole('button')) expect(button.className).toContain('btn');
+    const [main, more] = within(row).getAllByRole('button');
+    expect(main!.className).toContain('btn');
+    expect(more!.className).toContain('my-games__more');
   });
 });
 
@@ -260,13 +274,18 @@ describe('ISK022_C9_gallery', () => {
   });
 
   it.each([
-    ['my-games', MY_GAMES.playing.gameName!, 'กำลังเล่น วันที่ 3'],
-    ['my-games-expired', MY_GAMES.expired.gameName!, 'session หมดอายุ กดเข้าใหม่เพื่อกลับเข้าเกม'],
-    ['my-games-error', MY_GAMES.lobby.gameName!, 'ต่อไม่ได้'],
+    ['my-games', MY_GAMES.playing.gameName!, 'กำลังเล่น'],
+    ['my-games-expired', MY_GAMES.expired.gameName!, 'session หมดอายุ'],
   ])('the %s frame lists its rows', async (scenario, name, status) => {
     uninstall = installMock({ timeScale: 0.01, latencyMs: 0 });
     render(<Gallery search={`?screen=home&scenario=${scenario}`} />);
     await rowWith(name, status);
+  });
+
+  it('the my-games-error frame lists its rows as error rows', async () => {
+    uninstall = installMock({ timeScale: 0.01, latencyMs: 0 });
+    render(<Gallery search="?screen=home&scenario=my-games-error" />);
+    expect(await within(await myGames()).findByText(`ติดต่อเกม "${MY_GAMES.lobby.gameName}" ไม่ได้`)).toBeTruthy();
   });
 
   it('the my-games-empty frame says the list is empty', async () => {

@@ -700,9 +700,19 @@ export const myGamesText = {
   emptyTitle: 'ยังไม่มีเกม',
   create: 'สร้างเกม',
   lastPlayed: (when: string) => `เล่นล่าสุด ${when}`,
-  offlineMessage: 'ติดต่อเกมนี้ไม่ได้ เซิร์ฟเวอร์อาจกำลังรีสตาร์ต ลองใหม่อีกสักครู่',
+  /** ISK-208 (UI-E3): the row that cannot connect is the board's error row. */
+  offlineTitle: (name: string) => `ติดต่อเกม "${name}" ไม่ได้`,
+  offlineMessage: 'เซิร์ฟเวอร์อาจกำลังรีสตาร์ต ลองใหม่ในอีกสักครู่',
   unnamed: 'เกมที่ยังไม่รู้ชื่อ',
-  as: (name: string) => `ชื่อ ${name}`,
+  /** The row's meta line: 'วันที่ 3/12 · 4 ผู้เล่น · เล่นล่าสุด 2 ชม.ก่อน' (the day is '—' when the game has none). */
+  day: (day: number | null, total: number) => `วันที่ ${day ?? '—'}${day === null ? '' : `/${total}`}`,
+  players: (count: number) => `${count} ผู้เล่น`,
+  filterLabel: 'กรองเกม',
+  filters: { all: 'ทั้งหมด', playing: 'กำลังเล่น', ended: 'จบแล้ว' },
+  chip: { loading: 'กำลังโหลด…', lobby: 'กำลังเตรียมตัว', setup: 'กำลังเตรียมตัว', playing: 'กำลังเล่น', ended: 'จบแล้ว', closed: 'ปิดโดยผู้ดูแล', expired: 'session หมดอายุ', kicked: 'ถูกเชิญออกจากเกมนี้', gone: 'หาเกมไม่พบ' },
+  more: (name: string) => `ตัวเลือกของ ${name}`,
+  history: 'ดูประวัติเกมเก่า',
+  noneInFilter: 'ยังไม่มีเกมในกลุ่มนี้',
   status: {
     loading: 'กำลังโหลด…',
     lobby: 'รอเริ่ม',
@@ -715,11 +725,13 @@ export const myGamesText = {
     gone: 'หาเกมไม่พบ',
     offline: 'ต่อไม่ได้',
   },
-  enter: 'เข้าเกม',
+  /** ISK-208: the one main button of a row, by where its game is. */
+  play: 'เล่นต่อ',
+  waitingRoom: 'เข้าห้องรอ',
   /** ISK-259: the expired row's one-press join with its own code + name. */
   rejoin: 'เข้าใหม่',
   summary: 'ดูสรุป',
-  retry: 'ลองใหม่',
+  retry: 'ลองอีกครั้ง',
   remove: 'เอาออกจากรายการ',
   removed: (name: string) => `เอา ${name} ออกจากรายการในเครื่องนี้แล้ว เกมยังอยู่ ไม่ได้ถูกลบ เข้าใหม่ได้ด้วยโค้ดเกมและชื่อเดิม`,
   rejoinLead: 'session ของเกมนี้หมดอายุ กดเข้าร่วมด้วยโค้ดเกมและชื่อเดิมเพื่อกลับเข้าเกม',

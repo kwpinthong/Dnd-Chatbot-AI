@@ -96,11 +96,12 @@ describe('ISK-137', () => {
     await within(cards[0]!).findByText(/^กำลังเล่น/);
     await within(cards[1]!).findByText(/^จบแล้ว/);
     await within(cards[2]!).findByText(/^ปิดโดยผู้ดูแล/);
+    // ISK-208: the meta line ('วันที่ · ผู้เล่น · เล่นล่าสุด') and the one main button of the row
     expect(within(cards[0]!).getByText('เล่นล่าสุด 3 วันก่อน')).toBeTruthy();
     expect(within(cards[1]!).getByText('เล่นล่าสุด 2 ชม.ก่อน')).toBeTruthy();
-    expect(within(cards[0]!).getByRole('button', { name: 'เข้าเกม' })).toBeTruthy();
+    expect(within(cards[0]!).getByRole('button', { name: 'เล่นต่อ' })).toBeTruthy();
     expect(within(cards[1]!).getByRole('button', { name: 'ดูสรุป' })).toBeTruthy();
-    expect(within(cards[1]!).queryByRole('button', { name: 'เข้าเกม' })).toBeNull();
+    expect(within(cards[1]!).queryByRole('button', { name: 'เล่นต่อ' })).toBeNull();
 
     cleanup();
     render(<MyGames apiBaseUrl={url} sessions={[]} onOpen={vi.fn()} />);
@@ -113,11 +114,13 @@ describe('ISK-137', () => {
     render(<MyGames apiBaseUrl={url} sessions={[MY_GAMES.offline, MY_GAMES.playing, MY_GAMES.lobby]} onOpen={vi.fn()} />);
     const cards = await screen.findAllByRole('listitem');
     expect(cards).toHaveLength(3);
-    expect((await within(cards[0]!).findByRole('alert')).textContent).toMatch(/ไม่ได้/);
+    // ISK-208: the row that cannot connect is the board's error row (✕ + the name + [ลองอีกครั้ง])
+    expect((await within(cards[0]!).findByText(/ไม่ได้/)).textContent).toContain(MY_GAMES.offline.gameName);
+    expect(within(cards[0]!).getByRole('button', { name: 'ลองอีกครั้ง' })).toBeTruthy();
     await within(cards[1]!).findByText(/^กำลังเล่น/);
-    await within(cards[2]!).findByText('รอเริ่ม');
-    expect(within(cards[1]!).queryByRole('alert')).toBeNull();
-    expect(within(cards[1]!).getByRole('button', { name: 'เข้าเกม' })).toBeTruthy();
-    expect(within(cards[2]!).getByRole('button', { name: 'เข้าเกม' })).toBeTruthy();
+    await within(cards[2]!).findByText('กำลังเตรียมตัว');
+    expect(within(cards[1]!).queryByRole('button', { name: 'ลองอีกครั้ง' })).toBeNull();
+    expect(within(cards[1]!).getByRole('button', { name: 'เล่นต่อ' })).toBeTruthy();
+    expect(within(cards[2]!).getByRole('button', { name: 'เข้าห้องรอ' })).toBeTruthy();
   });
 });

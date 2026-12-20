@@ -163,7 +163,7 @@ describe('C5 closed in the lobby or on the character page (no summary)', () => {
     expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['กลับหน้าแรก']);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'กลับหน้าแรก' }));
-    expect(await screen.findByRole('region', { name: 'รายการเกม' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'เกมของฉัน' })).toBeTruthy(); // ISK-208: the page is เกมของฉัน (the old list is behind a link)
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });

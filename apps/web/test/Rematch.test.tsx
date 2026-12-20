@@ -171,6 +171,7 @@ describe('ISK-024', () => {
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ดูประวัติเกมเก่า' })); // ISK-208: the old list is behind this link
     fireEvent.click(await within(await screen.findByRole('region', { name: 'รายการเกม' })).findByRole('button', { name: /^ดูสรุป/ }));
     await playButton();
     const s = await socket();
@@ -188,6 +189,7 @@ describe('ISK-024', () => {
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ดูประวัติเกมเก่า' })); // ISK-208: the old list is behind this link
     fireEvent.click(await within(await screen.findByRole('region', { name: 'รายการเกม' })).findByRole('button', { name: /^ดูสรุป/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'ไปรอบล่าสุด' }));
     await screen.findByRole('region', { name: 'ห้องเล่น' });
@@ -200,6 +202,7 @@ describe('ISK-024', () => {
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ดูประวัติเกมเก่า' })); // ISK-208: the old list is behind this link
     fireEvent.click(await within(await screen.findByRole('region', { name: 'รายการเกม' })).findByRole('button', { name: /^ดูสรุป/ }));
     await playButton();
     const s = await socket();
@@ -289,6 +292,7 @@ describe('ISK-024', () => {
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ดูประวัติเกมเก่า' })); // ISK-208: the old list is behind this link
     fireEvent.click(await within(await screen.findByRole('region', { name: 'รายการเกม' })).findByRole('button', { name: /^ดูสรุป/ }));
     expect(screen.queryByRole('button', { name: 'เล่นรอบใหม่' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'ไปรอบล่าสุด' }));

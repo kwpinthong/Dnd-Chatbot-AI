@@ -7,7 +7,7 @@ import { GameClosedModal, type GameClosure } from '../GameClosed.tsx';
 import { App } from '../App.tsx';
 import { CharacterScreen } from '../CharacterScreen.tsx';
 import { CreateGameForm } from '../CreateGameForm.tsx';
-import { GameSummaryPage } from '../GameHistory.tsx';
+import { GameHistory, GameSummaryPage } from '../GameHistory.tsx';
 import { JoinForm } from '../JoinForm.tsx';
 import { LearningLibrary } from '../LearningLibrary.tsx';
 import { GameDataEditor } from '../GameDataEditor.tsx';
@@ -142,7 +142,7 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
       const { myGames: rows, homeRows } = scenarioById(scenario);
       // ISK-206: a homeRows scenario is the home page itself with those games (App's `sessions`, task #2), not the list alone.
       if (homeRows) return <App apiBaseUrl={baseUrl} sessions={homeRows} />;
-      return rows ? <MyGames apiBaseUrl={baseUrl} sessions={rows} onOpen={noop} /> : <App apiBaseUrl={baseUrl} />;
+      return rows ? <MyGames apiBaseUrl={baseUrl} sessions={rows} onOpen={noop} history={(close) => <GameHistory apiBaseUrl={baseUrl} onClose={close} />} /> : <App apiBaseUrl={baseUrl} />;
     },
   },
   join: { page: 'JoinForm', socket: false, render: ({ baseUrl }) => <JoinForm apiBaseUrl={baseUrl} onJoined={noop} /> },

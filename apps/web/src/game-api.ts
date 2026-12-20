@@ -152,7 +152,9 @@ export const getGame = (baseUrl: string, token: string) => lobbyCall(baseUrl, to
 
 /** ISK-022: where the game of one เกมของฉัน row is, asked with that row's own token. */
 export type MyGameState =
-  | { kind: 'lobby' | 'setup' | 'ended' | 'closed'; game: GameView }
+  | { kind: 'lobby' | 'setup'; game: GameView }
+  /** ISK-208: `day` = the day it stopped at (GET /api/game/log), missing when that log cannot be read. */
+  | { kind: 'ended' | 'closed'; game: GameView; day?: number }
   | { kind: 'playing'; game: GameView; day: number }
   | { kind: 'expired' | 'kicked' | 'gone' | 'offline' };
 
@@ -170,7 +172,11 @@ export async function myGameState(baseUrl: string, token: string): Promise<MyGam
   const parsed = GameView.safeParse(answer.json);
   if (!answer.res.ok || !parsed.success) return { kind: 'offline' };
   const game = parsed.data;
-  if (game.closed) return { kind: 'closed', game };
+  if (game.closed) {
+    // ISK-208: the day it was closed at; a log that cannot be read leaves the day out (the row says 'วันที่ —')
+    const closedLog = await fetchGameLog(baseUrl, token);
+    return { kind: 'closed', game, ...(typeof closedLog === 'object' && closedLog?.game.at ? { day: closedLog.game.at.day } : {}) };
+  }
   if (game.status === 'lobby') return { kind: 'lobby', game };
   // A started game whose player has no character yet: the character step (the lobby's own rule for [เข้าห้องเล่น]).
   if (game.you.role === 'player' && !game.members.find((m) => m.id === game.you.memberId)?.hasCharacter) return { kind: 'setup', game };
@@ -178,7 +184,7 @@ export async function myGameState(baseUrl: string, token: string): Promise<MyGam
   const log = await fetchGameLog(baseUrl, token);
   if (log === null) return { kind: 'expired' };
   if (log === 'unreachable') return { kind: 'offline' };
-  return log.game.status === 'ended' ? { kind: 'ended', game } : { kind: 'playing', game, day: log.game.at?.day ?? 1 };
+  return log.game.status === 'ended' ? { kind: 'ended', game, ...(log.game.at ? { day: log.game.at.day } : {}) } : { kind: 'playing', game, day: log.game.at?.day ?? 1 };
 }
 
 /** POST /api/game/ready (ISK-017): press / release ready; the server starts the game itself once everyone is ready. */

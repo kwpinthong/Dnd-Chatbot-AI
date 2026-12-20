@@ -55,18 +55,18 @@ export function GameHistory({ apiBaseUrl, onClose, onEnterRound }: { apiBaseUrl:
       {games === null && <p>กำลังโหลด…</p>}
       {games !== null && games.length === 0 && <p>ยังไม่มีเกมในเครื่องนี้ เข้าร่วมหรือสร้างเกมก่อน</p>}
       {games !== null && games.length > 0 && (
-        <ul aria-label="เกมของฉัน" className="my-games__list">
+        <ul aria-label="เกมของฉัน" className="history__list">
           {games.map((g) => {
             const log = g.log;
             return log === 'unreachable' ? (
-              <li key={g.token} className="my-games__row">
-                <span role="alert" className="my-games__error">
+              <li key={g.token} className="history__row">
+                <span role="alert" className="history__error">
                   โหลดเกมนี้ไม่ได้ ลองใหม่ภายหลัง
                 </span>
               </li>
             ) : (
-              <li key={g.token} className="my-games__row">
-                <span className="my-games__info">
+              <li key={g.token} className="history__row">
+                <span className="history__info">
                   <strong>{log.game.name}</strong> — {statusText(log.game)}
                 </span>
                 <Button aria-label={`ดูสรุป ${log.game.name}`} onClick={() => setOpen({ token: g.token, log })}>

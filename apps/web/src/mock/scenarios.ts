@@ -655,6 +655,18 @@ const LONG_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>
   [LONG_ROWS[0].token]: { 'GET /api/game': ok(asGame(LONG_ROWS[0], withPlayers(STARTED_GAME, 4))), 'GET /api/game/log': ok(atDay(PLAYING_LOG, LONG_ROWS[0].gameId, 3)) },
   [LONG_ROWS[1].token]: { 'GET /api/game': ok(asGame(LONG_ROWS[1], withPlayers(LOBBY_GAME, 2))) },
 };
+/**
+ * ISK-208 (my-games-long): the rows of design-e3 with the longest game name on the first one, and 15 more copies of 'หอระฆังเงียบ'
+ * (each its own game id + token) = 20 rows, so the real-use run can scroll to the last row and open its ⋯ menu.
+ */
+const MG_LONG_FIRST = e3Row('mg-long-0', HOME_LONG_GAME_NAME, 'H4PM9X', 2 * E_HOUR);
+const MG_LONG_COPIES = Array.from({ length: 15 }, (_, i) => e3Row(`mg-long-${i + 1}`, E3_ROWS[1].gameName, 'B8WQ3N', 26 * E_HOUR));
+const MY_GAMES_LONG_ROWS: readonly KnownSession[] = [MG_LONG_FIRST, ...E3_ROWS.slice(1), ...MG_LONG_COPIES];
+const MY_GAMES_LONG_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>> = {
+  ...E3_REPLIES,
+  [MG_LONG_FIRST.token]: { 'GET /api/game': ok(asGame(MG_LONG_FIRST, withPlayers(STARTED_GAME, 4))), 'GET /api/game/log': ok(atDay(PLAYING_LOG, MG_LONG_FIRST.gameId, 3)) },
+  ...Object.fromEntries(MG_LONG_COPIES.map((row) => [row.token, { 'GET /api/game': ok(asGame(row, withPlayers(LOBBY_GAME, 2))) }])),
+};
 /** ISK-244: the 6th room of the day from one IP. */
 const CREATE_LIMIT: MockReply = {
   status: 429,
@@ -786,6 +798,18 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: {},
     byToken: E3_REPLIES,
     myGames: E3_ROWS,
+    room: room(BASE_ROOM),
+  },
+  // ISK-208: the real-use run of เกมของฉัน: 20 rows, the first with the longest game name (names cut with …, the ⋯ menu of the last row stays on screen)
+  {
+    id: 'my-games-long',
+    title: 'เกมของฉัน 20 เกม ชื่อยาวมาก',
+    note: 'เหมือน design-e3 แต่แถวแรกชื่อ "ตำนานหุบเขาเถ้าถ่านแห่งราตรีอำพันที่ไม่มีวันสิ้นสุด" และมี "หอระฆังเงียบ" เพิ่มอีก 15 เกม (รวม 20 แถว)',
+    session: 'guest',
+    screens: ['home'],
+    http: {},
+    byToken: MY_GAMES_LONG_REPLIES,
+    myGames: MY_GAMES_LONG_ROWS,
     room: room(BASE_ROOM),
   },
   // ISK-232: the UI-E4 board's waiting room: ป้าย 'เจ้าของห้อง', [เริ่มผจญภัย] and "รอต้นสร้างตัวละครอีก 1 คน" (ISK-210 draws it).

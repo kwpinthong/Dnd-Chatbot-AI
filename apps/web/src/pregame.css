@@ -1847,20 +1847,345 @@
   }
 }
 
-/* ---------- ISK-022: เกมของฉัน on the home page (a row wraps its buttons under the name on a phone) ---------- */
+/* ---------- ISK-022 / ISK-208: เกมของฉัน (UI-E3). The page is PageLayout without aside; the board's main is 1100 px wide (padding included). ---------- */
+.my-games-page.page-layout {
+  max-width: 1100px;
+  grid-template-areas:
+    'head'
+    'main';
+  row-gap: 22px;
+  /* the board's body text is 15 px (the app's is 16) */
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.my-games-page .page-layout__main {
+  gap: 14px;
+}
+
+.my-games-page .page-layout__head {
+  flex-wrap: nowrap;
+}
+
+/* the filters: the board's .seg (340 px, the checked one is a tinted cell) */
+.my-games__seg {
+  display: flex;
+  width: 340px;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.my-games__seg button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.my-games__seg button[aria-checked='true'] {
+  background: color-mix(in srgb, var(--highlight) 16%, var(--panel2));
+  color: var(--text);
+  font-weight: 600;
+}
+
+.my-games__seg button:hover:not(:disabled) {
+  border-color: transparent;
+}
+
 .my-games__list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-/* ISK-137 (E3): one card per game; the status is a word in a pill, the colour only helps */
-.my-games__list {
+/* one game: cover | name + status + meta | the one main button (the ⋯ sits left of it, outside the grid so the button keeps the board's place) */
+.my-games__row {
+  position: relative;
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: 120px 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: 14px;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  line-height: 1.6;
 }
 
-.my-games__row {
+.my-games__cover {
+  position: relative;
+  height: 84px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--panel2);
+}
+
+.my-games__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.my-games__info,
+.my-games__why {
+  min-width: 0;
+  /* room for the ⋯ that sits over the free end of this column */
+  padding-right: 52px;
+}
+
+.my-games__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.my-games__head h2 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 19px;
+}
+
+.my-games__chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.my-games__chip--ok {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 50%, transparent);
+}
+
+.my-games__chip--warn {
+  color: var(--highlight);
+  border-color: color-mix(in srgb, var(--highlight) 50%, transparent);
+}
+
+.my-games__chip--meta {
+  border-color: var(--line);
+}
+
+.my-games__chip--bad {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+}
+
+.my-games__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.my-games__actions {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+
+.my-games__actions .btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.my-games__actions .my-games__retry {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+/* the error row of the board: ✕, what happened, [ลองอีกครั้ง] */
+.my-games__row--error {
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  padding: 18px;
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+}
+
+.my-games__why strong {
+  font-weight: 600;
+}
+
+.my-games__help {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ⋯: 44 x 44 (the dots only), placed in the free space left of the main button */
+.my-games__menu {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  margin-right: 8px;
+  transform: translateY(-50%);
+}
+
+.my-games__more {
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.my-games__more:hover:not(:disabled),
+.my-games__more[aria-expanded='true'] {
+  border-color: var(--line);
+  background: var(--panel2);
+  color: var(--text);
+}
+
+.my-games__pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 220px;
+  padding: 4px;
+  background: var(--panel2);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px var(--shadow-ink);
+}
+
+.my-games__pop--up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.my-games__item {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 44px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 15px;
+}
+
+.my-games__item:hover:not(:disabled),
+.my-games__item:focus-visible {
+  background: color-mix(in srgb, var(--highlight) 12%, var(--panel2));
+}
+
+.my-games__note,
+.my-games__none {
+  margin: 0;
+  color: var(--muted);
+}
+
+.my-games__history {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.my-games__history:hover:not(:disabled) {
+  color: var(--text);
+}
+
+/* phone: the cover is smaller, the buttons go under the text across the row (the ⋯ beside the main button) */
+@media (max-width: 767.98px) {
+  .my-games-page.page-layout {
+    row-gap: 16px;
+  }
+
+  .my-games-page .page-layout__head {
+    flex-wrap: wrap;
+  }
+
+  .my-games-page .page-layout__actions,
+  .my-games__seg {
+    width: 100%;
+  }
+
+  .my-games__row {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 12px 14px;
+  }
+
+  .my-games__cover {
+    height: 64px;
+  }
+
+  .my-games__info,
+  .my-games__why {
+    padding-right: 0;
+  }
+
+  .my-games__head {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .my-games__actions {
+    grid-column: 1 / -1;
+  }
+
+  .my-games__actions > .btn {
+    flex: 1;
+  }
+
+  .my-games__menu {
+    position: static;
+    margin: 0;
+    transform: none;
+  }
+
+  .my-games__more {
+    border-color: var(--line);
+  }
+
+  .my-games__row--error {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+/* ISK-208: the old games list (GameHistory) behind [ดูประวัติเกมเก่า]: a plain card per game, its buttons wrap under the name on a phone */
+.history__list {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1873,59 +2198,14 @@
   min-width: 0;
 }
 
-.my-games__status {
-  align-self: flex-start;
-  padding: 2px var(--space-3);
-  border: var(--line-w) solid var(--line-strong);
-  border-radius: var(--radius-pill);
-}
-
-.my-games__status[data-state='playing'] {
-  color: var(--success);
-  border-color: var(--success);
-}
-
-.my-games__status[data-state='setup'],
-.my-games__status[data-state='lobby'] {
-  color: var(--highlight);
-  border-color: var(--highlight);
-}
-
-.my-games__status[data-state='closed'],
-.my-games__status[data-state='offline'],
-.my-games__status[data-state='kicked'] {
-  color: var(--danger);
-  border-color: var(--danger);
-}
-
-.my-games__error {
-  margin: 0;
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.my-games__info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.history__info {
   flex: 1 1 12rem;
   min-width: 0;
 }
 
-.my-games__status {
-  color: var(--muted);
+.history__error {
+  color: var(--danger);
   font-size: var(--text-sm);
-}
-
-.my-games__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.my-games .btn {
-  min-height: 44px;
-  min-width: 44px;
 }
 
 /* ISK-191: the random personality button, right-aligned above the personality field */

@@ -181,17 +181,16 @@ export function App({ apiBaseUrl, sessions }: { apiBaseUrl: string; sessions?: r
           {summary ? (
             <GameSummaryPage apiBaseUrl={apiBaseUrl} token={summary} onBack={() => setSummary(null)} onEnterRound={enterRound} />
           ) : (
-            <>
-              <MyGames
-                apiBaseUrl={apiBaseUrl}
-                onOpen={openGame}
-                onCreate={() => {
-                  setView('home');
-                  setGuestView('create');
-                }}
-              />
-              <GameHistory apiBaseUrl={apiBaseUrl} onClose={() => setView('home')} onEnterRound={enterRound} />
-            </>
+            <MyGames
+              apiBaseUrl={apiBaseUrl}
+              onOpen={openGame}
+              onCreate={() => {
+                setView('home');
+                setGuestView('create');
+              }}
+              // ISK-208: the old games list is behind [ดูประวัติเกมเก่า]; its [ปิด] folds it again
+              history={(close) => <GameHistory apiBaseUrl={apiBaseUrl} onClose={close} onEnterRound={enterRound} />}
+            />
           )}
         </>
       )}
