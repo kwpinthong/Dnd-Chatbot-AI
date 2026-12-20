@@ -319,6 +319,81 @@ describe('GEN-057 AI GM turn loop', { timeout: 60_000 }, () => {
     expect(turnRows()).toEqual([expect.objectContaining({ status: 'applied' })]);
   });
 
+  describe('ISK-277 the AI refuses the request (HTTP 400)', () => {
+    const REJECTED = 'AI GM ติดขัด: AI ปฏิเสธคำขอของเทิร์นนี้ (400) กดลองใหม่ซ้ำจะได้ผลเดิม ให้ผู้ดูแลเว็บดูเหตุผลที่หน้า admin › การใช้ AI ของเกมนี้ action ทุกอันยังอยู่';
+    const STUCK = 'AI GM ติดขัด สรุปผลเทิร์นนี้ไม่ได้ action ทุกอันยังอยู่ กด "ลองใหม่" ได้';
+    const failWith = (error: 'provider_error' | 'rate_limited' | 'timeout', detail: string, retryable = false): AiCallResult => ({
+      ok: false,
+      error,
+      detail,
+      usage: null,
+      retryable,
+      latencyMs: 0,
+    });
+    const BAD_REQUEST = 'http 400 invalid_request_error: mock';
+    const texts = ['ขโมยขนม', 'ร้องเพลง', 'เต้นรำ'];
+
+    it('ISK-277_C1_rejected_message_for_everyone', async () => {
+      await boot({}, (req) => (isTurn(req) ? failWith('provider_error', BAD_REQUEST) : undefined));
+      const t = await startedTable(server!, false);
+      const clients = [await enter(t.a), await enter(t.b), await enter(t.c)];
+      for (const [i, c] of clients.entries()) await send(c, texts[i]!);
+      for (const c of clients) {
+        const shown = await c.waitFor(gmStuck);
+        expect(shown.gmStatus).toEqual({ code: 'stuck', canRetry: true, message: REJECTED });
+        expect(shown.you.action?.text).toBe(texts[clients.indexOf(c)]);
+      }
+      expect(provider.requests.filter(isTurn)).toHaveLength(1);
+      expect(turnRows()).toEqual([]);
+    });
+
+    it.each([
+      ['timeout', failWith('timeout', 'timeout', true)],
+      ['500', failWith('provider_error', 'http 500 api_error: Overloaded', true)],
+      ['429', failWith('rate_limited', 'http 429 rate_limit_error: x', true)],
+      ['413', failWith('provider_error', 'http 413 request_too_large: x')],
+    ])('ISK-277_C2_other_failures_keep_old_message[%s]', async (_name, result) => {
+      await boot({}, (req) => (isTurn(req) ? result : undefined));
+      const t = await startedTable(server!, false);
+      const clients = [await enter(t.a), await enter(t.b), await enter(t.c)];
+      for (const [i, c] of clients.entries()) await send(c, texts[i]!);
+      const shown = await clients[0]!.waitFor(gmStuck);
+      expect(shown.gmStatus).toEqual({ code: 'stuck', canRetry: true, message: STUCK });
+      expect(provider.requests.filter(isTurn).length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('ISK-277_C3_repair_rejected', async () => {
+      await boot({}, (req) => {
+        if (!isTurn(req)) return undefined;
+        if (req.purpose === 'gm_repair') return failWith('provider_error', BAD_REQUEST);
+        const proposal = mockTurnProposal(contextOf<TurnContext>(req));
+        proposal.actions[0]!.actionId = 'act-made-up';
+        return mockReply.ok(proposal);
+      });
+      const t = await startedTable(server!, false);
+      const clients = [await enter(t.a), await enter(t.b), await enter(t.c)];
+      for (const [i, c] of clients.entries()) await send(c, texts[i]!);
+      const shown = await clients[0]!.waitFor(gmStuck);
+      expect(shown.gmStatus).toEqual({ code: 'stuck', canRetry: true, message: REJECTED });
+      expect(provider.requests.filter(isTurn).map((r) => r.purpose)).toEqual(['gm_adjudicate', 'gm_repair']);
+    });
+
+    it('ISK-277_C4_retry_after_rejected', async () => {
+      await boot({}, (req) => (isTurn(req) ? failWith('provider_error', BAD_REQUEST) : undefined));
+      const t = await startedTable(server!, false);
+      const clients = [await enter(t.a), await enter(t.b), await enter(t.c)];
+      for (const [i, c] of clients.entries()) await send(c, texts[i]!);
+      expect((await clients[0]!.waitFor(gmStuck)).gmStatus).toMatchObject({ message: REJECTED });
+      provider.use(() => undefined);
+      clients[0]!.send({ type: 'retry' });
+      for (const c of clients) {
+        const next = (await c.waitFor(at(1, 'EOSORIA', 2))) as RoomState;
+        expect(next.gmStatus).toBeNull();
+      }
+      expect(turnRows()).toEqual([expect.objectContaining({ status: 'applied' })]);
+    });
+  });
+
   it('GEN-068 / Q-156: the AI GM turn applies the period weather (Storm outdoors: Stamina +1; indoors: no extra)', async () => {
     await boot({}, noRoll);
     const t = await startedTable(server!, false);

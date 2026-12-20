@@ -34,6 +34,9 @@ export function createMockProvider(config: AiConfig, script?: MockScript, answer
       if (!steps) {
         // AI_MOCK_FAIL (Q-177): a dev run sees what a failing provider does to the game.
         const fail = config.mockFail?.[req.purpose];
+        if (fail === 'provider_error_400') {
+          return { ok: false, error: 'provider_error', detail: 'http 400 invalid_request_error: mock', usage: null, retryable: false, latencyMs: 0 };
+        }
         if (fail) return mockReply.fail(fail);
         const input = estimateTokens([...req.system.map((b) => b.text), ...req.messages.map((m) => m.text)].join('\n'));
         const json =
