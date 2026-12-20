@@ -45,6 +45,7 @@ function detail(d: Partial<AiUsageGameResponse> = {}): AiUsageGameResponse {
     byModel: [{ model: 'claude-sonnet-5-5', priced: true, totals: C1_TOTALS }],
     failures: [],
     refusals: [],
+    recentFailures: [],
     ...d,
   };
 }

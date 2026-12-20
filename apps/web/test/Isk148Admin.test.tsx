@@ -29,6 +29,7 @@ const DETAIL: AiUsageGameResponse = {
   byPeriod: [],
   byModel: [{ model: 'claude-sonnet-5-5', priced: true, totals: T }],
   failures: [],
+  recentFailures: [],
   refusals: [
     { at: '2026-11-22T11:58:00.000Z', purpose: 'gm_adjudicate', stage: 'first', errors: [{ code: 'stamina_cost_mismatch', path: 'actions[0].staminaCost', message: 'general costs 3, got 99', got: '99' }], proposal: '{"a":1}' },
     { at: '2026-11-22T11:59:00.000Z', purpose: 'npc_dialogue', stage: 'repair', errors: [{ code: 'too_long', path: 'line', message: 'over 200', got: '240' }], proposal: '{"b":2}' },

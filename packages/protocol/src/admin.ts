@@ -146,6 +146,22 @@ export const GmRefusal = z.strictObject({
 });
 export type GmRefusal = z.infer<typeof GmRefusal>;
 
+/**
+ * ISK-276: one failed AI call of a game. `detail` is the provider's reason (after `<kind>: `) only for
+ * provider_error, rate_limited and timeout; other kinds can carry the AI's answer, so it is null.
+ */
+export const UsageFailedCall = z.strictObject({
+  at: z.string(),
+  purpose: z.string(),
+  day: z.number().int().nullable(),
+  phase: z.string().nullable(),
+  turn: z.number().int().nullable(),
+  kind: z.string(),
+  attempt: z.number().int(),
+  detail: z.string().nullable(),
+});
+export type UsageFailedCall = z.infer<typeof UsageFailedCall>;
+
 /** 200 from GET /api/admin/ai-usage/:gameId. */
 export const AiUsageGameResponse = z.strictObject({
   generatedAt: z.string(),
@@ -158,5 +174,7 @@ export const AiUsageGameResponse = z.strictObject({
   failures: z.array(UsageFailure),
   /** GEN-199: the newest refused answers of this game, newest first. */
   refusals: z.array(GmRefusal),
+  /** ISK-276: the newest failed AI calls of this game (at most 50), newest first. */
+  recentFailures: z.array(UsageFailedCall),
 });
 export type AiUsageGameResponse = z.infer<typeof AiUsageGameResponse>;
