@@ -66,7 +66,7 @@ describe('ISK-154 map', { timeout: 60_000 }, () => {
     expect(tier(v, 'inn')).toMatchObject({ tier: 'clear', name: INN, zone: 'โซนใจกลางเมือง' });
     for (const id of ['temple', 'community']) expect(tier(v, id), id).toMatchObject({ tier: 'faint', name: expect.any(String), zone: expect.any(String) });
     expect(tier(v, 'temple')!.travel).toMatchObject({ id: 'โบสถ์', action: 'go' });
-    expect(tier(v, 'forest')).toEqual({ id: 'forest', tier: 'fog', name: null, zone: null, travel: null, visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null });
+    expect(tier(v, 'forest')).toEqual({ id: 'forest', tier: 'fog', name: null, zone: null, travel: null, visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null, connects: [] });
   });
 
   it('ISK-154_C3_astral_hidden', async () => {

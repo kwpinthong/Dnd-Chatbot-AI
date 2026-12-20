@@ -50,7 +50,7 @@ export function mapViewOf(db: DbOrTx, assets: GameAssets, gameId: string, viewer
       you: null,
       places: locations.map((l) => {
         const place = map.place(l.name);
-        return { id: l.id, tier: 'clear' as const, name: l.name, zone: place?.zone ?? null, travel: null, visits: null, description: orNull(l.description), nowNote: orNull(timeOfDay === 'day' ? l.dayNote : l.nightNote), npcsSeen: [], travelCost: null };
+        return { id: l.id, tier: 'clear' as const, name: l.name, zone: place?.zone ?? null, travel: null, visits: null, description: orNull(l.description), nowNote: orNull(timeOfDay === 'day' ? l.dayNote : l.nightNote), npcsSeen: [], travelCost: null, connects: [...l.connects] };
       }),
       people: presences.flatMap((p) => personOf(p, () => true)),
       lastSeen: [],
@@ -80,12 +80,15 @@ export function mapViewOf(db: DbOrTx, assets: GameAssets, gameId: string, viewer
     if (placeId !== null && npc !== undefined) npcsSeen.set(placeId, [...(npcsSeen.get(placeId) ?? []), { id: npc.id, name: shownNpcName(assets, gameId, memberId, npc, bonds.get(npc.id)) }]);
   }
 
+  const tierOf = (id: string) => (known.has(id) ? ('clear' as const) : linked.has(id) ? ('faint' as const) : ('fog' as const));
+  // ISK-280: the ids this viewer sees as clear / faint (an undiscovered rift is not sent at all, so it is never named).
+  const seen = new Set(locations.flatMap((l) => (map.place(l.name)?.tags.includes(PLACE_TAG.rift) && !known.has(l.id) ? [] : tierOf(l.id) === 'fog' ? [] : [l.id])));
   const places = locations.flatMap((l): MapView['places'] => {
     const place = map.place(l.name);
     const isKnown = known.has(l.id);
     if (place?.tags.includes(PLACE_TAG.rift) && !isKnown) return [];
-    const tier = isKnown ? ('clear' as const) : linked.has(l.id) ? ('faint' as const) : ('fog' as const);
-    const none = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null };
+    const tier = tierOf(l.id);
+    const none = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null, connects: [] };
     if (tier === 'fog') return [{ id: l.id, tier, name: null, zone: null, travel: null, ...none }];
     const go = destinations.get(l.name);
     const travel = go?.d ?? null;
@@ -103,6 +106,7 @@ export function mapViewOf(db: DbOrTx, assets: GameAssets, gameId: string, viewer
         npcsSeen: npcsSeen.get(l.id) ?? [],
         // The same sheet the travel route sends: only a place you can go to now has a cost.
         travelCost: go && go.d.action === 'go' ? { turns: go.zone.arrives === 'next_turn' ? (1 as const) : (0 as const), stamina: go.zone.staminaCost } : null,
+        connects: l.connects.filter((id) => seen.has(id)),
       },
     ];
   });

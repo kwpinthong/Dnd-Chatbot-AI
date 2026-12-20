@@ -52,7 +52,7 @@ const lobby = (scenario: string, url = base(scenario)) => render(<Lobby apiBaseU
 async function toSpawnStep() {
   await screen.findByRole('list', { name: 'ของติดตัวที่เลือก' });
   fireEvent.click(button('ถัดไป: ตรวจทาน'));
-  fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันตัวละคร' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันและเข้าสู่โลก' }));
   return screen.findByRole('button', { name: 'เข้าเมือง' });
 }
 
@@ -191,11 +191,11 @@ describe('C2-C5 / C8 the newcomer prepares before Play', () => {
     await banner();
     fireEvent.click(await toSpawnStep());
 
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
     const story = await within(card).findByText(/คุณลืมตาขึ้นท่ามกลางกองจานสกปรก/);
     expect(story.textContent).toContain('เรื่องราวก่อนคุณมาถึง: สามวันก่อน หอนาฬิกากลางเมืองหยุดเดิน');
     expect(fetchSpy.mock.calls.filter(([u, init]) => String(u).endsWith('/api/game/spawn') && init?.method === 'POST')).toHaveLength(1);
-    fireEvent.click(within(card).getByRole('button', { name: 'เริ่มเล่น' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'เริ่มวันที่ 4' }));
     expect(await screen.findByText('เชื่อมต่อแล้ว')).toBeTruthy();
     expect(screen.queryByText(/คุณกำลังเข้าร่วมเกมที่เริ่มไปแล้ว/)).toBeNull();
   });

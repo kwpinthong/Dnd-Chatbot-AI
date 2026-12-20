@@ -832,6 +832,11 @@ export const personalityRollText = {
   keep: 'เก็บของเดิม',
 } as const;
 
+/** ISK-216 (UI-E7): the line under the kept item on the review step; the skill is picked on its own, so this never says the item gives it. */
+export const reviewGearText = {
+  skillPicked: (name: string, trigger: string | null, rank: string | null) => ['สกิลที่เลือก: ' + name, trigger, rank ? `แรงก์ ${rank}` : null].filter(Boolean).join(' · '),
+};
+
 /** ISK-215: the words of character step 2 (UI-E6): the offer as two groups of cards, the reroll, the next button that also saves. */
 export const lootText = {
   region: 'ของติดตัว',
@@ -907,4 +912,20 @@ export const homeText = {
       offline: 'ต่อไม่ได้',
     },
   },
+} as const;
+
+/** ISK-218: "สไตล์ของฉัน" (UI-E9). `how` is checked against learning/style.ts: the AI gets the 3 most used enabled items (toneLine), not all of them. */
+export const myStyleText = {
+  title: 'สไตล์ของฉัน',
+  subtitle: 'AI จำวิธีเล่าเรื่องที่เจ้าชอบจากเกมก่อนๆ ปิดหรือลบได้ทุกข้อ',
+  needCode: 'ใส่รหัสผู้เล่นเพื่อดูสไตล์',
+  needCodeHint: 'ใช้รหัสเดียวกับที่ใส่ตอนเข้าเกม',
+  list: (n: number) => `สิ่งที่ AI จำได้ ${n} ข้อ`,
+  games: (n: number) => `จาก ${n} เกม`,
+  remove: (label: string) => `ลบ ${label}`,
+  how: { title: 'AI ใช้ข้อมูลนี้อย่างไร', text: 'ข้อที่เปิดไว้จะถูกส่งให้ผู้เล่าเรื่องตอนเริ่มเกมใหม่ เพื่อนในห้องไม่เห็นรายการนี้ (ส่งสูงสุด 3 ข้อที่ใช้บ่อยสุด)' },
+  all: { title: 'ลบทั้งหมด', text: 'AI จะเริ่มเรียนรู้ใหม่ตั้งแต่เกมหน้า', button: 'ลบความจำทั้งหมด' },
+  code: { label: 'รหัสผู้เล่น', hint: 'รหัสที่ใช้ตอนเข้าเกม ไม่ถูกเก็บในเครื่องนี้', submit: 'ดูสไตล์', loading: 'กำลังดู…', missing: 'ใส่รหัสผู้เล่น' },
+  empty: { title: 'ยังไม่มีสไตล์ที่เก็บ', text: 'จะมีเมื่อเกมที่เข้าร่วมด้วยรหัสนี้จบลง' },
+  confirm: { title: 'ลบความจำสไตล์ทั้งหมด?', text: 'สไตล์ทุกเกมของรหัสนี้จะถูกลบจริง ย้อนกลับไม่ได้', yes: 'ลบเลย', no: 'ยกเลิก' },
 } as const;

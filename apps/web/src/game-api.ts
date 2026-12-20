@@ -17,6 +17,8 @@ import {
   OriginResponse,
   PlayerStyleResponse,
   type PlayerStyleRequest,
+  type PlayerStyleItemRequest,
+  type PlayerStyleItemDeleteRequest,
   type GameMemorySetting,
   type InventoryView,
   type MemorySourceGame,
@@ -330,6 +332,25 @@ export async function playerStyleCall(baseUrl: string, action: 'view' | 'delete'
   if (answer.res.status === 403) return { kind: 'error', message: WRONG_PLAYER_CODE };
   const error = ApiError.safeParse(answer.json);
   if (error.success && error.data.code === 'invalid_input') return { kind: 'error', message: Object.values(error.data.fields).join(' / ') || error.data.message };
+  return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
+}
+
+/** ISK-235: one style item on/off (PUT) or deleted for good (POST); the body carries the verb (the English tag), never the Thai label. */
+export async function playerStyleItemCall(baseUrl: string, op: { kind: 'set'; verb: string; enabled: boolean } | { kind: 'delete'; verb: string }, playerCode: string): Promise<PlayerStyleResult> {
+  const set = op.kind === 'set';
+  const body: PlayerStyleItemRequest | PlayerStyleItemDeleteRequest = set ? { playerCode, verb: op.verb, enabled: op.enabled } : { playerCode, verb: op.verb };
+  const answer = await send(apiUrl(baseUrl, set ? '/api/style/item' : '/api/style/item/delete'), {
+    method: set ? 'PUT' : 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!answer) return { kind: 'error', message: UNREACHABLE };
+  if (answer.res.ok) {
+    const parsed = PlayerStyleResponse.safeParse(answer.json);
+    return parsed.success ? { kind: 'ok', data: parsed.data } : { kind: 'error', message: UNREACHABLE };
+  }
+  if (answer.res.status === 403) return { kind: 'error', message: WRONG_PLAYER_CODE };
+  const error = ApiError.safeParse(answer.json);
   return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
 }
 

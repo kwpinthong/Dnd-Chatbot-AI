@@ -12,7 +12,7 @@ const INN = 'โรงเตี๊ยมและกิลด์นักเด�
 const ZONE = 'โซนใจกลางเมือง (Central Zone)';
 const noop = () => {};
 const dest = (id: string) => ({ id, name: id, tags: [] as ('safe' | 'hazard')[], note: null, action: 'go' as const });
-const seen = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null };
+const seen = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null, connects: [] };
 const listView: MapView = {
   ...F[0]!,
   places: [

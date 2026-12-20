@@ -26,6 +26,21 @@ describe('AI_MOCK_FAIL (Q-177)', () => {
     expect(await mock.call(request('gm_weather'))).toMatchObject({ ok: true });
   });
 
+  it('ISK-277_C5_provider_error_400', async () => {
+    const mock = providerFor(loadAiConfig({ AI_PROVIDER: 'mock', AI_MOCK_FAIL: 'gm_adjudicate:provider_error_400' }));
+    expect(await mock.call(request('gm_adjudicate'))).toEqual({
+      ok: false,
+      error: 'provider_error',
+      detail: 'http 400 invalid_request_error: mock',
+      usage: null,
+      retryable: false,
+      latencyMs: 0,
+    });
+    const timeout = providerFor(loadAiConfig({ AI_PROVIDER: 'mock', AI_MOCK_FAIL: 'gm_adjudicate:timeout' }));
+    expect(await timeout.call(request('gm_adjudicate'))).toMatchObject({ ok: false, error: 'timeout', retryable: true });
+    expect(() => loadAiConfig({ AI_MOCK_FAIL: 'gm_adjudicate:nope' })).toThrow(/provider_error_400/);
+  });
+
   it('is empty by default and refuses a value it does not know, naming the variable', () => {
     expect(loadAiConfig({ AI_PROVIDER: 'mock' }).mockFail).toEqual({});
     expect(() => loadAiConfig({ AI_MOCK_FAIL: 'narrate_player:slow' })).toThrow(/AI_MOCK_FAIL/);

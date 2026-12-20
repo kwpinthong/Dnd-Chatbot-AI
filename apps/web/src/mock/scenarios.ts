@@ -75,6 +75,13 @@ export interface MockScenario {
 const ok = (body: unknown): MockReply => ({ status: 200, body });
 
 const ROOM_STATES = F.RoomState.map((s) => RoomState.parse(s));
+
+/** ISK-277: the 'stuck' room, with the message the server sends when the AI answers HTTP 400. */
+const REJECTED_MESSAGE = 'AI GM ติดขัด: AI ปฏิเสธคำขอของเทิร์นนี้ (400) กดลองใหม่ซ้ำจะได้ผลเดิม ให้ผู้ดูแลเว็บดูเหตุผลที่หน้า admin › การใช้ AI ของเกมนี้ action ทุกอันยังอยู่';
+function rejectedState(): RoomState {
+  const stuck = ROOM_STATES.find((s) => s.gmStatus)!;
+  return { ...stuck, gmStatus: { ...stuck.gmStatus!, message: REJECTED_MESSAGE } };
+}
 const ENTRIES = F.RoomEntry.map((e) => RoomEntry.parse(e));
 // The fixture says 3 sent while nobody has (GEN-131): the counter must start from the real number.
 const BASE_ROOM: RoomState = { ...ROOM_STATES[0]!, submittedCount: 0 };
@@ -385,6 +392,10 @@ const LONG_THAI_NAME = 'ลูกประคำเงินแห่งเต�
 const LONG_ITEM_TEXT = 'ลูกประคำเงินเก่าแก่ที่ส่งต่อกันมาหลายชั่วอายุคน ให้ความอบอุ่นแก่ผู้ถือและคนรอบข้างในยามค่ำคืนอันหนาวเหน็บ '.repeat(8).slice(0, 400);
 const LONG_ITEM: LootOption = { ...E6_ITEMS[0]!, name: `Silver Rosary of Hearth (${LONG_THAI_NAME})`, description: LONG_ITEM_TEXT };
 const LONG_LOOT = { loot: { ...E6_LOOT.loot, offer: { ...E6_LOOT.loot.offer, items: [LONG_ITEM, E6_ITEMS[1]!, E6_ITEMS[2]!] } } };
+/** ISK-216 (review-long): the E7 review with a 40-letter name, a 400-letter personality and the item with the 40-letter Thai name (LONG_ITEM). */
+const REVIEW_LONG_NAME = [...'ไคลันผู้เดินทางข้ามโลกแห่งเงาจันทร์อำพันนิรันดร์กาลนานแสนนาน'].slice(0, 40).join('');
+const REVIEW_LONG_TEXT = [...'เด็กหนุ่มนักเดินทางผมน้ำตาลตาฟ้า สวมผ้าคลุมสีเขียว ชอบพกสมุดบันทึกเล่มเล็กและเดินทางไปทุกที่โดยไม่เคยหยุดพัก '.repeat(6)].slice(0, 400).join('');
+const REVIEW_LONG_LOOT = { loot: { ...E7_LOOT.loot, chosen: { ...E7_LOOT.loot.chosen, item: LONG_ITEM } } };
 /** UI-E8: a rare start at the library; ไค with the Blessing status, 40/40, nobody with them, day 1. */
 const E8_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? {
   ...ORIGIN.origin,
@@ -398,16 +409,26 @@ const E8_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? {
   illness: null,
   narration: 'เจ้าลืมตาขึ้นบนหน้าผาเหนือหุบเขา แสงจันทร์สีอำพันส่องลงบนมือที่มีรูนเรืองแสง',
 } : null;
-const E8_CHARACTER: CharacterView = { ...KAI_CHARACTER, editable: false, statuses: [{ label: 'อวยพร', kind: 'buff', description: 'โชคเข้าข้างเล็กน้อย', icon: { kind: 'builtin', name: 'fx-blessing' } }] };
+const E8_CHARACTER: CharacterView = { ...KAI_CHARACTER, editable: false, statuses: [{ label: 'อวยพร', kind: 'buff', description: 'โชคเข้าข้างเล็กน้อย', icon: { kind: 'builtin', name: 'fx-buff' } }] };
 /** UI-E9: three items of the style (games 3 / 2 / 1; the last one off). */
 const E9_STYLE = {
-  verbs: [{ verb: 'ชอบบรรยายฉากยาว', count: 3 }, { verb: 'NPC พูดสุภาพแบบโบราณ', count: 2 }, { verb: 'ไม่ชอบมุกตลกตอนต่อสู้', count: 1 }],
+  verbs: [{ verb: 'describe', count: 3 }, { verb: 'formal-speech', count: 2 }],
   summary: 'ชอบฉากยาว ๆ และบทพูดแบบโบราณ',
   items: [
-    { verb: 'ชอบบรรยายฉากยาว', label: 'ชอบบรรยายฉากยาว', games: 3, enabled: true },
-    { verb: 'NPC พูดสุภาพแบบโบราณ', label: 'NPC พูดสุภาพแบบโบราณ', games: 2, enabled: true },
-    { verb: 'ไม่ชอบมุกตลกตอนต่อสู้', label: 'ไม่ชอบมุกตลกตอนต่อสู้', games: 1, enabled: false },
+    { verb: 'describe', label: 'ชอบบรรยายฉากยาว', games: 3, enabled: true },
+    { verb: 'formal-speech', label: 'NPC พูดสุภาพแบบโบราณ', games: 2, enabled: true },
+    { verb: 'joke', label: 'ไม่ชอบมุกตลกตอนต่อสู้', games: 1, enabled: false },
   ],
+};
+/** ISK-218 (real use): 10 items, the first one a tag the label table does not know (the page shows the verb itself), 12 games. */
+const LONG_STYLE = {
+  verbs: E9_STYLE.verbs,
+  summary: E9_STYLE.summary,
+  items: Array.from({ length: 10 }, (_, i) => {
+    if (i === 0) return { verb: 'very-long-unknown-style-tag-from-old-save', label: 'very-long-unknown-style-tag-from-old-save', games: 12, enabled: true };
+    const base = E9_STYLE.items[(i - 1) % 3]!;
+    return { verb: `${base.verb}-${i + 1}`, label: base.label, games: Math.max(1, 12 - i), enabled: base.enabled };
+  }),
 };
 
 /** GET /api/game/surroundings with your own gauges changed, so the status column agrees with the lock (GEN-088). */
@@ -690,10 +711,24 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'my-style-data',
     title: 'สไตล์ของฉัน มีข้อมูล',
-    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: เห็นคำที่ใช้บ่อย + โทน',
+    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: เห็น 3 ข้อ พร้อมสวิตช์ จำนวนเกม และปุ่มลบ',
     session: 'player',
     screens: ['my-style'],
     http: { 'POST /api/style': ok({ style: MY_STYLE, optOut: false }), 'PUT /api/style/item': ok({ style: MY_STYLE, optOut: false }), 'POST /api/style/item/delete': ok({ style: MY_STYLE, optOut: false }) },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'my-style-long',
+    title: 'สไตล์ของฉัน ยาวที่สุด',
+    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: 10 ข้อ ข้อแรกเป็นแท็กที่ไม่รู้จัก (แสดง verb) จาก 12 เกม',
+    session: 'player',
+    screens: ['my-style'],
+    http: {
+      'POST /api/style': ok({ style: LONG_STYLE, optOut: false }),
+      'PUT /api/style/item': ok({ style: LONG_STYLE, optOut: false }),
+      'POST /api/style/item/delete': ok({ style: LONG_STYLE, optOut: false }),
+      'POST /api/style/delete': ok({ style: null, optOut: false }),
+    },
     room: room(BASE_ROOM),
   },
   { id: 'my-style-empty', title: 'สไตล์ของฉัน ยังไม่มี', note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: ขึ้นสถานะว่าง', session: 'player', screens: ['my-style'], http: { 'POST /api/style': ok({ style: null, optOut: false }) }, room: room(BASE_ROOM) },
@@ -811,6 +846,16 @@ export const SCENARIOS: readonly MockScenario[] = [
     screens: ['character'],
     http: { ...E6_HTTP, 'GET /api/game/character/loot': ok(E7_LOOT) },
     characterDraft: { step: 2, ...KAI_DRAFT },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'review-long',
+    title: 'ขั้น 3 ข้อความยาวที่สุด',
+    note: 'เหมือน design-e7 แต่ชื่อตัวละคร 40 ตัวอักษร คำบรรยายตัวตน 400 ตัวอักษร และชื่อของติดตัว 40 ตัวอักษร (การ์ดและ panel ต้องไม่ล้น ปุ่มไม่ถูกทับ)',
+    session: 'player',
+    screens: ['character'],
+    http: { ...E6_HTTP, 'GET /api/game/character': ok({ character: { ...KAI_CHARACTER, name: REVIEW_LONG_NAME, personality: REVIEW_LONG_TEXT } }), 'GET /api/game/character/loot': ok(REVIEW_LONG_LOOT) },
+    characterDraft: { step: 2, ...KAI_DRAFT, name: REVIEW_LONG_NAME, personality: REVIEW_LONG_TEXT },
     room: room(BASE_ROOM),
   },
   {
@@ -1175,6 +1220,8 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: {
       'GET /api/game/origin': ok({ view: 'player', origin: LONG_ORIGIN }),
       'GET /api/game/character': ok(F.CharacterResponse[0]),
+      // ISK-217: the start button says the day it starts on
+      'GET /api/game/timeline': ok({ view: 'player', at: { day: 1, phase: 'EOSORIA' }, ended: false, events: [] }),
     },
     room: room(BASE_ROOM),
   },
@@ -1336,6 +1383,7 @@ export const SCENARIOS: readonly MockScenario[] = [
       { afterMs: 3000, op: 'nextTurn' },
     ]),
   },
+  { id: 'stuck-rejected', title: 'AI GM ติดขัด (AI ปฏิเสธ 400)', note: 'ข้อความบอกว่าซ้ำแล้วได้ผลเดิม ปุ่มลองใหม่ยังอยู่', session: 'player', screens: ['play-lock'], http: {}, room: room(rejectedState()) },
   { id: 'stuck', title: 'AI GM ติดขัด', note: 'กดลองใหม่ได้', session: 'player', screens: ['play-lock'], http: {}, room: room(ROOM_STATES.find((s) => s.gmStatus)!) },
   {
     id: 'late-npc',
@@ -1675,6 +1723,7 @@ export const SCENARIOS: readonly MockScenario[] = [
   { id: 'admin-login-error', title: 'เข้าสู่ระบบผู้ดูแล: session หมดอายุ', note: 'กลับมาหน้ารหัสพร้อมข้อความ forbidden', session: 'guest', screens: ['ai-usage'], http: {}, room: room(BASE_ROOM) },
   { id: 'admin-usage', title: 'การใช้ AI', note: 'แถบ 7 แท็บ + ตารางรายเกม (กดชื่อเกมดูรายละเอียด + ตาราง AI ตอบที่ถูกตีกลับ)', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:id': ok(F.AiUsageGameResponse[0]) }, room: room(BASE_ROOM) },
   { id: 'admin-usage-mobile', title: 'การใช้ AI บนมือถือ', note: 'เปิดที่ 390px: ตารางเป็นรายการการ์ด', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:id': ok(F.AiUsageGameResponse[0]) }, room: room(BASE_ROOM) },
+  { id: 'admin-usage-failures', title: 'การใช้ AI: เรียก AI ไม่สำเร็จล่าสุด', note: 'หน้ารายละเอียดเกม: ตารางเรียก AI ไม่สำเร็จล่าสุดพร้อมเหตุผล (ISK-276)', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:gameId': ok(F.AiUsageGameResponse[1]) }, room: room(BASE_ROOM) },
   { id: 'admin-usage-empty', title: 'การใช้ AI: ยังไม่มีการเรียก', note: 'server ยังไม่เคยเรียก AI', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok({ ...F.AiUsageOverviewResponse[0], games: [], byPurpose: [], failures: [], totals: { calls: 0, okCalls: 0, failedCalls: 0, inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0, costUsdMicros: 0, unpricedCalls: 0 } }) }, room: room(BASE_ROOM) },
   { id: 'admin-usage-error', title: 'การใช้ AI: โหลดไม่ได้', note: 'ติดต่อ server ไม่ได้ มีปุ่มลองใหม่', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': { fail: 'network' } }, room: room(BASE_ROOM) },
   {

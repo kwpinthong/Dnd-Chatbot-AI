@@ -7,7 +7,7 @@ import nightImg from '../../assets/illustrations/map-city-night.webp';
 import { BottomSheet, Button, playText } from '../../ui/index.ts';
 import { Avatar } from '../chat/Bubbles.tsx';
 import { useCompact } from '../chat/useCompact.ts';
-import { placeArt } from '../place-art.ts';
+import { placeArt, placeCard } from '../place-art.ts';
 import { mapText as t } from './map-text.ts';
 import './map.css';
 
@@ -18,8 +18,6 @@ const H = 640;
 export type MapPins = Readonly<Record<string, { x: number; y: number }>>;
 export const DEFAULT_PINS: MapPins = Object.fromEntries(INDEX_PLACES.map((p) => [p.id, p.mapPin]));
 
-const CARDS = import.meta.glob<string>('../../assets/place-cards/*.webp', { eager: true, import: 'default' });
-const cardArt = (id: string) => CARDS[`../../assets/place-cards/${id}.webp`] ?? null;
 
 type MapPlace = MapView['places'][number];
 
@@ -28,7 +26,7 @@ function PlaceCard({ place, view, here, readOnly, bare = false, onMove, onTalk, 
   // the GM sees who stands here; a player's `people` is only the place they are at, so this is the same list
   const people = readOnly ? view.people.filter((m) => m.placeId === place.id) : [];
   // faint = heard of only: no picture of it yet
-  const img = place.tier === 'clear' ? (cardArt(place.id) ?? placeArt(place.id, view.phase)) : null;
+  const img = place.tier === 'clear' ? (placeCard(place.id) ?? placeArt(place.id, view.phase)) : null;
   const travel = place.travel;
   return (
     <section className="citymap__card" {...(bare ? {} : { role: 'dialog', 'aria-label': t.card(name) })}>

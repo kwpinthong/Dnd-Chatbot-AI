@@ -162,14 +162,286 @@
   }
 }
 
-/* ---------- My style (GEN-200): the top verbs as chips in one wrapping row ---------- */
-.my-style__verbs {
+/* ---------- My style (ISK-218, UI-E9): the list left (1fr), the cards right (380px); one column on a phone with the code card above the list ---------- */
+.pregame.my-style {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: none;
+  margin: 0;
+  padding: 20px 16px 96px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.my-style__main,
+.my-style__aside {
+  display: contents;
+}
+
+.my-style__head {
+  order: 0;
+}
+
+.my-style__code {
+  order: 1;
+}
+
+.my-style__box {
+  order: 2;
+}
+
+.my-style__optout {
+  order: 3;
+}
+
+.my-style__aside > .my-style__panel:not(.my-style__code):not(.my-style__optout) {
+  order: 4;
+}
+
+.my-style__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.my-style__subtitle {
+  margin: 0;
+  color: var(--muted);
+}
+
+.my-style__box,
+.my-style__panel {
+  position: relative;
+  min-width: 0;
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.my-style__panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
+  flex-direction: column;
+  gap: 12px;
+}
+
+.my-style__all {
+  gap: 10px;
+}
+
+.my-style__code .field {
+  margin: 0;
+}
+
+.my-style__code .pregame__actions {
+  margin-top: 0;
+}
+
+/* whole-pixel line heights in the code and opt-out cards, so the cards under them start on a whole pixel like the board's */
+.my-style__code .field label,
+.my-style__code .field__hint,
+.my-style__code .field-error {
+  line-height: 21px;
+}
+
+.my-style__optout .pregame__note {
+  line-height: 22px;
+}
+
+.pregame.my-style .btn {
+  min-height: 44px;
+}
+
+.my-style__h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.my-style__panel > .my-style__h2 {
+  margin-bottom: 0;
+}
+
+.my-style__help {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.my-style__list {
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.my-style__row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.my-style__line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.my-style__what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.my-style__what strong {
+  font-weight: 600;
+}
+
+.my-style__games {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.my-style__error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.pregame .my-style__switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  width: 42px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.my-style__track {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.my-style__track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.my-style__switch[aria-checked='true'] .my-style__track {
+  background: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.my-style__switch[aria-checked='true'] .my-style__track::after {
+  left: 21px;
+  background: var(--accent);
+}
+
+.pregame .my-style__bin {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.my-style__bin:hover {
+  border-color: var(--ornament);
+}
+
+.my-style__switch:focus-visible,
+.my-style__bin:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
+}
+
+/* an aria-disabled button keeps focus and is still a button: it needs the disabled look here */
+.my-style__switch[aria-disabled='true'],
+.my-style__bin[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pregame.my-style .my-style__danger {
+  align-self: flex-start;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.my-style__optout .pregame__note {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .pregame .my-style__switch {
+    width: 44px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .pregame.my-style {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 36px;
+    padding: 36px 80px 96px;
+  }
+
+  .my-style__main,
+  .my-style__aside {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .my-style__main,
+  .my-style__aside {
+    gap: 16px;
+  }
+
+  .my-style__main {
+    align-self: start;
+  }
+
+  .my-style__aside {
+    padding-top: 70px;
+  }
+
+  .my-style__title {
+    font-size: 38px;
+  }
+
+  .pregame.my-style .my-style__danger {
+    min-height: 40px;
+  }
 }
 
 /* ---------- Memory toggle (create game) ---------- */
@@ -380,110 +652,6 @@
 }
 
 /* ---------- Character steps ---------- */
-.wizard__head .pregame__title {
-  margin-bottom: 0;
-}
-
-.wizard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-}
-
-.wizard__main {
-  min-width: 0;
-}
-
-.wizard__summary {
-  order: -1;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  background: var(--bg);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-md);
-}
-
-.wizard__summary-body {
-  display: none;
-  margin: var(--space-2) 0 0;
-}
-
-.wizard__summary[data-open='true'] .wizard__summary-body {
-  display: block;
-}
-
-.wizard__summary-body div {
-  padding: var(--space-1) 0;
-}
-
-.wizard__summary-body dl {
-  margin: 0;
-}
-
-/* the picked picture; round and small on the phone sheet, a big framed portrait on desktop */
-.wizard__summary-avatar {
-  display: block;
-  width: 96px;
-  height: 96px;
-  margin: 0 auto var(--space-2);
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.review__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
-}
-
-.review__chips li {
-  padding: var(--space-1) var(--space-3);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-pill);
-}
-
-.review__chips small {
-  color: var(--muted);
-}
-
-.wizard__summary-body dt,
-.review__list dt {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.wizard__summary-body dd,
-.review__list dd {
-  margin: 0;
-}
-
-.review__name {
-  font-size: var(--text-xl);
-  line-height: 1.3;
-  margin: 0 0 var(--space-3);
-  color: var(--highlight);
-}
-
-.review__list {
-  margin: 0 0 var(--space-4);
-}
-
-.review__list dt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.review__list dd {
-  white-space: pre-wrap;
-}
-
-.review__stats,
 .loot__kept {
   list-style: none;
   margin: 0 0 var(--space-3);
@@ -493,7 +661,6 @@
   border-radius: var(--radius-sm);
 }
 
-.review__stats li,
 .loot__kept li {
   padding: var(--space-1) 0;
 }
@@ -902,11 +1069,6 @@
   margin-right: var(--space-1);
 }
 
-/* ISK-124: the review's status chips are a row inside the box, no extra panel of their own. */
-.review__stats.play-chips {
-  display: flex;
-}
-
 /* the ErrorState draws its own box; the retry button sits right under it */
 .loot__error {
   margin-top: var(--space-3);
@@ -921,29 +1083,52 @@
 }
 
 
-/* ---------- Origin card (4k): yours alone, over the play room ---------- */
+/* ---------- Origin card (4k, ISK-217 board UI-E8): yours alone, over the play room ---------- */
+/* The veil is the screen. Phone: it is the one scroller (the card, then the panel; the start button sticks to its bottom).
+   1024 px and up: it never scrolls; the card and the panel sit side by side, centred, and only the story (in the card)
+   and the panel (when it is taller than the screen) scroll. Never place-items:center on something that can outgrow it:
+   margin-block:auto centres a short page and stops a tall one at the edge (ISK-264). */
 .origin-veil {
   position: fixed;
   inset: 0;
   z-index: 20;
-  /* ISK-264: the veil is the screen and never scrolls; the card is a flex item that centres (margin auto) when it is
-     short and stops at the veil's edge when it is tall (never place-items:center on something that can outgrow it). */
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 80% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    radial-gradient(900px 500px at 0% 100%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%), var(--bg);
+}
+
+.origin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 600px;
+  min-width: 0;
+  margin: auto;
+  padding: 16px 16px 0;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .origin-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  gap: 14px;
+  min-width: 0;
   min-height: 0;
-  margin-block: auto;
-  padding: var(--space-5) var(--space-4);
-  background: var(--private-bg);
+  padding: 6px 10px;
+  border: 26px solid transparent;
+  border-image: url('./assets/frames/kit-panel.webp') 40 fill / 26px stretch;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent);
   color: var(--text);
+  text-align: center;
   overflow-wrap: anywhere;
   animation: origin-arrive 0.28s ease-out both;
 }
@@ -951,111 +1136,290 @@
 .origin-card__head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: var(--line-w) solid var(--ornament);
+  align-items: center;
+  gap: 14px;
   flex: none;
 }
 
-/* The middle (spawn, place, story, facts): the one part of the card that scrolls. */
+/* the picture shrinks with a short screen (220 px at the board's height) */
+.origin-card__pic {
+  position: relative;
+  width: 100%;
+  height: clamp(120px, 28vh, 220px);
+}
+
+.origin-card__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: 62% 40%;
+}
+
+.origin-card__private {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--private-bg);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* where you woke up: a caption on the picture's foot (the board has none; it adds no height) */
+.origin-card__where {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  text-align: left;
+}
+
+.origin-card__title {
+  margin: 0;
+  color: var(--highlight);
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.origin-card__rarity {
+  padding: 2px 10px;
+  border: var(--line-w) solid color-mix(in srgb, var(--highlight) 50%, transparent);
+  border-radius: var(--radius-pill);
+  color: var(--highlight);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* The middle (the story): the one part of the card that scrolls on a wide screen. */
 .origin-card__body {
   flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-bottom: var(--space-2);
+  min-height: 3.2em;
 }
 
 .origin-card__body:focus-visible {
   outline-offset: -2px;
 }
 
-.origin-card__private {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.origin-card__title {
-  margin: 0;
-  font-size: var(--text-md);
-  color: var(--muted);
-  font-family: var(--font-body);
-  font-weight: 500;
-}
-
-.origin-card__spawn {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-3);
-  margin: 0;
-  font-size: var(--text-xl);
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--highlight);
-}
-
-.origin-card__rarity {
-  padding: 0 var(--space-2);
-  border: var(--line-w) solid currentColor;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-  line-height: 1.8;
-}
-
-.origin-card__place {
-  margin: var(--space-1) 0 var(--space-4);
-  color: var(--muted);
-}
-
-/* The crossing story is long reading text: the paper card of the theme. */
-.origin-card__story {
-  padding: var(--space-3) var(--space-4);
-  background: var(--card-bg);
-  color: var(--card-text);
-  border-radius: var(--radius-sm);
-}
-
 .origin-card__story p {
   margin: 0;
-  color: var(--card-text);
+  color: var(--muted);
   white-space: pre-wrap;
 }
 
-.origin-card__facts {
-  margin: var(--space-4) 0 0;
-}
-
-.origin-card__facts div {
-  padding: var(--space-2) 0;
-  border-bottom: var(--line-w) solid var(--line);
-}
-
-.origin-card__facts dt {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.origin-card__facts dd {
-  margin: 0;
+.origin-card__story .skeleton {
+  margin-top: var(--space-3);
 }
 
 .origin-card__actions {
   flex: none;
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
+  gap: 14px;
+  padding-bottom: var(--space-2);
+  background: var(--panel);
 }
 
 .origin-card__actions .btn {
+  align-self: stretch;
   width: 100%;
   min-height: 44px;
+}
+
+.origin-card__actions[data-quiet] .btn:focus-visible {
+  outline: none;
+}
+
+/* what you have now */
+.origin-have {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding-bottom: 16px;
+}
+
+.origin-have__title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.origin-have__box {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px;
+  border: var(--line-w) solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.origin-have__gift {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.origin-have__gift .game-icon {
+  flex: none;
+  border-radius: 8px;
+}
+
+.origin-have__gift-text {
+  min-width: 0;
+}
+
+.origin-have__help {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.origin-have__label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.origin-have__chips {
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+/* the board's chip is a 26 px pill with a 22 px round picture (the chip is a read-out here, 24 px target at least) */
+.origin-have__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+
+.origin-have__chips .chip__btn {
+  min-height: 24px;
+  padding: 2px 10px 2px 3px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.origin-have__chips .game-icon {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50%;
+}
+
+/* the board's buff chip: the buff green (the success token) on a faint wash of it, edge in the same colour */
+.origin-have__chips .chip--buff {
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+}
+
+.origin-have__facts {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.origin-have__facts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.origin-have__facts dt {
+  color: var(--muted);
+}
+
+.origin-have__facts dd {
+  margin: 0;
+}
+
+.origin-have__party {
+  display: flex;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.origin-have__party li + li {
+  margin-left: -8px;
+}
+
+@media (min-width: 768px) {
+  .origin-card {
+    border-width: 34px;
+    border-image-width: 34px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .origin-veil {
+    overflow-y: hidden;
+  }
+
+  .origin-page {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 460px);
+    grid-template-rows: minmax(0, 1fr);
+    justify-content: center;
+    align-items: center;
+    gap: 48px;
+    box-sizing: border-box;
+    max-width: none;
+    max-height: 100%;
+    padding: 40px 24px;
+  }
+
+  .origin-card {
+    max-height: 100%;
+  }
+
+  .origin-card__body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .origin-have {
+    max-height: 100%;
+    padding-bottom: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The board's panel always ends with the companions box, so its column is centred as a taller one; without a companion
+     the column keeps that height's centre line by reserving the box's slack underneath (as in the board). */
+  .origin-have--solo {
+    margin-bottom: 62px;
+  }
+
+  .origin-card__actions {
+    position: static;
+    padding-bottom: 0;
+    background: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .origin-page {
+    padding-inline: 80px;
+  }
 }
 
 /* A frame that keeps the fixed veil inside itself (the dev gallery). */
@@ -1082,107 +1446,141 @@
   }
 }
 
-/* ---------- ISK-007: the looks (avatar grid + chips) of the identity step ---------- */
-.looks {
-  margin: var(--space-4) 0;
+/* ---------- ISK-214 (UI-E5): the looks (avatar grid + chip rows) and the cards of character step 1 ---------- */
+.char-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.char-form__main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
   min-width: 0;
 }
 
-.looks__head {
+/* the board's .panel: 18 px inside, 10 px corners, a 12 px rhythm between its parts */
+.panel.char-card {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 10px;
+}
+
+.char-card__title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.char-card__head {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 
-.looks__title {
+.char-card__head > .btn-wrap,
+.char-card__head > .looks__roll {
+  margin-left: auto;
+}
+
+.char-card .field {
   margin: 0;
-  font-size: var(--text-md);
 }
 
-.looks__preview {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin: var(--space-3) 0;
-  padding: var(--space-3);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-}
-
-.looks__preview .chat-avatar {
-  width: 72px;
-  height: 72px;
-  font-size: var(--text-lg);
-}
-
-.looks__sentence {
+.char-card .pregame__note,
+.char-card .pregame__roll {
   margin: 0;
-  min-width: 0;
 }
 
 .looks__group {
-  margin: var(--space-3) 0;
   min-width: 0;
 }
 
-.looks__label {
-  margin: 0 0 var(--space-1);
-  font-weight: 500;
-}
-
-/* 4 columns on a 390 px phone, 6 from tablet up; each picture keeps its square */
+/* 4 columns on a 390 px phone, 6 from tablet up; the picture keeps its square */
 .looks__avatars {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: var(--space-3);
+  justify-items: center;
 }
 
 .pregame .looks__avatar {
   min-width: 0;
   min-height: 44px;
-  padding: 2px;
-  aspect-ratio: 1;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--bg);
-}
-
-.pregame .looks__avatar[aria-checked='true'] {
-  border: 3px solid var(--highlight);
-  background: var(--accent);
-}
-
-.pregame .looks__avatar:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  width: 100%;
+  max-width: 92px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  /* the picture sits on the text baseline like the board's, so a row is a few px taller than the picture */
+  display: block;
+  font: 13.3333px/normal Arial, sans-serif;
 }
 
 .looks__avatar img {
-  display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid var(--line);
   border-radius: 50%;
+  background: var(--panel2);
+  box-shadow: 0 0 0 2px var(--page), 0 4px 12px var(--shadow-ink);
   object-fit: cover;
+  opacity: 0.82;
+}
+
+.pregame .looks__avatar[aria-checked='true'] img {
+  border-color: var(--highlight);
+  box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--highlight);
+  opacity: 1;
+}
+
+.pregame .looks__avatar:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 7px;
+}
+
+.looks__row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+.looks__label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.looks__rowbody {
+  min-width: 0;
 }
 
 .looks__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 6px;
 }
 
+/* ISK-171 (.chip.meta / .chip.ok of UI-E5): not chosen = line edge + muted words; chosen = green tint + green edge. */
 .pregame .looks__chip {
   min-width: 44px;
   min-height: 44px;
+  padding: 0 14px;
+  border: var(--line-w) solid var(--line);
   border-radius: var(--radius-pill);
-  /* ISK-171 (.chip/.seg of UI-E5): not chosen = line edge + muted words; chosen = solid tint + coloured edge. */
   background: transparent;
   color: var(--muted);
-  border-color: var(--line);
+  cursor: pointer;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 1.5;
 }
 
 .pregame .looks__chip:hover:not(:disabled):not([aria-pressed='true']) {
@@ -1190,20 +1588,231 @@
 }
 
 .pregame .looks__chip[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--highlight) 16%, var(--panel2));
-  color: var(--text);
-  border-color: var(--highlight);
+  border-color: color-mix(in srgb, var(--success) 50%, transparent);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+}
+
+.pregame .btn.looks__roll {
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  font-size: 14px;
   font-weight: 600;
+  gap: 8px;
 }
 
 .looks__error {
   margin: var(--space-1) 0 0;
 }
 
-.review__who {
+.looks__need {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 6px;
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.looks__summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.looks__picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.looks__tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.pregame .btn.looks__edit {
+  min-height: 44px;
+  padding: 0 18px;
+  background: transparent;
+  font-weight: 600;
+}
+
+/* the sheet is drawn outside .pregame's box, so it carries the class itself */
+.pregame.looks-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: none;
+  margin: 0;
+  padding-bottom: var(--space-2);
+}
+
+/* the preview card (the board's aside): a kit-panel frame with the big picture, the name, the sentence, a divider and [ถัดไป] */
+.char-aside {
+  min-width: 0;
+}
+
+.char-aside__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border: 34px solid transparent;
+  border-image: url('./assets/frames/kit-panel.webp') 40 fill / 34px stretch;
+  text-align: center;
+}
+
+.char-aside__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.char-aside__art {
+  width: 100%;
+  height: 330px;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+
+.char-aside__art--blank {
+  display: grid;
+  place-items: center;
+  border: var(--line-w) dashed var(--line-strong);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.char-aside__name {
+  max-width: 100%;
+  margin: 0;
+  font-size: 24px;
+}
+
+.char-aside__name--blank {
+  color: var(--muted);
+}
+
+.char-aside__text {
+  max-width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.char-aside__divider {
+  width: 100%;
+  height: 26px;
+  margin: 4px 0;
+  background: url('./assets/frames/kit-divider.webp') center / contain no-repeat;
+}
+
+.char-aside__go {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.char-aside__go .btn-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.pregame .btn.char-aside__next {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* a button that cannot be pressed yet (the looks are not complete) is still pressable to say why: it looks like the real :disabled one (theme.css) and takes no hover glow */
+.pregame .btn.char-aside__next[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pregame .btn.char-aside__next[aria-disabled='true']:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* a phone has no preview card: only [ถัดไป] stays, as a bar stuck to the bottom of the screen */
+@media (max-width: 767px) {
+  .char-aside {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin: 0 -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: var(--line-w) solid var(--line);
+    background: var(--page);
+  }
+
+  .char-aside__frame {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-image: none;
+  }
+
+  .char-aside__preview,
+  .char-aside__divider {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .pregame .looks__chip {
+    min-height: 40px;
+  }
+
+  .pregame .btn.looks__roll {
+    min-height: 40px;
+  }
+
+  .looks__avatars {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .char-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: start;
+    gap: 36px;
+  }
+
+  /* the card stays in the screen while the long form scrolls, so [ถัดไป] is always reachable */
+  .char-aside {
+    position: sticky;
+    top: 0;
+    padding-top: 44px;
+  }
 }
 
 /* ---------- From tablet up ---------- */
@@ -1235,67 +1844,6 @@
 
   .invite__code {
     flex: 1 1 auto;
-  }
-
-  .origin-veil {
-    align-items: center;
-    padding: var(--space-5);
-  }
-
-  .origin-card {
-    width: 100%;
-    max-width: 560px;
-    height: auto;
-    max-height: 100%;
-    margin-block: auto;
-    padding: var(--space-5) var(--space-6);
-    border: var(--line-w) solid var(--line);
-    border-radius: var(--radius-md);
-  }
-
-  .origin-card__actions .btn {
-    width: auto;
-    align-self: flex-end;
-  }
-}
-
-/* ---------- Desktop: the character form with its summary beside it ---------- */
-@media (min-width: 1024px) {
-  .wizard {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: start;
-  }
-
-  .wizard--review {
-    grid-template-columns: minmax(0, 760px);
-  }
-
-  .wizard__summary {
-    order: 0;
-    position: sticky;
-    top: var(--space-4);
-    padding: var(--space-2) var(--space-3);
-    border: 34px solid transparent;
-    border-image: url('./assets/frames/kit-panel.webp') 40 fill / 34px stretch;
-    border-radius: 0;
-    background: none;
-  }
-
-  .wizard__summary-avatar {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-    border-radius: var(--radius-sm);
-  }
-
-  .pregame .wizard__summary-toggle {
-    display: none;
-  }
-
-  .wizard__summary-body,
-  .wizard__summary[data-open='true'] .wizard__summary-body {
-    display: block;
-    margin: 0;
   }
 }
 
@@ -2062,5 +2610,253 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+}
+
+/* ---------- ISK-216 (UI-E7): character step 3, the review: the character card, then the heading and three panels ---------- */
+.review-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 26px solid transparent;
+  border-image: url('./assets/frames/kit-panel.webp') 40 fill / 26px stretch;
+}
+
+.review-card__art {
+  display: block;
+  width: 100%;
+  height: 260px;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+
+.review-card__art--blank {
+  background: var(--panel2);
+}
+
+.review-card__name {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  padding: 0 4px;
+  border: 20px solid transparent;
+  border-image: url('./assets/frames/kit-banner.webp') 30 fill / 20px stretch;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+  color: var(--highlight);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.review-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.review-panel {
+  min-width: 0;
+  padding: 18px;
+  border: var(--line-w) solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.review-panel__title {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+.review-panel__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pregame .review-edit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.pregame .review-edit:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.review-gear {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.review-gear > :first-child {
+  flex: none;
+}
+
+.review-gear__body {
+  min-width: 0;
+}
+
+.review-gear__name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.review-gear__meta {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.review-gear__text {
+  margin: 4px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.review-bars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.review-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.review-bar__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-bar__label {
+  color: var(--muted);
+}
+
+.review-bar__value {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.review-bar__track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--page);
+}
+
+.review-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+}
+
+.review-bar__fill--hp {
+  background: var(--success);
+}
+
+.review-bar__fill--stamina {
+  background: var(--accent);
+}
+
+.review-status {
+  display: flex;
+  margin-top: 12px;
+}
+
+.review-go {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.review-go__note {
+  margin: 0;
+  color: var(--highlight);
+}
+
+.pregame .review-go .btn.review-go__back {
+  min-height: 44px;
+  padding: 0 18px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* the board draws the confirm button in its lit (hover) frame */
+.pregame .review-go .btn.btn--ornate {
+  border-image-source: url('./assets/frames/kit-btn-hover.webp');
+  color: var(--highlight);
+  line-height: 1.6;
+}
+
+.pregame .review-go .btn.btn--ornate:disabled {
+  opacity: 0.45;
+}
+
+@media (min-width: 768px) {
+  .review-card {
+    border-width: 34px;
+    border-image-width: 34px;
+  }
+
+  .review-card__art {
+    height: 420px;
+  }
+
+  .review-bars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pregame .review-edit {
+    display: inline;
+    min-height: 0;
+    line-height: 1.6;
+  }
+
+  .review-go {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .review-grid {
+    display: grid;
+    grid-template-columns: 420px minmax(0, 1fr);
+    gap: 36px;
+    align-items: start;
   }
 }

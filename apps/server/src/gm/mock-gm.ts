@@ -172,10 +172,21 @@ export function mockNpcLines(all: Pick<NarrationContext, 'audience' | 'npcs' | '
   ];
 }
 
-export function mockNarration(ctx: NarrationContext): GmNarration {
+/** ISK-272: a rewrite request that names a `repeat` issue (the last message carries `styleIssues`): the Mock then answers differently. */
+function asksNoRepeat(req: AiCallRequest): boolean {
+  const last = req.messages.length > 1 ? req.messages.at(-1)!.text : '';
+  if (!last.includes('"styleIssues"')) return false;
+  try {
+    return ((JSON.parse(last) as { styleIssues?: { rule: string }[] }).styleIssues ?? []).some((i) => i.rule === 'repeat');
+  } catch {
+    return false;
+  }
+}
+
+export function mockNarration(ctx: NarrationContext, noRepeat = false): GmNarration {
   const told = ctx.beats.map((b) => ({
     actionId: b.actionId,
-    text: [b.actor === null ? 'มีบางอย่างเกิดขึ้น' : `{{p:${b.actor}}}`, b.text, RESULT_WORD[b.result] ?? ''].filter((s) => s.length > 0).join(' ').slice(0, 800),
+    text: [b.actor === null ? 'มีบางอย่างเกิดขึ้น' : `{{p:${b.actor}}}`, b.text, RESULT_WORD[b.result] ?? '', noRepeat ? 'ต่อจากเมื่อครู่ ครั้งนี้ต่างออกไป' : ''].filter((s) => s.length > 0).join(' ').slice(0, 800),
   }));
   // ISK-026: the reader's own arrival goes in `arrival`, not in the segments.
   const own = ctx.arrival ? told.find((s) => ctx.beats.find((b) => b.actionId === s.actionId)?.kind === 'arrival') : undefined;
@@ -211,10 +222,13 @@ export async function cannedGmAnswer(req: AiCallRequest): Promise<unknown> {
       if (ctx.beats.some((b) => b.text.includes(MOCK_SLOW_MARKER))) await new Promise((r) => setTimeout(r, 3_000));
       // Never passes the checks (an action id that is not a beat), so the server template is used (Q-151).
       if (ctx.beats.some((b) => b.text.includes(MOCK_BAD_NARRATION_MARKER))) return { segments: [{ actionId: 'mock-not-a-beat', text: 'เรื่องที่ไม่อยู่ใน beat' }] };
-      return mockNarration(ctx);
+      return mockNarration(ctx, asksNoRepeat(req));
     }
-    case GM_OUTPUT.dialogue:
-      return { npcLines: mockNpcLines(contextOf<DialogueContext>(req)) };
+    case GM_OUTPUT.dialogue: {
+      const lines = mockNpcLines(contextOf<DialogueContext>(req));
+      // ISK-272: asked to stop repeating, the Mock says something else.
+      return { npcLines: asksNoRepeat(req) ? lines.map((l) => ({ ...l, text: `${l.text} แต่เรื่องนั้นพูดไปแล้ว` })) : lines };
+    }
     case GM_OUTPUT.daySummary:
       return mockDaySummary(contextOf<DayContext>(req));
     case GM_OUTPUT.journal:

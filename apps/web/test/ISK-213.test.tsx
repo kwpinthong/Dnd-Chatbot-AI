@@ -80,8 +80,8 @@ describe('ISK-213 gallery', () => {
     expect(await screen.findByText('ตรวจทานก่อนเข้าโลก')).toBeTruthy();
     expect(currentStep()).toMatch(/ตรวจทาน/);
     expect(screen.getAllByText(/ลูกประคำเงินแห่งเตาผิง/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/HP 40\/40/)).toBeTruthy();
-    expect(screen.getByText(/Stamina 30\/30/)).toBeTruthy();
+    expect(screen.getByText('40/40')).toBeTruthy();
+    expect(screen.getByText('30/30')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/\/100/);
   });
 
@@ -113,9 +113,9 @@ describe('ISK-213 gallery', () => {
     open('my-style', 'design-e9');
     fireEvent.change(await screen.findByLabelText('รหัสผู้เล่น'), { target: { value: 'รหัสอะไรก็ได้' } });
     fireEvent.click(screen.getByRole('button', { name: 'ดูสไตล์' }));
-    expect(await screen.findByText('โทนการเล่น')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'สิ่งที่ AI จำได้ 3 ข้อ' })).toBeTruthy();
     expect(screen.queryByText('ยังไม่มีสไตล์ที่เก็บ')).toBeNull();
-    expect(within(screen.getByRole('list', { name: 'คำที่ใช้บ่อย' })).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(screen.getByRole('list', { name: 'สิ่งที่ AI จำได้' })).getAllByRole('listitem')).toHaveLength(3);
   });
 
   it('ISK-213_C5_e9_routes: item on/off, item delete and style delete answer', () => {

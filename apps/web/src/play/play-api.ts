@@ -42,6 +42,8 @@ export async function changeCompanion(baseUrl: string, token: string, action: { 
   }
 }
 
+/** ISK-217: your companions alone (the origin card shows them without loading the whole Play data). */
+export const fetchCompanions = (baseUrl: string, token: string) => getJson(baseUrl, token, '/api/game/companions', CompanionsResponse);
 export const fetchTravel =(baseUrl: string, token: string) => getJson(baseUrl, token, '/api/game/travel', TravelResponse);
 
 /** ISK-156: the map by what this player knows (fog of war is decided by the server). */

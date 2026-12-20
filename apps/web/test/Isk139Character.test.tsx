@@ -132,15 +132,14 @@ describe('ISK-139', () => {
 
     const review = await screen.findByRole('region', { name: 'ตัวละครของคุณ' });
     expect(within(review).getAllByRole('img').length).toBeGreaterThan(0);
-    expect(within(review).getByRole('list', { name: 'ลักษณะที่เลือก' }).querySelectorAll('li')).toHaveLength(6);
-    const gear = within(review).getByRole('list', { name: 'ของติดตัวที่จะใช้' });
-    expect(gear.textContent).toMatch(/Rank/);
-    fireEvent.click(within(review).getByRole('button', { name: /ยืนยัน/ }));
+    const gear = within(review).getByRole('region', { name: 'ของติดตัว' });
+    expect(gear.textContent).toMatch(/แรงก์/);
+    fireEvent.click(within(review).getByRole('button', { name: 'ยืนยันและเข้าสู่โลก' }));
     expect(onBack).toHaveBeenCalledTimes(1);
 
     cleanup();
     render(<OriginCard apiBaseUrl={base('origin-rare')} token={MOCK_TOKEN} onClose={noop} />);
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
-    expect(await within(card).findByText('หายาก')).toBeTruthy();
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
+    expect(await within(card).findByText('จุดเกิดหายาก · พบ 1 ใน 3')).toBeTruthy();
   });
 });

@@ -4,9 +4,9 @@ import type { Period, Turn } from '@isekai/rules';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_PRICES, loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest, AiCallResult, AiProvider } from '../src/ai/provider.ts';
-import { cannedGmAnswer, contextOf, mockNpcLines, mockTurnProposal } from '../src/gm/mock-gm.ts';
+import { cannedGmAnswer, contextOf, mockNarration, mockNpcLines, mockTurnProposal } from '../src/gm/mock-gm.ts';
 import { mockReply } from '../src/ai/providers/mock.ts';
-import { CONTEXT_BUDGET, NARRATION_EXAMPLES, requestTokens, type DialogueContext, type JournalContext, type NarrationContext, type TurnContext } from '../src/gm/context.ts';
+import { CONTEXT_BUDGET, DIALOGUE_BLOCK, NARRATION_EXAMPLES, NARRATOR_BLOCK, requestTokens, type DialogueContext, type JournalContext, type NarrationContext, type TurnContext } from '../src/gm/context.ts';
 import type { GmTurnProposal } from '../src/gm/schema.ts';
 import type { SceneContext } from '../src/gm/scene.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
@@ -317,6 +317,81 @@ describe('GEN-057 AI GM turn loop', { timeout: 60_000 }, () => {
     clients[0]!.send({ type: 'retry' });
     for (const c of clients) await c.waitFor(at(1, 'EOSORIA', 2));
     expect(turnRows()).toEqual([expect.objectContaining({ status: 'applied' })]);
+  });
+
+  describe('ISK-277 the AI refuses the request (HTTP 400)', () => {
+    const REJECTED = 'AI GM ติดขัด: AI ปฏิเสธคำขอของเทิร์นนี้ (400) กดลองใหม่ซ้ำจะได้ผลเดิม ให้ผู้ดูแลเว็บดูเหตุผลที่หน้า admin › การใช้ AI ของเกมนี้ action ทุกอันยังอยู่';
+    const STUCK = 'AI GM ติดขัด สรุปผลเทิร์นนี้ไม่ได้ action ทุกอันยังอยู่ กด "ลองใหม่" ได้';
+    const failWith = (error: 'provider_error' | 'rate_limited' | 'timeout', detail: string, retryable = false): AiCallResult => ({
+      ok: false,
+      error,
+      detail,
+      usage: null,
+      retryable,
+      latencyMs: 0,
+    });
+    const BAD_REQUEST = 'http 400 invalid_request_error: mock';
+    const texts = ['ขโมยขนม', 'ร้องเพลง', 'เต้นรำ'];
+
+    it('ISK-277_C1_rejected_message_for_everyone', async () => {
+      await boot({}, (req) => (isTurn(req) ? failWith('provider_error', BAD_REQUEST) : undefined));
+      const t = await startedTable(server!, false);
+      const clients = [await enter(t.a), await enter(t.b), await enter(t.c)];
+      for (const [i, c] of clients.entries()) await send(c, texts[i]!);
+      for (const c of clients) {
+        const shown = await c.waitFor(gmStuck);
+        expect(shown.gmStatus).toEqual({ code: 'stuck', canRetry: true, message: REJECTED });
+        expect(shown.you.action?.text).toBe(texts[clients.indexOf(c)]);
+      }
+      expect(provider.requests.filter(isTurn)).toHaveLength(1);
+      expect(turnRows()).toEqual([]);
+    });
+
+    it.each([
+      ['timeout', failWith('timeout', 'timeout', true)],
+      ['500', failWith('provider_error', 'http 500 api_error: Overloaded', true)],
+      ['429', failWith('rate_limited', 'http 429 rate_limit_error: x', true)],
+      ['413', failWith('provider_error', 'http 413 request_too_large: x')],
+    ])('ISK-277_C2_other_failures_keep_old_message[%s]', async (_name, result) => {
+      await boot({}, (req) => (isTurn(req) ? result : undefined));
+      const t = await startedTable(server!, false);
+      const clients = [await enter(t.a), await enter(t.b), await enter(t.c)];
+      for (const [i, c] of clients.entries()) await send(c, texts[i]!);
+      const shown = await clients[0]!.waitFor(gmStuck);
+      expect(shown.gmStatus).toEqual({ code: 'stuck', canRetry: true, message: STUCK });
+      expect(provider.requests.filter(isTurn).length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('ISK-277_C3_repair_rejected', async () => {
+      await boot({}, (req) => {
+        if (!isTurn(req)) return undefined;
+        if (req.purpose === 'gm_repair') return failWith('provider_error', BAD_REQUEST);
+        const proposal = mockTurnProposal(contextOf<TurnContext>(req));
+        proposal.actions[0]!.actionId = 'act-made-up';
+        return mockReply.ok(proposal);
+      });
+      const t = await startedTable(server!, false);
+      const clients = [await enter(t.a), await enter(t.b), await enter(t.c)];
+      for (const [i, c] of clients.entries()) await send(c, texts[i]!);
+      const shown = await clients[0]!.waitFor(gmStuck);
+      expect(shown.gmStatus).toEqual({ code: 'stuck', canRetry: true, message: REJECTED });
+      expect(provider.requests.filter(isTurn).map((r) => r.purpose)).toEqual(['gm_adjudicate', 'gm_repair']);
+    });
+
+    it('ISK-277_C4_retry_after_rejected', async () => {
+      await boot({}, (req) => (isTurn(req) ? failWith('provider_error', BAD_REQUEST) : undefined));
+      const t = await startedTable(server!, false);
+      const clients = [await enter(t.a), await enter(t.b), await enter(t.c)];
+      for (const [i, c] of clients.entries()) await send(c, texts[i]!);
+      expect((await clients[0]!.waitFor(gmStuck)).gmStatus).toMatchObject({ message: REJECTED });
+      provider.use(() => undefined);
+      clients[0]!.send({ type: 'retry' });
+      for (const c of clients) {
+        const next = (await c.waitFor(at(1, 'EOSORIA', 2))) as RoomState;
+        expect(next.gmStatus).toBeNull();
+      }
+      expect(turnRows()).toEqual([expect.objectContaining({ status: 'applied' })]);
+    });
   });
 
   it('GEN-068 / Q-156: the AI GM turn applies the period weather (Storm outdoors: Stamina +1; indoors: no extra)', async () => {
@@ -1130,6 +1205,164 @@ describe('GEN-057 AI GM turn loop', { timeout: 60_000 }, () => {
       for (const c of clients) expect(npcEntries(c)).toEqual([]);
       const ctxs = provider.requests.filter(isNarration).map((r) => contextOf<NarrationContext>(r));
       expect(ctxs.filter((c) => 'player' in c.audience).every((c) => c.privateLines === false)).toBe(true);
+    });
+
+    describe('ISK-272 no repeat of the reader\'s latest narration and the NPCs\' latest lines', () => {
+      const FIRST = { day: 1, phase: 'SOLARION' as Period, turn: 2 as Turn };
+      const SECOND = { day: 1, phase: 'HESPERION' as Period, turn: 1 as Turn };
+      const ACTIONS = ['ตักน้ำจากน้ำพุขึ้นมาดู', 'ชวนคนข้างๆ คุยเรื่องน้ำพุ', 'นั่งพักที่ขอบน้ำพุ'];
+      const told1 = (ref: string) => `{{p:${ref}}} คุกเข่าข้างน้ำพุ ก้มศีรษะอธิษฐานเงียบๆ น้ำใสสะท้อนแสงตะเกียงรอบลาน`;
+      const told2 = (ref: string) => `{{p:${ref}}} ลุกขึ้นแล้วหย่อนเหรียญลงน้ำพุ`;
+      const LINE = 'น้ำพุนี้เก่าแก่กว่าเมืองเสียอีก';
+      /** The Mock GM's narration with every segment written as `text`. */
+      const withText = (req: AiCallRequest, text: string) => {
+        const n = mockNarration(contextOf<NarrationContext>(req));
+        return mockReply.ok({ ...n, segments: n.segments.map((s) => ({ ...s, text })) });
+      };
+      const sola = (turn: number) => (c: { turn: { phase: string; turn: number } }) => c.turn.phase === 'SOLARION' && c.turn.turn === turn;
+      const playerAsks = (ref: string, turn: number) =>
+        provider.requests.filter((r) => r.purpose === 'narrate_player' && sola(turn)(contextOf<NarrationContext>(r)) && (contextOf<NarrationContext>(r).audience as { player?: string }).player === ref);
+      const placeNarrations = (turn: number) =>
+        provider.requests.filter((r) => r.purpose === 'narrate_place').map((r) => contextOf<NarrationContext>(r)).filter(sola(turn));
+      const placeDialogues = (turn: number) =>
+        provider.requests.filter(isDialogue).map((r) => contextOf<DialogueContext>(r)).filter((c) => 'place' in c.audience && c.audience.place === 'fountain' && sola(turn)(c));
+      const saidOf = (c: DialogueContext | NarrationContext) => c.npcs.flatMap((n) => n.said ?? []);
+      const entriesOf = (c: RoomClient, kind: string, turn: number) => turnEntries(c, 1, 'SOLARION', turn as Turn).filter((e) => e.kind === kind);
+      const lineHandler = (turns: number[]): Handler => (req) => {
+        if (!isDialogue(req)) return noRoll(req, 0);
+        const ctx = contextOf<DialogueContext>(req);
+        return 'place' in ctx.audience && turns.includes(ctx.turn.turn) ? mockReply.ok({ npcLines: [{ npcId: 'amnesiac', kind: 'dialogue', text: LINE }] }) : undefined;
+      };
+
+      it('ISK-272_C1_told_only_for_the_reader', async () => {
+        let refA = '';
+        await boot({}, (req, n) => {
+          if (isNarration(req) && req.purpose === 'narrate_player') {
+            const ctx = contextOf<NarrationContext>(req);
+            if (ctx.turn.turn === 1 && (ctx.audience as { player?: string }).player === refA) return withText(req, told1(refA));
+          }
+          return noRoll(req, n);
+        });
+        const { t, clients } = await atFountain();
+        refA = refOf(t.a);
+        await playTurn(clients, ACTIONS, FIRST);
+        await playTurn(clients, ACTIONS, SECOND);
+
+        const asks = playerAsks(refA, 2);
+        expect(asks).toHaveLength(1);
+        const told = contextOf<NarrationContext>(asks[0]!).journal!.told;
+        expect(told).toHaveLength(1);
+        expect(told[0]).toContain(told1(refA));
+        expect(told[0]!.length).toBeLessThanOrEqual(400);
+        expect(placeNarrations(2).length).toBeGreaterThan(0);
+        for (const c of placeNarrations(2)) {
+          expect(c.journal).toBeNull();
+          expect(JSON.stringify(c)).not.toContain('"told"');
+        }
+        expect(placeDialogues(2).length).toBeGreaterThan(0);
+        for (const c of placeDialogues(2)) expect(JSON.stringify(c)).not.toContain('"told"');
+      });
+
+      it('ISK-272_C2_same_narration_is_rewritten_once', async () => {
+        let refA = '';
+        await boot({}, (req, n) => {
+          if (isNarration(req) && req.purpose === 'narrate_player' && (contextOf<NarrationContext>(req).audience as { player?: string }).player === refA) {
+            const rewrite = lastUserText(req).includes('styleIssues');
+            return withText(req, rewrite ? told2(refA) : told1(refA));
+          }
+          return noRoll(req, n);
+        });
+        const { t, clients } = await atFountain();
+        refA = refOf(t.a);
+        await playTurn(clients, ACTIONS, FIRST);
+        await playTurn(clients, ACTIONS, SECOND);
+
+        expect(entriesOf(clients[0]!, 'narration', 1)[0]!.text).toContain('คุกเข่าข้างน้ำพุ');
+        const mine = entriesOf(clients[0]!, 'narration', 2);
+        expect(mine).toHaveLength(1);
+        expect(mine[0]!.text).toContain('ลุกขึ้นแล้วหย่อนเหรียญลงน้ำพุ');
+        expect(mine[0]!.text).not.toContain('คุกเข่าข้างน้ำพุ');
+        const asks = playerAsks(refA, 2);
+        expect(asks).toHaveLength(2);
+        expect(JSON.parse(lastUserText(asks[1]!)).styleIssues.map((i: { rule: string }) => i.rule)).toContain('repeat');
+      });
+
+      it('ISK-272_C3_said_holds_the_line_just_spoken', async () => {
+        await boot({}, lineHandler([1]));
+        const { clients } = await atFountain();
+        await playTurn(clients, ACTIONS, FIRST);
+        await playTurn(clients, ACTIONS, SECOND);
+
+        expect(entriesOf(clients[0]!, 'npc', 1).map((e) => e.text)).toContain(LINE);
+        const asks = placeDialogues(2);
+        expect(asks.length).toBeGreaterThan(0);
+        expect(asks[0]!.npcs.find((n) => n.id === 'amnesiac')!.said).toContain(LINE);
+      });
+
+      it('ISK-272_C4_a_repeated_line_still_goes_out_once_after_one_rewrite', async () => {
+        await boot({}, lineHandler([1, 2]));
+        const { clients } = await atFountain();
+        await playTurn(clients, ACTIONS, FIRST);
+        await playTurn(clients, ACTIONS, SECOND);
+
+        expect(placeDialogues(2)).toHaveLength(2);
+        expect(entriesOf(clients[0]!, 'npc', 2).map((e) => e.text)).toEqual([LINE]);
+        expect(logs.some((l) => l.includes('[repeat]') && l.includes('still=true'))).toBe(true);
+        expect(turnRows().every((r) => r.status === 'applied')).toBe(true);
+        expect(turnRows().length).toBeGreaterThanOrEqual(2);
+      });
+
+      it('ISK-272_C5_the_rules_name_told_and_said_and_stay_cached', () => {
+        expect(NARRATOR_BLOCK.text).toContain('journal.told');
+        expect(NARRATOR_BLOCK.text).toContain('npcs[].said');
+        expect(NARRATOR_BLOCK.cache).toBe(true);
+        expect(DIALOGUE_BLOCK.text).toContain('npcs[].said');
+        expect(DIALOGUE_BLOCK.cache).toBe(true);
+      });
+
+      it('ISK-272_C6_first_turn_has_no_told_and_one_call', async () => {
+        await boot({}, noRoll);
+        const { t, clients } = await atFountain();
+        await playTurn(clients, ACTIONS, FIRST);
+
+        const asks = playerAsks(refOf(t.a), 1);
+        expect(asks).toHaveLength(1);
+        const ctx = contextOf<NarrationContext>(asks[0]!);
+        expect(ctx.journal!.told).toEqual([]);
+        expect(ctx.npcs.length).toBeGreaterThan(0);
+        expect(ctx.npcs.every((n) => !('said' in n))).toBe(true);
+      });
+
+      it('ISK-272_C7_full_said_and_told_fit_the_budget_and_the_turn_applies', async () => {
+        await boot({}, noRoll);
+        const { t, clients } = await atFountain();
+        const gameId = gameIdOf(t);
+        const refA = refOf(t.a);
+        const entry = server!.db.prepare("insert into room_entry (game_id, kind, day, phase, turn, location_id, text, meta, created_at) values (?, 'npc', 1, 'EOSORIA', 1, 'fountain', ?, ?, 0)");
+        const recipient = server!.db.prepare('insert into room_entry_recipient (entry_id, member_id) values (?, ?)');
+        for (const npc of ['amnesiac', 'beggar']) {
+          for (let i = 0; i < 5; i++) {
+            const id = Number(entry.run(gameId, `${i + 1}${'ขอบคุณ'.repeat(40)}`.slice(0, 120), JSON.stringify({ npc: { id: npc, kind: 'dialogue' } })).lastInsertRowid);
+            for (const who of [t.a, t.b]) recipient.run(id, who.memberId);
+          }
+        }
+        const turn = server!.db.prepare("insert into gm_turn (game_id, day, phase, turn, status, proposal, rolls, narrations, updated_at) values (?, 1, 'EOSORIA', ?, 'applied', '{\"actions\":[],\"constraints\":{\"add\":[],\"release\":[]},\"eventOutcomes\":[],\"endingPath\":null,\"remember\":[]}', '[]', ?, 0)");
+        turn.run(gameId, 1, JSON.stringify({ [`player:${refA}`]: { segments: [{ actionId: 'x', text: 'น้ำพุเรืองแสง'.repeat(40).slice(0, 400) }] } }));
+        turn.run(gameId, 2, JSON.stringify({ [`player:${refA}`]: { segments: [{ actionId: 'y', text: 'ลมหนาวพัดผ่าน'.repeat(40).slice(0, 400) }] } }));
+        await playTurn(clients, ACTIONS, FIRST, ['secret', 'public', 'public']);
+
+        expect(turnRows().find((r) => r.phase === 'SOLARION')).toMatchObject({ status: 'applied' });
+        expect(logs.filter((l) => l.includes('limit_exceeded'))).toEqual([]);
+        const told = contextOf<NarrationContext>(playerAsks(refA, 1)[0]!).journal!.told;
+        expect(told.map((s) => s.length)).toEqual([400, 400]);
+        const dialogues = provider.requests.filter(isDialogue).map((r) => contextOf<DialogueContext>(r)).filter((c) => ('place' in c.audience ? c.audience.place === 'fountain' : c.audience.player === refA));
+        expect(dialogues.some((c) => 'place' in c.audience)).toBe(true);
+        expect(dialogues.some((c) => 'player' in c.audience && c.audience.player === refA)).toBe(true);
+        for (const c of dialogues) {
+          expect(saidOf(c).length).toBeGreaterThan(0);
+          expect(saidOf(c).join('').length).toBeLessThanOrEqual(1_200);
+        }
+      });
     });
 
     it('C5: an NPC whose name the viewer has not learned shows as its alias, and as its name once the bond reveals it', async () => {

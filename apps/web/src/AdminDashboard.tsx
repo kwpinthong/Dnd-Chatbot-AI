@@ -1,4 +1,4 @@
-import type { AiUsageGameResponse, AiUsageOverviewResponse, GmRefusal, UsageCeiling, UsageFailure, UsageTotals } from '@isekai/protocol';
+import type { AiUsageGameResponse, AiUsageOverviewResponse, GmRefusal, UsageCeiling, UsageFailedCall, UsageFailure, UsageTotals } from '@isekai/protocol';
 import { PHASES as PERIODS } from '@isekai/protocol';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { fetchGameUsage, fetchUsageOverview, postAdminLogout, postAdminSession } from './admin-api.ts';
@@ -374,6 +374,7 @@ function GameUsage({ usage, onClose }: { usage: AiUsageGameResponse; onClose: ()
           />
           {usage.failures.length > 0 && <Failures failures={usage.failures} />}
           {usage.refusals.length > 0 && <Refusals refusals={usage.refusals} />}
+          {usage.recentFailures.length > 0 && <RecentFailures calls={usage.recentFailures} />}
         </>
       )}
     </section>
@@ -529,6 +530,44 @@ function Failures({ failures }: { failures: UsageFailure[] }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+const bangkokTime = (iso: string) => {
+  const d = new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString();
+  return `${d.slice(0, 10)} ${d.slice(11, 19)}`;
+};
+
+/** ISK-276: the newest failed AI calls of a game with the provider's reason (the server sends it only for kinds that cannot hold the AI's answer). */
+function RecentFailures({ calls }: { calls: UsageFailedCall[] }) {
+  const period = (c: UsageFailedCall) =>
+    c.day === null && c.phase === null && c.turn === null
+      ? '-'
+      : [c.day === null ? '-' : `วัน ${c.day}`, c.phase ?? '-', c.turn === null ? '-' : `เทิร์น ${c.turn}`].join(' · ');
+  return (
+    <>
+      <h4>เรียก AI ไม่สำเร็จล่าสุด</h4>
+      <ResponsiveTable
+        label="เรียก AI ไม่สำเร็จล่าสุด"
+        empty="ไม่มีการเรียก AI ที่ไม่สำเร็จ"
+        columns={[
+          { key: 'at', header: 'เวลา' },
+          { key: 'purpose', header: 'งาน', rowHeader: true },
+          { key: 'period', header: 'ช่วง' },
+          { key: 'kind', header: 'ประเภท' },
+          { key: 'attempt', header: 'ครั้งที่' },
+          { key: 'detail', header: 'เหตุผล' },
+        ]}
+        rows={calls.map((c) => ({
+          at: bangkokTime(c.at),
+          purpose: PURPOSE_LABEL[c.purpose] ?? c.purpose,
+          period: period(c),
+          kind: FAILURE_LABEL[c.kind] ?? c.kind,
+          attempt: String(c.attempt),
+          detail: c.detail === null ? '-' : <span className="usage-reason">{c.detail}</span>,
+        }))}
+      />
+    </>
   );
 }
 

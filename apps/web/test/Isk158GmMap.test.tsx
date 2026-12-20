@@ -8,7 +8,7 @@ import { installMock, MOCK_TOKEN, mockBaseUrl } from '../src/mock/install.ts';
 
 const F = CONTRACT_FIXTURES.MapView as readonly MapView[];
 // ISK-242: the card fields of a place the viewer remembers nothing of.
-const NOTHING_SEEN = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null };
+const NOTHING_SEEN = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null, connects: [] };
 const GM = F[2]!;
 let uninstall: () => void;
 let cell = 0;
