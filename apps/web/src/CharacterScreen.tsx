@@ -9,7 +9,7 @@ import {
   type CharacterView,
   type LootView,
 } from '@isekai/protocol';
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AvatarPanel, completeTraits, LooksPanel, missingLooks, looksSentence, NO_LOOKS, type Looks, type LooksOptions } from './AppearancePicker.tsx';
 import { useFieldErrors } from './form-state.ts';
 import { appearanceOptionsCall, characterCall, lootCall, personalityOptionsCall, type LooksField } from './game-api.ts';
@@ -19,7 +19,7 @@ import { avatarArt } from './play/ring-art.ts';
 import { StatusChip } from './play/SelfColumn.tsx';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
-import { Button, Field, Panel, Skeleton, Stepper, VisibilityBadge, type Visibility } from './ui/index.ts';
+import { Button, Field, PageLayout, Panel, Skeleton, Stepper, VisibilityBadge, type Visibility } from './ui/index.ts';
 import { personalityRollText as roll, reviewGearText } from './ui/strings.ts';
 import './pregame.css';
 
@@ -97,6 +97,7 @@ export function CharacterScreen({
   onConfirm = onBack,
   gameId,
   initial,
+  lateJoin,
 }: {
   apiBaseUrl: string;
   token: string;
@@ -111,6 +112,8 @@ export function CharacterScreen({
   gameId?: string | undefined;
   /** ISK-213: the state the gallery's design frames open in (step, typed fields, looks, the pick); the app never sets it. */
   initial?: CharacterInitial;
+  /** ISK-219: the late-join page: step 1 is a PageLayout with this h1 + subtitle and `box` (the time to prepare); steps 2-3 show `box` over the step bar. */
+  lateJoin?: { title: string; subtitle?: string; box: ReactNode };
 }) {
   /** undefined while loading; null when the player has no character yet. */
   const [character, setCharacter] = useState<CharacterView | null>();
@@ -295,6 +298,7 @@ export function CharacterScreen({
       <div className="pregame loot-page" data-design="page">
         <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="loot" />
         <div className="loot-page__main" data-design="loot-main">
+          {lateJoin?.box}
           <Stepper label="ขั้นตอนสร้างตัวละคร" steps={STEPS} current={step} canOpen={canOpen} onOpen={(index) => setStep(index as Step)} numbered />
           <LootStep apiBaseUrl={apiBaseUrl} token={token} onSessionLost={onSessionLost} onLoot={setLoot} onBack={() => setStep(0)} onNext={() => setStep(2)} {...(initial?.pick ? { initialPick: initial.pick } : {})} />
           <p className="pregame__note">แก้บุคลิกในขั้นตัวตน = ล้างของติดตัวที่เลือกไว้</p>
@@ -324,6 +328,7 @@ export function CharacterScreen({
       <div className="pregame loot-page review-page" data-design="page">
         <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="character" />
         <div className="loot-page__main">
+          {lateJoin?.box}
           <Stepper label="ขั้นตอนสร้างตัวละคร" steps={STEPS} current={step} canOpen={canOpen} onOpen={(index) => setStep(index as Step)} numbered />
           <section className="review-grid" aria-label="ตัวละครของคุณ">
             <aside className="review-card" data-design="review-card" aria-label="การ์ดตัวละคร">
@@ -398,14 +403,12 @@ export function CharacterScreen({
   const notChosen = missingLooks(looks, labels);
   const looksBlocked = !errors.invalid && notChosen.length > 0;
   const name = values.name.trim();
-  return (
-    <div className="pregame loot-page char-page" data-design="page">
-      <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="character" />
-      <div className="loot-page__main" data-design="char-main">
-        <form aria-label="สร้างตัวละคร" className="char-form" onSubmit={saveIdentity} noValidate>
-          <div className="char-form__main">
-            <Stepper label="ขั้นตอนสร้างตัวละคร" steps={STEPS} current={step} canOpen={canOpen} onOpen={(index) => setStep(index as Step)} numbered />
-            <h1 className="loot__title">เจ้าคือใครในโลกนี้</h1>
+  const stepper = <Stepper label="ขั้นตอนสร้างตัวละคร" steps={STEPS} current={step} canOpen={canOpen} onOpen={(index) => setStep(index as Step)} numbered />;
+  // ISK-219: in the late-join page the page title is the h1 (PageLayout), so this heading steps down to h2.
+  const Heading = lateJoin ? 'h2' : 'h1';
+  const parts = (
+    <>
+            <Heading className="loot__title">เจ้าคือใครในโลกนี้</Heading>
             <section className="panel char-card" aria-label="ตัวตน">
               <h2 className="char-card__title">ตัวตน</h2>
               {fields.map(({ field, label, sees, hint, max, multiline }) => (
@@ -467,8 +470,9 @@ export function CharacterScreen({
                 {formError}
               </p>
             )}
-          </div>
-          <aside className="char-aside" aria-label="สรุปตัวละคร" data-design="char-aside">
+    </>
+  );
+  const asideFrame = (
             <div className="char-aside__frame">
               <div role="group" aria-label="ตัวอย่างลักษณะภายนอก" className="char-aside__preview">
                 {pickedAvatar ? (
@@ -502,7 +506,42 @@ export function CharacterScreen({
               )}
               </div>
             </div>
-          </aside>
+  );
+  return (
+    <div className="pregame loot-page char-page" data-design="page">
+      <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="character" />
+      <div className="loot-page__main" data-design="char-main">
+        <form aria-label="สร้างตัวละคร" className={lateJoin ? 'char-form char-form--late' : 'char-form'} onSubmit={saveIdentity} noValidate>
+          {lateJoin ? (
+            // ISK-219: PageLayout (h1, the game's name, the step bar on top); the aside is the time box over the preview card (a phone: the box opens the main column, the card is only [ถัดไป])
+            <PageLayout
+              className="late-page"
+              title={lateJoin.title}
+              {...(lateJoin.subtitle ? { subtitle: lateJoin.subtitle } : {})}
+              top={stepper}
+              aside={
+                <>
+                  {!compact && lateJoin.box}
+                  <div className="char-aside" role="group" aria-label="สรุปตัวละคร" data-design="char-aside">
+                    {asideFrame}
+                  </div>
+                </>
+              }
+            >
+              {compact && lateJoin.box}
+              {parts}
+            </PageLayout>
+          ) : (
+            <>
+              <div className="char-form__main">
+                {stepper}
+                {parts}
+              </div>
+              <aside className="char-aside" aria-label="สรุปตัวละคร" data-design="char-aside">
+                {asideFrame}
+              </aside>
+            </>
+          )}
         </form>
         {back}
       </div>

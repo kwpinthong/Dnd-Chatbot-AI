@@ -3140,3 +3140,99 @@
     align-items: start;
   }
 }
+
+/* ---------- ISK-219: joining a started game: PageLayout (h1 + the game's name), the preview card + the time box in the aside ---------- */
+.pregame.late-join-page {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.late-join-page > .late-join {
+  margin: 16px 16px 0;
+}
+
+/* in the character step the loot-page gutters are already there; the spawn step brings its own */
+.page-layout.late-page {
+  min-width: 0;
+  padding: 0;
+}
+
+.late-join-page > .page-layout.late-page {
+  padding: 20px 16px 40px;
+}
+
+.late-page .page-layout__subtitle {
+  overflow-wrap: anywhere;
+}
+
+.late-box {
+  min-width: 0;
+  padding: 14px 18px;
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+}
+
+.late-box__text {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* a phone: the aside's own box is gone (the box opens the main column), so the card's bar sticks to the screen, not to the aside */
+@media (max-width: 767.98px) {
+  /* the report button is fixed at the top right of a phone: the banner stops short of it */
+  .late-join-page > .late-join {
+    margin-right: 64px;
+  }
+
+  .late-page .page-layout__aside {
+    display: contents;
+  }
+
+  .late-page .char-aside {
+    grid-area: aside;
+  }
+}
+
+@media (min-width: 768px) {
+  .late-join-page > .late-join {
+    margin: 20px clamp(24px, 6vw, 80px) 0;
+  }
+
+  .late-join-page > .page-layout.late-page {
+    padding: 28px clamp(24px, 6vw, 80px) 48px;
+  }
+}
+
+/* under a desktop the 400 px column would leave the form ~300 px: one column, the card under the form (as the old page) */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .page-layout.late-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'top'
+      'head'
+      'main'
+      'aside';
+  }
+
+  .late-page .page-layout__aside {
+    position: static;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* the late page is one PageLayout in the form, not the old form + 380 px card */
+  .char-form.char-form--late {
+    display: block;
+  }
+
+  .page-layout.late-page {
+    column-gap: 36px;
+  }
+
+  .late-page .char-aside {
+    position: static;
+    padding-top: 0;
+  }
+}

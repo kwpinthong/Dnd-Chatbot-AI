@@ -118,12 +118,13 @@ export function EmptyState({ title, action, children }: { title: string; action?
   );
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorState({ message, onRetry, action }: { message: string; onRetry?: () => void; /** ISK-219: a way out other than retry. */ action?: ReactNode }) {
   return (
     <div className="state state--error" role="alert">
       <h3 className="state__title">{uiText.error.title}</h3>
       <p className="state__text">{message}</p>
       {onRetry && <Button onClick={onRetry}>{uiText.error.retry}</Button>}
+      {action}
     </div>
   );
 }

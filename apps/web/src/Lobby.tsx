@@ -367,6 +367,8 @@ export function Lobby({
       <LateJoinSetup
         apiBaseUrl={apiBaseUrl}
         token={token}
+        gameName={game.name}
+        {...(onGameList ? { onGameList } : {})}
         onSessionLost={onSessionLost}
         onSpawned={() => {
           setSpawned(true);

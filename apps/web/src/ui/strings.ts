@@ -805,6 +805,10 @@ export const lateJoinText = {
   otherError: 'เข้าร่วมไม่ได้ ลองใหม่ภายหลัง',
   banner: (day: number | null) => (day === null ? 'คุณกำลังเข้าร่วมเกมที่เริ่มไปแล้ว' : `คุณกำลังเข้าร่วมเกมที่เริ่มไปแล้ว (วันที่ ${day})`),
   expired: 'หมดเวลาเตรียมตัว กรุณาเข้าร่วมใหม่',
+  /** ISK-219: the page's h1, the box with the join day and the one-period rule, the way out of the expired box. */
+  title: 'เข้าร่วมกลางเกม',
+  timeBox: (day: number | null) => (day === null ? 'ต้องเกิดภายใน 1 ช่วงเวลา' : `เข้าร่วมวันที่ ${day} · ต้องเกิดภายใน 1 ช่วงเวลา`),
+  toMyGames: 'ไปเกมของฉัน',
   spawn: {
     title: 'จุดเกิด',
     lead: 'พร้อมแล้ว กดเข้าเมืองเพื่อสุ่มจุดเกิดของคุณ แล้วอ่านเรื่องการข้ามโลกกับเรื่องที่เกิดขึ้นก่อนคุณมาถึง',

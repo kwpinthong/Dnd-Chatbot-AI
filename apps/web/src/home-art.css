@@ -416,3 +416,9 @@ button.home__row-btn:focus-visible {
     min-height: 0;
   }
 }
+
+/* ISK-219: the seat given back while preparing (late join): the S1 error box above the hero, so a phone sees it without scrolling */
+.home__expired {
+  max-width: 38rem;
+  margin: 0 0 var(--space-4);
+}

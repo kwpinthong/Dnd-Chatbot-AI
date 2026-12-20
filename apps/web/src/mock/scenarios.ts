@@ -1949,7 +1949,17 @@ export const SCENARIOS: readonly MockScenario[] = [
     session: 'player',
     screens: ['lobby'],
     http: LATE_SETUP,
-    httpScript: { 'GET /api/game': [{ afterMs: 1000, reply: SESSION_GONE }] },
+    // ISK-219: the setup page alone finds out when it asks for the spawn (the lobby's poll of GET /api/game is what finds out in the app)
+    httpScript: { 'GET /api/game': [{ afterMs: 1000, reply: SESSION_GONE }], 'POST /api/game/spawn': [{ afterMs: 1000, reply: SESSION_GONE }] },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'late-join-long',
+    title: 'เข้าร่วมกลางเกม: ชื่อเกมยาวมาก',
+    note: 'เหมือน late-join แต่ชื่อเกมยาวที่สุด: หัวข้อ ชื่อเกมใต้หัวข้อ และกล่องเวลาต้องไม่ล้นกรอบ (ISK-219)',
+    session: 'player',
+    screens: ['lobby'],
+    http: { ...LATE_SETUP, 'GET /api/game': ok({ ...lateGame, name: 'ตำนานหุบเขาเถ้าถ่านแห่งราตรีอำพันที่ไม่มีวันสิ้นสุด' }) },
     room: room(BASE_ROOM),
   },
   {

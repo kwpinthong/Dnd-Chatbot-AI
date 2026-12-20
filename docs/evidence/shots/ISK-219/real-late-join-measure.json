@@ -1,0 +1,78 @@
+{
+  "1366x768": {
+    "scrollWidth": 1366,
+    "innerWidth": 1366,
+    "column": {
+      "x": 80,
+      "y": 89.09375,
+      "width": 1206,
+      "height": 1645.5
+    },
+    "subtitle": {
+      "x": 80,
+      "y": 188.484375,
+      "width": 301.8125,
+      "height": 24
+    },
+    "timeBox": {
+      "x": 886,
+      "y": 230.484375,
+      "width": 400,
+      "height": 58
+    },
+    "next": {
+      "x": 930,
+      "y": 627.96875,
+      "width": 312,
+      "height": 44
+    },
+    "nextNotCovered": true
+  },
+  "390x844": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "column": {
+      "x": 16,
+      "y": 77.09375,
+      "width": 358,
+      "height": 1603.296875
+    },
+    "subtitle": {
+      "x": 16,
+      "y": 163.484375,
+      "width": 301.8125,
+      "height": 24
+    },
+    "timeBox": {
+      "x": 16,
+      "y": 205.484375,
+      "width": 358,
+      "height": 58
+    },
+    "next": {
+      "x": 16,
+      "y": 788,
+      "width": 358,
+      "height": 44
+    },
+    "nextNotCovered": true
+  },
+  "expired-390x844": {
+    "errorBox": {
+      "x": 16,
+      "y": 244,
+      "width": 358,
+      "height": 147.484375
+    },
+    "wayOut": {
+      "x": 33,
+      "y": 330.484375,
+      "width": 109.578125,
+      "height": 44
+    },
+    "notCovered": true,
+    "scrollWidth": 390,
+    "innerWidth": 390
+  },
+  "expired-way-out-lands": "เกมของฉัน"
+}

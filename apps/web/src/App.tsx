@@ -170,6 +170,8 @@ export function App({ apiBaseUrl, sessions }: { apiBaseUrl: string; sessions?: r
     setLeft(true);
   }
 
+  const expiredSeat = notice === lateJoinText.expired;
+
   return (
     // Q-265: the play room is its own page: the app header is not rendered at all while it is open (nothing left behind to tab to).
     <main className={playing ? 'app--play' : undefined}>
@@ -213,6 +215,12 @@ export function App({ apiBaseUrl, sessions }: { apiBaseUrl: string; sessions?: r
               </Button>
             </p>
           )}
+          {expiredSeat && (
+            // ISK-219: the seat given back while preparing (late join) is the S1 error box at the top, with the way out
+            <div className="home__expired" data-design="expired-seat">
+              <ErrorState message={lateJoinText.expired} action={<Button onClick={() => setView('games')}>{lateJoinText.toMyGames}</Button>} />
+            </div>
+          )}
           <div className="home__main">
             <section className="home__hero" data-design="home-hero">
               <h1 className="home__title">Isekai Chronicles</h1>
@@ -232,7 +240,7 @@ export function App({ apiBaseUrl, sessions }: { apiBaseUrl: string; sessions?: r
                 apiBaseUrl={apiBaseUrl}
                 onJoined={joined}
                 {...(rejoin ? { rejoin } : {})}
-                {...(notice ? { notice } : {})}
+                {...(notice && !expiredSeat ? { notice } : {})}
                 status={
                   <>
                     {status === 'checking' && <Skeleton lines={1} label={homeText.checking} />}
