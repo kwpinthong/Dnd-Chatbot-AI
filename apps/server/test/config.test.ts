@@ -96,15 +96,11 @@ describe('loadConfig (NODE_ENV=production, Railway)', () => {
     expect(loadConfig({ ...production, BOOTSTRAP_INVITE_CODE: 'ab12-cd' })).toEqual(loadConfig(production));
   });
 
-  it('reads CREATE_CODE_HASH when it is a scrypt hash', () => {
+  // ISK-244: no create code any more; a left-over CREATE_CODE_HASH (even a non-hash) changes nothing.
+  it('ignores CREATE_CODE_HASH', () => {
     const hash = 'scrypt$16384$8$1$c2FsdHNhbHRzYWx0c2FsdA==$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g=';
-    expect(loadConfig({ ...production, CREATE_CODE_HASH: hash }).createCodeHash).toBe(hash);
-    expect(loadConfig(production)).not.toHaveProperty('createCodeHash');
-  });
-
-  it('refuses a CREATE_CODE_HASH that is not a hash (e.g. the create code itself) without printing it', () => {
-    expect(() => loadConfig({ ...production, CREATE_CODE_HASH: 'my-secret-code' })).toThrow(/CREATE_CODE_HASH/);
-    expect(() => loadConfig({ ...production, CREATE_CODE_HASH: 'my-secret-code' })).not.toThrow(/my-secret-code/);
+    expect(loadConfig({ ...production, CREATE_CODE_HASH: hash })).toEqual(loadConfig(production));
+    expect(loadConfig({ ...production, CREATE_CODE_HASH: 'my-secret-code' })).toEqual(loadConfig(production));
   });
 
   // GEN-061 (Q-058): the server owner's admin code opens the AI usage dashboard.

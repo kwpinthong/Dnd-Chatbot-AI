@@ -79,22 +79,21 @@ describe('ISK-138 pregame pages', () => {
     const fetchMock = stubApi({ 'POST /api/games': () => Response.json(created) });
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl="" onCreated={onCreated} onBack={noop} />);
-    for (const [label, value] of [['Create code', 'ลับเฉพาะ'], ['ชื่อเกม', 'เมืองของ GM'], ['ชื่อผู้เล่นของคุณ', 'ต้น'], ['PIN ของคุณ', '1234']] as const) {
+    for (const [label, value] of [['ชื่อเกม', 'เมืองของ GM'], ['ชื่อผู้เล่นของคุณ', 'ต้น']] as const) {
       const input = screen.getByLabelText(label);
       fireEvent.change(input, { target: { value } });
       fireEvent.blur(input);
     }
     fireEvent.click(radios(toneText.group)[1]!);
     fireEvent.click(radios(npcDialogueText.group)[0]!);
-    fireEvent.click(screen.getByLabelText('ไม่ต้องเก็บสไตล์ของฉัน'));
-    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+    // ISK-209: the keep-style switch is on the page (on = keep); turning it off is the old opt-out tick
+    fireEvent.click(screen.getByRole('switch', { name: /เก็บสไตล์ของฉันจากเกมนี้/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const body = JSON.parse(String((fetchMock.mock.calls[0]![1] as RequestInit).body));
     expect(body).toMatchObject({
-      createCode: 'ลับเฉพาะ',
       gameName: 'เมืองของ GM',
       name: 'ต้น',
-      pin: '1234',
       mode: 'online',
       tone: toneText.tones[1].value,
       npcDialogue: npcDialogueText.levels[0].value,
@@ -108,7 +107,7 @@ describe('ISK-138 pregame pages', () => {
     const name = screen.getByLabelText('ชื่อเกม');
     fireEvent.blur(name);
     expect(name.closest('.field')!.querySelector('.field-error')?.textContent).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'สร้างเกม' }) as HTMLButtonElement).disabled).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -119,7 +118,10 @@ describe('ISK-138 pregame pages', () => {
       'GET /api/game/character': () => Response.json({ character: me }),
     });
     render(<Lobby apiBaseUrl="" token="tok" onSessionLost={noop} pollMs={60_000} />);
-    expect(await screen.findByText(`โทน: ${toneText.tones[1].label}`)).toBeTruthy();
+    // ISK-210: the locked settings are the right-hand box (a name and its value)
+    const locked = await screen.findByRole('region', { name: 'ตั้งค่าที่ล็อกแล้ว' });
+    expect(within(locked).getByText('โทน')).toBeTruthy();
+    expect(within(locked).getByText(toneText.tones[1].label)).toBeTruthy();
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     const list = screen.getByRole('list', { name: 'สมาชิก' });
     const alt = AVATAR_PRESETS.find((p) => p.id === 'avatar-03')!.alt;
@@ -142,7 +144,7 @@ describe('ISK-138 pregame pages', () => {
     expect(screen.getByRole('alert')).toBeTruthy();
     up = true;
     fireEvent.click(retry);
-    fireEvent.click(await screen.findByRole('button', { name: 'คัดลอก' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'คัดลอกโค้ด' }));
     const toast = await screen.findByText(/คัดลอกโค้ด .* แล้ว/);
     expect(toast.closest('[role="status"]')).toBeTruthy();
   });

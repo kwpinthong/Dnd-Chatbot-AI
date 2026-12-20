@@ -156,6 +156,13 @@ describe('C2 every scenario shows its state', () => {
     await waitFor(() => expect(screen.queryByText('AI GM ติดขัด')).toBeNull());
   });
 
+  it('ISK-277_C6_stuck_rejected', async () => {
+    playRoom('stuck-rejected');
+    const retry = (await screen.findByRole('button', { name: 'ลองใหม่' })) as HTMLButtonElement;
+    expect(screen.getByText('AI GM ติดขัด: AI ปฏิเสธคำขอของเทิร์นนี้ (400) กดลองใหม่ซ้ำจะได้ผลเดิม ให้ผู้ดูแลเว็บดูเหตุผลที่หน้า admin › การใช้ AI ของเกมนี้ action ทุกอันยังอยู่')).toBeTruthy();
+    expect(retry.disabled).toBe(false);
+  });
+
   it('single: the room is in Single mode', async () => {
     playRoom('single');
     expect(await screen.findByText(/เล่นคนเดียว/)).toBeTruthy();
@@ -309,7 +316,7 @@ describe('C4 every mock payload passes the GEN-099 schema', () => {
   });
 
   it('a request that fails the contract schema gets a 400 invalid_input', () => {
-    const reply = mockHttp(scenarioById('normal'), { method: 'POST', path: '/api/join', body: { inviteCode: '', name: '', pin: 'x' } });
+    const reply = mockHttp(scenarioById('normal'), { method: 'POST', path: '/api/join', body: { inviteCode: '', name: '' } });
     expect('status' in reply && reply.status).toBe(400);
     expect('status' in reply && ApiError.parse(reply.body).code).toBe('invalid_input');
   });

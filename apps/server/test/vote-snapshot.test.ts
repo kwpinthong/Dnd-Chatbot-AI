@@ -1,13 +1,13 @@
 import { AdminCorrectionsExportResponse } from '@isekai/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { deleteGame as removeGame } from '../src/game/service.ts';
 import { insertEntry } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE, startedTable, type Table } from './visibility-fixture.ts';
+import { CLOCK, startedTable, type Table } from './visibility-fixture.ts';
 
 /**
  * GEN-189: deleting a game cascades its response_vote rows, so before the delete the server keeps a snapshot of
@@ -27,7 +27,7 @@ describe('GEN-189 vote snapshot on game delete', { timeout: 60_000 }, () => {
     const tmp = makeTempDir();
     cleanup = tmp.cleanup;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
   });
@@ -73,9 +73,9 @@ describe('GEN-189 vote snapshot on game delete', { timeout: 60_000 }, () => {
     ]);
   });
 
-  it('C1: a refused delete (ISK-017: no player can delete, 404) keeps no snapshot', async () => {
+  it('C1: a refused delete (ISK-233: a started game cannot be deleted, 409) keeps no snapshot', async () => {
     const { t } = await votedGame();
-    expect((await t.call('DELETE', '/api/game', { token: t.a.token, body: { confirmName: 'เมืองก่อนอุกกาบาต' } })).status).toBe(404);
+    expect((await t.call('DELETE', '/api/game', { token: t.a.token, body: { confirmName: 'เมืองก่อนอุกกาบาต' } })).status).toBe(409);
     expect(snapshots()).toEqual([]);
   });
 

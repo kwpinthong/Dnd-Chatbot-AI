@@ -49,7 +49,7 @@ describe('secret scan of tracked files (git ls-files)', () => {
       for (const name of findSecrets(text)) hits.push(`${file}: ${name}`);
     }
     expect(hits).toEqual([]);
-  });
+  }, 30_000); // reads every tracked file: 3–6 s alone, longer inside the full suite
 
   it('tracks no env file (only *.example) and no database file', () => {
     const offending = trackedFiles().filter((file) => {

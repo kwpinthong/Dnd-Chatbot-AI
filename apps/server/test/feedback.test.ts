@@ -1,12 +1,12 @@
 import { AdminFeedbackResponse, AdminSessionResponse, ApiError, CreateGameResponse, FeedbackRow } from '@isekai/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, type Call, type Table } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, type Call, type Table } from './visibility-fixture.ts';
 
 /**
  * ISK-010: players send a bug report / idea (POST /api/feedback) and the server owner reads it in /admin
@@ -42,7 +42,7 @@ describe('ISK-010 Report & Feedback', { timeout: 60_000 }, () => {
 
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => clock, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: (line) => logLines.push(line), backupLog: (line) => logLines.push(line), rng: null },
     );
     call = caller(server);
@@ -203,9 +203,9 @@ describe('ISK-010 Report & Feedback', { timeout: 60_000 }, () => {
   it('C9: from the Lobby before the start: 201 with day / period / turn null; from the end page: 201 page ending', async () => {
     await boot();
     const created = await call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'ยังไม่เริ่ม', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+      body: { gameName: 'ยังไม่เริ่ม', mode: 'online', humanGm: false, name: 'นก' },
     });
-    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     const lobby = CreateGameResponse.parse(created.body);
     const early = await sent(lobby.token, { type: 'idea', text: 'อยากเลือกสีชื่อ', page: 'lobby' });
     expect(early.context).toMatchObject({ day: null, period: null, turn: null, page: 'lobby' });

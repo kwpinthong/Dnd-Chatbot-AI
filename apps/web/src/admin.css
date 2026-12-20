@@ -231,6 +231,27 @@
   font-weight: 600;
 }
 
+/* ISK-276: a provider's reason can be a long line with no break point: wrap it, never widen the page. */
+.usage-reason {
+  display: block;
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.rtable td:has(.usage-reason) {
+  min-width: 14rem;
+}
+
+/* ISK-276: the per-game usage tables that are not cards (purpose, day x period, model) scroll inside themselves on a phone, so the page has no sideways scroll. */
+@media (max-width: 600px) {
+  .admin table:not(.rtable) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
 /* ISK-149: a game's status as a word badge; the buttons in a row stay 44 x 44 for a thumb. */
 .badge--status-playing {
   color: var(--success);

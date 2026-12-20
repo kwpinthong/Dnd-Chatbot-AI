@@ -8,7 +8,7 @@ import { learnName, leaveHiddenEvidence, moveCharacter, setNpcAffinity, setPlaye
 import { approveHeldTurn } from './gm-console-client.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { CLOCK, CREATE_CODE, LIN, startedTable, startTestServer, type Seat, type Table } from './visibility-fixture.ts';
+import { CLOCK, LIN, startedTable, startTestServer, type Seat, type Table } from './visibility-fixture.ts';
 
 interface Request {
   method: string;
@@ -40,12 +40,18 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     // GEN-056: the play room's WebSocket (a plain GET is 404, no body). Its events are scanned in room.test.ts.
     'GET /api/game/room': { method: 'GET', path: '/api/game/room' },
     'GET /api/game/scenario': { method: 'GET', path: '/api/game/scenario' },
+    // ISK-245: the Human GM's save; a player's PUT is 403 with no scenario in the body.
+    'PUT /api/game/scenario': { method: 'PUT', path: '/api/game/scenario', body: { scenario: defaultScenario() } },
     // ISK-006: the appearance chips a new character may pick (no login).
     'GET /api/appearance-options': { method: 'GET', path: '/api/appearance-options' },
     // ISK-189: the random-personality phrases (no login).
     'GET /api/personality-options': { method: 'GET', path: '/api/personality-options' },
     // ISK-017: the lobby's ready (the game here has started: the 409 is scanned).
     'POST /api/game/ready': { method: 'POST', path: '/api/game/ready', body: { ready: true } },
+    // ISK-232: the owner's start (the game here has started: the 409 is scanned).
+    'POST /api/game/start': { method: 'POST', path: '/api/game/start' },
+    // ISK-233: the owner's delete before the start (the game here has started: the 409 is scanned, nothing is deleted).
+    'DELETE /api/game': { method: 'DELETE', path: '/api/game' },
     // ISK-023: the new round after the end (the game here is being played: the 409 is scanned) and its session.
     'POST /api/game/rematch-ready': { method: 'POST', path: '/api/game/rematch-ready', body: { ready: true } },
     'POST /api/game/rematch/session': { method: 'POST', path: '/api/game/rematch/session' },
@@ -113,8 +119,6 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'POST /api/style/item/delete': { method: 'POST', path: '/api/style/item/delete', body: { playerCode: 'pc-scan', verb: 'observe' } },
     // GEN-083: the create form's source games by player code (unknown here: 403).
     'POST /api/memory/sources': { method: 'POST', path: '/api/memory/sources', body: { playerCode: 'pc-scan' } },
-    // ISK-161: the create form's default scenario needs the create code; a player's session alone is 400.
-    'GET /api/scenario/default': { method: 'GET', path: '/api/scenario/default' },
     // ISK-010: a player's report (their own row back), and the owner's list / status change (a player's session is 403).
     'POST /api/feedback': { method: 'POST', path: '/api/feedback', body: { type: 'bug', text: 'ปุ่มค้าง', page: 'play' } },
     'GET /api/admin/feedback': { method: 'GET', path: '/api/admin/feedback' },
@@ -157,11 +161,11 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'PUT /api/game/rating': { method: 'PUT', path: '/api/game/rating', body: { score: 9, comment: 'สนุก' } },
     'PUT /api/game/entries/:seq/vote': { method: 'PUT', path: '/api/game/entries/1/vote', body: { vote: 'up' } },
     'PUT /api/game/rating/votes/:sourceRef': { method: 'PUT', path: '/api/game/rating/votes/1-EOSORIA-1-1', body: { vote: 'up' } },
-    'POST /api/join': { method: 'POST', path: '/api/join', body: { inviteCode: t.inviteCode, name: playerNameOf(t, me), pin: '1111' } },
+    'POST /api/join': { method: 'POST', path: '/api/join', body: { inviteCode: t.inviteCode, name: playerNameOf(t, me) } },
     'POST /api/games': {
       method: 'POST',
       path: '/api/games',
-      body: { createCode: CREATE_CODE, gameName: 'เกมใหม่', mode: 'online', humanGm: false, name: 'คนใหม่', pin: '1234' },
+      body: { gameName: 'เกมใหม่', mode: 'online', humanGm: false, name: 'คนใหม่' },
     },
     // Last: it ends the session.
     'POST /api/logout': { method: 'POST', path: '/api/logout' },

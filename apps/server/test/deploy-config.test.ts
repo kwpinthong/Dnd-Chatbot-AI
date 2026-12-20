@@ -63,7 +63,8 @@ describe('Railway service config (.railway/railway.ts)', () => {
   it('no longer sets BOOTSTRAP_INVITE_CODE (here or in server.env.example)', () => {
     expect(source).not.toContain('BOOTSTRAP_INVITE_CODE');
     expect(read('apps/server/server.env.example')).not.toContain('BOOTSTRAP_INVITE_CODE');
-    expect(read('apps/server/server.env.example')).toMatch(/^CREATE_CODE_HASH=$/m);
+    // ISK-244: no create code any more.
+    expect(read('apps/server/server.env.example')).not.toMatch(/^CREATE_CODE(_HASH)?=/m);
   });
 
   // GEN-037: backups go to the volume (next to the DB), never to the container's own disk that a deploy wipes.
@@ -95,9 +96,9 @@ describe('deploy guide (docs/deploy.md) matches the config files', () => {
     expect(guide).toContain('`RAILPACK_NODE_VERSION=26`');
   });
 
-  it('says how to make CREATE_CODE_HASH and to delete the old BOOTSTRAP_INVITE_CODE', () => {
-    expect(guide).toContain('`CREATE_CODE_HASH`');
-    expect(guide).toContain('create-code:hash');
+  it('says CREATE_CODE / CREATE_CODE_HASH are no longer used (ISK-244) and to delete the old BOOTSTRAP_INVITE_CODE', () => {
+    expect(guide).toMatch(/`CREATE_CODE` \/ `CREATE_CODE_HASH`.*ไม่ใช้แล้ว ลบออกได้/);
+    expect(guide).not.toContain('run create-code:hash');
     expect(guide).toMatch(/ลบ.*`BOOTSTRAP_INVITE_CODE`/);
   });
 

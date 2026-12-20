@@ -6,7 +6,7 @@
  * A place's id is its Location `name` (the sheet has no id column; `GameAssets.location(name)` already
  * looks places up by it).
  */
-import type { DestinationTag, PlaceZone, TravelResponse, TravelZoneGroup } from '@isekai/protocol';
+import { defaultScenario, type DestinationTag, type PlaceZone, type Scenario, type TravelResponse, type TravelZoneGroup } from '@isekai/protocol';
 import type { Degree, Period } from '@isekai/rules';
 import type { GameAssets } from '../assets/load.ts';
 import type { NpcScheduleRecord, Weather } from '../assets/model.ts';
@@ -221,6 +221,31 @@ function conditionHolds(condition: string, karma: number): boolean {
     default:
       return karma >= n;
   }
+}
+
+/**
+ * ISK-239: the schedule a game reads: an NPC with its own `schedule` in the game's scenario uses those rows (its sheet
+ * rows are left out); every other NPC keeps the sheet's NPC_Schedule rows. "Its own" = a schedule that differs from the default
+ * template's for that NPC id (the template's is a copy of the sheet). None of that = the sheet's rows as they are.
+ */
+export function effectiveSchedule(
+  scenario: Pick<Scenario, 'npcs' | 'locations'> | null | undefined,
+  sheet: readonly NpcScheduleRecord[] | undefined,
+): readonly NpcScheduleRecord[] | undefined {
+  // An NPC whose schedule is still the template's (copied into every new game) is not the GM's own: it keeps following the
+  // sheet, so an admin edit of NPC_Schedule (GEN-147) still reaches the games that did not change it.
+  const template = new Map(defaultScenario().npcs.map((n) => [n.id, JSON.stringify(n.schedule)]));
+  const own = scenario?.npcs.filter((n) => n.schedule.length > 0 && JSON.stringify(n.schedule) !== template.get(n.id)) ?? [];
+  if (!scenario || own.length === 0) return sheet;
+  const placeName = new Map(scenario.locations.map((l) => [l.id, l.name]));
+  const ownNames = new Set(own.flatMap((n) => [n.name, ...n.otherNames]));
+  const rows = own.flatMap((n) =>
+    n.schedule.flatMap((e): NpcScheduleRecord[] => {
+      const location = placeName.get(e.locationId);
+      return location === undefined ? [] : [{ npc: n.name, location, periods: e.periods, weathers: e.weathers, condition: e.condition, note: e.note }];
+    }),
+  );
+  return [...(sheet ?? []).filter((r) => !ownNames.has(r.npc)), ...rows];
 }
 
 /** NPCs the NPC_Schedule tab puts at `placeName` now (Q-092); empty period / weather lists mean any. */

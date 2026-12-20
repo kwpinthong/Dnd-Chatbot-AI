@@ -1,13 +1,16 @@
 import { fileURLToPath } from 'node:url';
 import { loadAiConfig } from './ai/config.ts';
 import { loadConfig } from './config.ts';
+import { resolveCreateLimitPerDay } from './create-limit-env.ts';
 import { startServer } from './server.ts';
 
 try {
   const config = loadConfig(process.env, console.warn);
   // The built web app, served from the same origin (Q-162); WEB_DIST_DIR overrides the default apps/web/dist.
   const webDistDir = process.env.WEB_DIST_DIR?.trim() || fileURLToPath(new URL('../../web/dist', import.meta.url));
-  const server = await startServer(config, { ai: loadAiConfig(process.env), webDistDir });
+  // ISK-244: rooms per IP per day; only the e2e run raises it, and never in production. Unset = 5.
+  const createLimitPerDay = resolveCreateLimitPerDay(process.env);
+  const server = await startServer(config, { ai: loadAiConfig(process.env), webDistDir, ...(createLimitPerDay ? { createLimitPerDay } : {}) });
   console.log(`[isekai-server] database ${server.dbPath} (migrations applied: ${server.migrationsApplied})`);
   console.log(
     config.backup

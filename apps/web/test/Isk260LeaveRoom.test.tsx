@@ -63,8 +63,13 @@ describe('ISK-260', () => {
     expect(await screen.findByLabelText('โค้ดเกม')).toBeTruthy();
     expect(status().textContent).toContain(LEFT);
     await new Promise((r) => setTimeout(r, 50));
-    const urls = spy.mock.calls.slice(callsBefore).map(([i]) => String(i instanceof Request ? i.url : i));
-    expect(urls.filter((u) => !u.endsWith('/health'))).toEqual([]);
+    // nothing is written (no logout, no leave call); ISK-207: the home's 'เล่นต่อ' box and /health only read
+    const sent = spy.mock.calls.slice(callsBefore).map(([i, init]) => ({
+      url: String(i instanceof Request ? i.url : i),
+      method: (init?.method ?? (i instanceof Request ? i.method : 'GET')).toUpperCase(),
+    }));
+    expect(sent.filter((c) => c.method !== 'GET')).toEqual([]);
+    expect(sent.filter((c) => !/\/(health|api\/game(\/log)?)$/.test(c.url))).toEqual([]);
     expect(loadKnownTokens()).toContain(MOCK_TOKEN);
     expect(loadKnownTokens()).toHaveLength(before.length);
     expect(within(header()).queryByRole('button', { name: 'นก' })).toBeNull();
@@ -93,8 +98,7 @@ describe('ISK-260', () => {
     await screen.findByLabelText('โค้ดเกม');
     expect(status().textContent).toContain(LEFT);
     fireEvent.change(screen.getByLabelText('โค้ดเกม'), { target: { value: 'ABC123' } });
-    fireEvent.change(screen.getByLabelText('ชื่อผู้เล่น'), { target: { value: 'นก' } });
-    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+    fireEvent.change(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น'), { target: { value: 'นก' } });
     fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
     await waitForMe();
     expect(noLeftLine()).toBeNull();

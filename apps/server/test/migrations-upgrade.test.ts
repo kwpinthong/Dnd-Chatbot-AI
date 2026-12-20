@@ -42,6 +42,29 @@ describe('migrations from the DB deployed on Railway (0000 + 0001)', () => {
     expect(numbers).toEqual(journal.entries.map((_, i) => String(i).padStart(4, '0')));
   });
 
+  it('ISK-241_C6_old_known_place_rows_get_visit_count_1', () => {
+    const before = journal.entries.findIndex((e) => e.tag === '0066_drop_player_pin') + 1;
+    expect(before).toBeGreaterThan(0);
+    const sqlite = new Database(join(dir, 'old.sqlite'));
+    try {
+      migrate(drizzle(sqlite), { migrationsFolder: partialMigrations(dir, before) });
+      sqlite.prepare('insert into game (id, invite_code, created_at) values (?, ?, ?)').run('g1', 'ABC123', 1);
+      sqlite.prepare('insert into member (id, game_id, name, name_key, created_at) values (?, ?, ?, ?, ?)').run('m1', 'g1', 'Nok', 'nok', 2);
+      const insert = sqlite.prepare('insert into known_place (game_id, member_id, location_id, first_at) values (?, ?, ?, ?)');
+      for (const place of ['fountain', 'market', 'church']) insert.run('g1', 'm1', place, 5);
+
+      migrate(drizzle(sqlite), { migrationsFolder });
+      const rows = sqlite.prepare('select * from known_place order by location_id').all() as { location_id: string; first_at: number; visit_count: number }[];
+      expect(rows.map((r) => [r.location_id, r.first_at, r.visit_count])).toEqual([
+        ['church', 5, 1],
+        ['fountain', 5, 1],
+        ['market', 5, 1],
+      ]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
   // Q-169: starts the real server twice on a migrated file DB; slow under a full parallel `pnpm test`.
   it('applies every later migration once and keeps existing game/member/session rows', { timeout: 60_000 }, async () => {
     const dbPath = join(dir, 'isekai.sqlite');

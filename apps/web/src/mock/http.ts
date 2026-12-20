@@ -1,3 +1,4 @@
+import { parseScenario } from '@isekai/protocol';
 import { CONTRACT, CONTRACT_FIXTURES, CONTRACT_SCHEMAS, type HttpItem } from '@isekai/protocol/contract';
 import type { MockReply, MockScenario } from './scenarios.ts';
 
@@ -110,6 +111,18 @@ function kickReply(scenario: MockScenario, request: MockRequest): MockReply {
   return ok({ members: list.members.map((m) => (m.id === id ? { ...m, kickedAt: new Date().toISOString() } : m)) });
 }
 
+const SCENARIO_SAVE = 'PUT /api/game/scenario';
+
+/** ISK-245: a save answers with the scenario sent (200) or 400 `invalid_input` with `fields` by the scenario's own paths. */
+function scenarioSaveReply(request: MockRequest): MockReply {
+  const sent = (request.body as { scenario?: unknown } | undefined)?.scenario;
+  const parsed = parseScenario(sent);
+  if (parsed.ok) return ok({ scenario: parsed.scenario, locked: false });
+  const fields: Record<string, string> = {};
+  for (const issue of parsed.errors) fields[issue.path || 'scenario'] ??= issue.message;
+  return { status: 400, body: { code: 'invalid_input', message: 'ฉากไม่ถูกต้อง แก้ช่องที่บอกไว้ก่อน', fields } };
+}
+
 function invalidInput(issues: readonly { path: readonly PropertyKey[]; message: string }[]): MockReply {
   const fields: Record<string, string> = {};
   for (const issue of issues) {
@@ -140,6 +153,7 @@ export function mockHttp(scenario: MockScenario, request: MockRequest, elapsedMs
   if (routeKey(route) === RULING_VOTE) return rulingVoteReply(scenario, request);
   if (routeKey(route) === CLOSE_GAME) return closeGameReply(scenario, request);
   if (routeKey(route) === KICK) return kickReply(scenario, request);
+  if (routeKey(route) === SCENARIO_SAVE) return scenarioSaveReply(request);
   if (routeKey(route) === FEEDBACK_STATUS) return feedbackStatusReply(request);
   if (route.response === null) return { status: 204, body: null };
   return ok(CONTRACT_FIXTURES[route.response][0]);

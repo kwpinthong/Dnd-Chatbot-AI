@@ -101,7 +101,7 @@ describe('C2: player-facing schemas carry no karma / reputation / affinity / DC 
   });
 
   it('the only allowed exception is the karma number on the end page reveal (Q-196)', () => {
-    expect(PLAYER_NUMBER_ALLOWED).toEqual(['GameLogResponse.reveal.players[].karma']);
+    expect(PLAYER_NUMBER_ALLOWED).toEqual(['GameLogResponse.reveal.players[].karma', 'GameLogResponse.reveal.players[].karmaDelta']);
   });
 
   it('the scanner is not blind: it finds a forbidden number at any depth, and a word field is fine', () => {

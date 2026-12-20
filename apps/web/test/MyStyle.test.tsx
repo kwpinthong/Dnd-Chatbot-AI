@@ -15,7 +15,12 @@ const STYLE = {
     { verb: 'ATTACK', count: 1 },
   ],
   summary: 'ชอบสังเกตก่อนลงมือ',
-  items: [],
+  // ISK-218: the page lists `items` (label + "จาก n เกม"); the verbs + tone line are what the server sends the AI, not shown any more
+  items: [
+    { verb: 'observe', label: 'ชอบสังเกต', games: 3, enabled: true },
+    { verb: 'persuade', label: 'ชอบโน้มน้าว', games: 2, enabled: true },
+    { verb: 'stealth', label: 'ชอบซ่อนตัว', games: 1, enabled: false },
+  ],
 };
 
 type Call = { method: string; url: string; body: unknown };
@@ -65,14 +70,13 @@ describe('GEN-200 สไตล์ของฉัน', () => {
     sessionStorage.clear();
   });
 
-  it('C1 a code with a profile shows its top 3 verbs and its tone', async () => {
+  it('C1 a code with a profile shows its items (label + how many games)', async () => {
     const { calls } = styleServer();
     const log = vi.spyOn(console, 'log');
     open();
     await lookUp();
-    const verbs = await screen.findByRole('list', { name: 'คำที่ใช้บ่อย' });
-    expect([...verbs.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['OBSERVE', 'PERSUADE', 'SNEAK']);
-    expect(screen.getByText('ชอบสังเกตก่อนลงมือ')).toBeTruthy();
+    const list = await screen.findByRole('list', { name: 'สิ่งที่ AI จำได้' });
+    expect([...list.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['ชอบสังเกตจาก 3 เกม', 'ชอบโน้มน้าวจาก 2 เกม', 'ชอบซ่อนตัวจาก 1 เกม']);
     expect(calls.filter((c) => c.method === 'POST')).toEqual([{ method: 'POST', url: 'http://api/api/style', body: { playerCode: CODE } }]);
     expectCodeKept(calls);
     expect(log.mock.calls.flat().join(' ')).not.toContain(CODE);
@@ -83,19 +87,19 @@ describe('GEN-200 สไตล์ของฉัน', () => {
     const { state, calls } = styleServer();
     open();
     await lookUp();
-    await screen.findByText('ชอบสังเกตก่อนลงมือ');
-    fireEvent.click(screen.getByRole('button', { name: 'ลบ profile ของฉัน' }));
+    await screen.findByText('ชอบสังเกต');
+    fireEvent.click(screen.getByRole('button', { name: 'ลบความจำทั้งหมด' }));
     expect(screen.getByRole('alertdialog')).toBeTruthy();
     expect(calls.some((c) => c.url.endsWith('/api/style/delete'))).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'ยกเลิก' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(state.style).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'ลบ profile ของฉัน' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ลบความจำทั้งหมด' }));
     fireEvent.click(screen.getByRole('button', { name: 'ลบเลย' }));
     expect(await screen.findByText(/ยังไม่มีสไตล์ที่เก็บ/)).toBeTruthy();
     expect(state.style).toBeNull();
-    expect(screen.queryByText('ชอบสังเกตก่อนลงมือ')).toBeNull();
+    expect(screen.queryByText('ชอบสังเกต')).toBeNull();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(calls.find((c) => c.url.endsWith('/api/style/delete'))).toMatchObject({ method: 'POST', body: { playerCode: CODE } });
     expectCodeKept(calls);
@@ -123,7 +127,7 @@ describe('GEN-200 สไตล์ของฉัน', () => {
     expect(alert.textContent).toContain('ใช้รหัสนี้ไม่ได้ ตรวจรหัสแล้วลองใหม่');
     expect(alert.textContent).not.toMatch(/ไม่พบ|ไม่มี|มีอยู่/);
     expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'ลบ profile ของฉัน' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'ลบความจำทั้งหมด' })).toBeNull();
     expect(calls.every((c) => !c.url.includes('WRONG-0000'))).toBe(true);
   });
 

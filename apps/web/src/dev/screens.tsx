@@ -16,7 +16,7 @@ import { MyGames } from '../MyGames.tsx';
 import { MyStyle } from '../MyStyle.tsx';
 import { OriginCard } from '../OriginCard.tsx';
 import { PlayRoom } from '../PlayRoom.tsx';
-import { ScenarioEditor, ScenarioViewer } from '../ScenarioEditor.tsx';
+import { GameScenarioEditor, ScenarioEditor } from '../ScenarioEditor.tsx';
 import { VoteReview } from '../VoteReview.tsx';
 import { StyleEval } from '../StyleEval.tsx';
 import { StylePanel } from '../StylePanel.tsx';
@@ -74,7 +74,7 @@ function PlayFrame({ baseUrl, token, scenario }: FrameContext) {
       </div>
     );
   }
-  return <PlayRoom apiBaseUrl={baseUrl} token={token} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} onClosed={setClosed} mock={{ talkingTo, draft, scene }} />;
+  return <PlayRoom apiBaseUrl={baseUrl} token={token} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} onLeaveRoom={noop} onClosed={setClosed} mock={{ talkingTo, draft, scene }} />;
 }
 const playRoom = (ctx: FrameContext) => <PlayFrame {...ctx} />;
 const PLAY: ScreenView = { page: 'PlayRoom', socket: true, render: playRoom };
@@ -139,7 +139,9 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
     socket: false,
     // ISK-022: a เกมของฉัน scenario lists its own rows (the app reads this browser's, shared by every frame).
     render: ({ baseUrl, scenario }) => {
-      const rows = scenarioById(scenario).myGames;
+      const { myGames: rows, homeRows } = scenarioById(scenario);
+      // ISK-206: a homeRows scenario is the home page itself with those games (App's `sessions`, task #2), not the list alone.
+      if (homeRows) return <App apiBaseUrl={baseUrl} sessions={homeRows} />;
       return rows ? <MyGames apiBaseUrl={baseUrl} sessions={rows} onOpen={noop} /> : <App apiBaseUrl={baseUrl} />;
     },
   },
@@ -153,11 +155,11 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
     },
   },
   'scenario-editor': {
-    // ISK-019: the editor itself is a step of the create form (`create-filled`); after creation the GM reads it.
-    page: 'ScenarioViewer',
+    // ISK-245: the GM edits the game's scenario from the lobby (ISK-244: it is no longer a step of the create form).
+    page: 'GameScenarioEditor',
     socket: false,
     render: ({ baseUrl, token, scenario }) =>
-      scenario.startsWith('scenario-edit') ? <EditableScenario state={scenario} /> : <ScenarioViewer apiBaseUrl={baseUrl} token={token} onClose={noop} onSessionLost={noop} />,
+      scenario.startsWith('scenario-edit') ? <EditableScenario state={scenario} /> : <GameScenarioEditor apiBaseUrl={baseUrl} token={token} onClose={noop} onSessionLost={noop} />,
   },
   lobby: {
     page: 'Lobby',
@@ -172,7 +174,12 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
   character: {
     page: 'CharacterScreen',
     socket: false,
-    render: ({ baseUrl, token }) => <CharacterScreen apiBaseUrl={baseUrl} token={token} onBack={noop} onSessionLost={noop} />,
+    render: ({ baseUrl, token, scenario }) => {
+      // ISK-213: a design scenario opens the page on its step with its fields filled (CharacterScreen's `initial`).
+      const d = scenarioById(scenario).characterDraft;
+      const initial = d && { step: d.step, name: d.name, personality: d.personality, looks: { avatarId: d.avatarId, traits: (({ extra: _x, ...chips }) => chips)(d.traits), extra: d.extra }, ...(d.pick ? { pick: d.pick } : {}) };
+      return <CharacterScreen apiBaseUrl={baseUrl} token={token} onBack={noop} onSessionLost={noop} {...(initial ? { initial } : {})} />;
+    },
   },
   'origin-card': {
     page: 'OriginCard',

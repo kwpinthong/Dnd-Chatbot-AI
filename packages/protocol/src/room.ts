@@ -422,6 +422,10 @@ export type LobbyReadyEvent = z.infer<typeof LobbyReadyEvent>;
 export const LobbyStartBlockedEvent = z.strictObject({ type: z.literal('lobby_start_blocked'), reason: z.string() });
 export type LobbyStartBlockedEvent = z.infer<typeof LobbyStartBlockedEvent>;
 
+/** ISK-233: the room's owner deleted the game before it started; sent to every lobby socket of the game, which is then closed. */
+export const RoomDeletedEvent = z.strictObject({ type: z.literal('room_deleted') });
+export type RoomDeletedEvent = z.infer<typeof RoomDeletedEvent>;
+
 /** ISK-023: after the end, a player pressed "เล่นรอบใหม่" (or took it back); sent to every open socket of that round. */
 export const RematchReadyEvent = z.strictObject({ type: z.literal('rematch_ready'), memberId: z.string(), ready: z.boolean() });
 export type RematchReadyEvent = z.infer<typeof RematchReadyEvent>;
@@ -447,6 +451,7 @@ export const RoomServerMessage = z.discriminatedUnion('type', [
   GameClosedEvent,
   LobbyReadyEvent,
   LobbyStartBlockedEvent,
+  RoomDeletedEvent,
   RematchReadyEvent,
   RematchStartedEvent,
 ]);

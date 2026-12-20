@@ -2,7 +2,7 @@ import { RELATIONSHIP_MAX, RELATIONSHIP_MIN, revealsNpcName, revealsPlayerName, 
 import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import type { DbOrTx } from '../db/client.ts';
-import { character, characterPresence, hiddenEvidence, knownName, knownPlace, member, npcBond, playerBond } from '../db/schema.ts';
+import { character, characterPresence, hiddenEvidence, knownName, knownPlace, member, npcBond, npcSighting, playerBond, playerSighting } from '../db/schema.ts';
 
 /**
  * The state the visibility layer reads (GEN-050): where each character is, whose real name each
@@ -43,20 +43,27 @@ export function placeCharacter(db: DbOrTx, gameId: string, memberId: string, loc
 
 /** Moves a placed character. Returns false when the character has no place yet. */
 export function moveCharacter(db: DbOrTx, memberId: string, locationId: string, now: number): boolean {
+  const previous = db.select({ locationId: characterPresence.locationId }).from(characterPresence).where(eq(characterPresence.memberId, memberId)).get()?.locationId;
   const moved = db
     .update(characterPresence)
     .set({ locationId, updatedAt: now })
     .where(eq(characterPresence.memberId, memberId))
     .returning({ gameId: characterPresence.gameId })
     .get();
-  if (moved !== undefined) rememberPlace(db, moved.gameId, memberId, locationId, now);
+  // ISK-241: staying where you already are is not another visit.
+  if (moved !== undefined) rememberPlace(db, moved.gameId, memberId, locationId, now, previous !== locationId);
   return moved !== undefined;
 }
 
-/** ISK-153: a place the character reached, kept once (the first time); the astral plane is not a place. */
-function rememberPlace(db: DbOrTx, gameId: string, memberId: string, locationId: string, now: number): void {
+/**
+ * ISK-153: a place the character reached, kept once (the first time); the astral plane is not a place.
+ * ISK-241: `again` (arriving from another place) counts one more visit.
+ */
+function rememberPlace(db: DbOrTx, gameId: string, memberId: string, locationId: string, now: number, again = false): void {
   if (locationId === ASTRAL_PLANE) return;
-  db.insert(knownPlace).values({ gameId, memberId, locationId, firstAt: now }).onConflictDoNothing().run();
+  const insert = db.insert(knownPlace).values({ gameId, memberId, locationId, firstAt: now });
+  if (again) insert.onConflictDoUpdate({ target: [knownPlace.memberId, knownPlace.locationId], set: { visitCount: sql`${knownPlace.visitCount} + 1` } }).run();
+  else insert.onConflictDoNothing().run();
 }
 
 /** ISK-153: every place `memberId` has reached (spawn included), first visit first. Raw presence location ids. */
@@ -68,6 +75,47 @@ export function knownPlacesOf(db: DbOrTx, memberId: string): string[] {
     .orderBy(asc(knownPlace.firstAt), asc(sql`rowid`))
     .all()
     .map((r) => r.locationId);
+}
+
+/** ISK-241: how many times `memberId` has reached each place (spawn counts once). Raw presence location ids. */
+export function visitsOf(db: DbOrTx, memberId: string): Record<string, number> {
+  const rows = db.select({ locationId: knownPlace.locationId, n: knownPlace.visitCount }).from(knownPlace).where(eq(knownPlace.memberId, memberId)).all();
+  return Object.fromEntries(rows.map((r) => [r.locationId, r.n]));
+}
+
+export interface NpcSighting {
+  npcId: string;
+  placeId: string;
+  day: number;
+  phase: string;
+  at: number;
+}
+export interface PlayerSighting {
+  otherMemberId: string;
+  placeId: string;
+  day: number;
+  phase: string;
+  at: number;
+}
+
+/** ISK-241: the last place and time `memberId` saw each NPC (where it stood then, not now). */
+export function npcSightingsOf(db: DbOrTx, memberId: string): NpcSighting[] {
+  return db
+    .select({ npcId: npcSighting.npcId, placeId: npcSighting.placeId, day: npcSighting.day, phase: npcSighting.phase, at: npcSighting.at })
+    .from(npcSighting)
+    .where(eq(npcSighting.memberId, memberId))
+    .orderBy(asc(npcSighting.npcId))
+    .all();
+}
+
+/** ISK-241: the last place and time `memberId` met each other player (where they stood then, not now). */
+export function playerSightingsOf(db: DbOrTx, memberId: string): PlayerSighting[] {
+  return db
+    .select({ otherMemberId: playerSighting.otherMemberId, placeId: playerSighting.placeId, day: playerSighting.day, phase: playerSighting.phase, at: playerSighting.at })
+    .from(playerSighting)
+    .where(eq(playerSighting.memberId, memberId))
+    .orderBy(asc(playerSighting.otherMemberId))
+    .all();
 }
 
 /**

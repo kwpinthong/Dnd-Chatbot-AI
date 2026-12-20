@@ -46,7 +46,7 @@ describe('ISK-144', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.getByRole('alertdialog')).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: /ปิด|close/i })).toBeNull();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'ไปหน้าสรุป' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'ไปหน้าสรุปเกม' }));
     expect(onSummary).toHaveBeenCalledTimes(1);
 
     rerender(<GameClosedModal closed={{ reason: null, hasSummary: false }} onSummary={onSummary} onHome={onHome} />);

@@ -12,14 +12,15 @@ const INN = 'โรงเตี๊ยมและกิลด์นักเด�
 const ZONE = 'โซนใจกลางเมือง (Central Zone)';
 const noop = () => {};
 const dest = (id: string) => ({ id, name: id, tags: [] as ('safe' | 'hazard')[], note: null, action: 'go' as const });
+const seen = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null, connects: [] };
 const listView: MapView = {
   ...F[0]!,
   places: [
-    { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: ZONE, travel: null },
-    { id: 'inn', tier: 'clear', name: INN, zone: ZONE, travel: dest(INN) },
-    { id: 'temple', tier: 'faint', name: 'โบสถ์', zone: 'โซนวัด (Temple Zone)', travel: dest('โบสถ์') },
-    { id: 'forest', tier: 'clear', name: 'ป่า', zone: 'โซนชานเมือง (Outskirts)', travel: dest('ป่า') },
-    { id: 'cave', tier: 'fog', name: null, zone: null, travel: null },
+    { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: ZONE, travel: null, ...seen },
+    { id: 'inn', tier: 'clear', name: INN, zone: ZONE, travel: dest(INN), ...seen },
+    { id: 'temple', tier: 'faint', name: 'โบสถ์', zone: 'โซนวัด (Temple Zone)', travel: dest('โบสถ์'), ...seen },
+    { id: 'forest', tier: 'clear', name: 'ป่า', zone: 'โซนชานเมือง (Outskirts)', travel: dest('ป่า'), ...seen },
+    { id: 'cave', tier: 'fog', name: null, zone: null, travel: null, ...seen },
   ],
 };
 

@@ -26,7 +26,8 @@ async function openInRoom() {
   const form = within(await screen.findByRole('region', { name: 'คำสั่งผู้เล่น' }));
   await screen.findByText('เชื่อมต่อแล้ว');
   fireEvent.click(form.getByRole('button', { name: 'ใช้สกิล' }));
-  const el = screen.getByRole('dialog', { name: 'สกิลของไค' });
+  // the dialog's name carries the character's name, which loads after the first render
+  const el = await screen.findByRole('dialog', { name: 'สกิลของไค' });
   return { form, el, dialog: within(el) };
 }
 

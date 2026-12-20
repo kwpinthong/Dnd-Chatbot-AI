@@ -41,7 +41,7 @@ export interface AiConfig {
   /** Only read by providers/anthropic.ts. Never logged, never sent to a client. */
   anthropic: { apiKey?: string; baseUrl?: string };
   /** Only read by the offline Mock (dev / localhost): purposes it fails with that error (AI_MOCK_FAIL, Q-177). */
-  mockFail: Partial<Record<AiPurpose, AiErrorKind>>;
+  mockFail: MockFail;
   /** GEN-169: the time a style rewrite may take before the original text goes out (AI_STYLE_REWRITE_MS). */
   styleRewriteMs: number;
 }
@@ -61,17 +61,20 @@ const PURPOSES = [
   'learning_extract',
   'npc_chat',
 ] as const satisfies readonly AiPurpose[];
-const ERROR_KINDS = ['refusal', 'max_tokens', 'invalid_json', 'rate_limited', 'timeout', 'provider_error'] as const satisfies readonly AiErrorKind[];
+/** ISK-277: `provider_error_400` is a provider_error that answers HTTP 400 (not retryable). */
+export type MockFailKind = AiErrorKind | 'provider_error_400';
+export type MockFail = Partial<Record<AiPurpose, MockFailKind>>;
+const ERROR_KINDS = ['refusal', 'max_tokens', 'invalid_json', 'rate_limited', 'timeout', 'provider_error', 'provider_error_400'] as const satisfies readonly MockFailKind[];
 
 /** "narrate_player:timeout, narrate_place:timeout" → { narrate_player: 'timeout', ... }. */
-function parseMockFail(raw: string | undefined): Partial<Record<AiPurpose, AiErrorKind>> {
-  const out: Partial<Record<AiPurpose, AiErrorKind>> = {};
+function parseMockFail(raw: string | undefined): MockFail {
+  const out: MockFail = {};
   for (const part of (raw ?? '').split(',').map((p) => p.trim()).filter(Boolean)) {
     const [purpose, kind] = part.split(':').map((s) => s.trim());
     if (!(PURPOSES as readonly string[]).includes(purpose ?? '') || !(ERROR_KINDS as readonly string[]).includes(kind ?? '')) {
       throw new Error(`AI_MOCK_FAIL must be a list of <purpose>:<error> (purposes ${PURPOSES.join(', ')}; errors ${ERROR_KINDS.join(', ')}), got "${part}"`);
     }
-    out[purpose as AiPurpose] = kind as AiErrorKind;
+    out[purpose as AiPurpose] = kind as MockFailKind;
   }
   return out;
 }

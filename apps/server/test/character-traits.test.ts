@@ -1,23 +1,17 @@
 // GEN-130: CharacterView carries the kept strength / weakness (tokens resolved), for the owner only.
 import { CharacterResponse, CharacterView, CreateGameResponse, JoinResponse, OtherCharacterView } from '@isekai/protocol';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir, seedChosenLoot, withLooks } from './helpers.ts';
 
-const CREATE_CODE = 'ลับเฉพาะ-2026';
 const lin = withLooks({ name: 'ลิน', appearance: 'หญิงผ้าคลุมเทา', personality: 'ช่างสังเกต พูดน้อย' });
 
 describe('GEN-130 strength / weakness in the character view', { timeout: 60_000 }, () => {
-  let createCodeHash = '';
   let cleanup = () => {};
   let dataDir = '';
   let server: RunningServer | undefined;
 
-  beforeAll(async () => {
-    createCodeHash = await hashPin(CREATE_CODE);
-  });
   beforeEach(() => {
     ({ dir: dataDir, cleanup } = makeTempDir());
   });
@@ -38,11 +32,11 @@ describe('GEN-130 strength / weakness in the character view', { timeout: 60_000 
 
   async function setup() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
       { now: () => Date.UTC(2026, 10, 22, 12), ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {} },
     );
-    const a = CreateGameResponse.parse((await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'เมือง', mode: 'online', humanGm: false, name: 'นก', pin: '1234' } })).body);
-    const b = JoinResponse.parse((await call('POST', '/api/join', { body: { inviteCode: a.game.inviteCode, name: 'เบล', pin: '1111' } })).body);
+    const a = CreateGameResponse.parse((await call('POST', '/api/games', { body: { gameName: 'เมือง', mode: 'online', humanGm: false, name: 'นก' } })).body);
+    const b = JoinResponse.parse((await call('POST', '/api/join', { body: { inviteCode: a.game.inviteCode, name: 'เบล' } })).body);
     for (const who of [a, b]) expect((await call('POST', '/api/game/character', { token: who.token, body: lin })).status).toBe(201);
     return { a, b };
   }

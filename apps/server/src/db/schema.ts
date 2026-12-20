@@ -43,7 +43,7 @@ export const game = sqliteTable('game', {
 }, (t) => [uniqueIndex('game_previous_game_id').on(t.previousGameId)]);
 
 /**
- * A player inside one game, identified by name + PIN. The same name in another game is another
+ * A player inside one game, identified by its name (ISK-259: no PIN). The same name in another game is another
  * member. `name` is the normalised display name; `name_key` (lower-case) decides uniqueness.
  */
 export const member = sqliteTable(
@@ -55,10 +55,6 @@ export const member = sqliteTable(
       .references(() => game.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     nameKey: text('name_key').notNull(),
-    /** `scrypt$N$r$p$<salt b64>$<hash b64>`; the PIN itself is never stored. */
-    pinHash: text('pin_hash').notNull(),
-    /** Set when the 5th wrong PIN in 10 minutes arrives; joins are refused until then. */
-    lockedUntil: integer('locked_until'),
     /** 'gm' only for the Human GM (the creator of a game with one). */
     role: text('role', { enum: ['player', 'gm'] }).notNull().default('player'),
     /** Set when the owner kicks the member: sessions are gone and the name cannot join again. */
@@ -72,19 +68,6 @@ export const member = sqliteTable(
     createdAt: integer('created_at').notNull(),
   },
   (t) => [uniqueIndex('member_game_name_key').on(t.gameId, t.nameKey)],
-);
-
-/** Wrong PINs since the member's last successful join (cleared on success and on lock). */
-export const pinFailure = sqliteTable(
-  'pin_failure',
-  {
-    id: integer('id').primaryKey({ autoIncrement: true }),
-    memberId: text('member_id')
-      .notNull()
-      .references(() => member.id, { onDelete: 'cascade' }),
-    at: integer('at').notNull(),
-  },
-  (t) => [index('pin_failure_member_at').on(t.memberId, t.at)],
 );
 
 /** A logged-in browser. Only the SHA-256 of the bearer token is stored. */

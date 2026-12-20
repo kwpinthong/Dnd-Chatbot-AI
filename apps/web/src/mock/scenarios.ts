@@ -1,5 +1,6 @@
-import { defaultScenario, GameView, OriginResponse, isVotableEntry, RoomEntry, RoomState, SurroundingsResponse, type CharacterView, type LobbyReadyEvent, type LobbyStartBlockedEvent } from '@isekai/protocol';
+import { defaultScenario, GameView, OriginResponse, isVotableEntry, RoomEntry, RoomState, SurroundingsResponse, type CharacterView, type LobbyReadyEvent, type LobbyStartBlockedEvent, type RoomDeletedEvent } from '@isekai/protocol';
 import { CONTRACT_FIXTURES as F, CONTRACT_SCREENS, type ScreenId } from '@isekai/protocol/contract';
+import type { AppearanceTraits, LootOption } from '@isekai/protocol';
 import type { CreateDraft } from '../CreateGameForm.tsx';
 import type { KnownSession } from '../session.ts';
 import type { StageNotes } from '../play/chat/Stage.tsx';
@@ -43,7 +44,7 @@ export interface MockScenario {
     entries: readonly RoomEntry[];
     script: readonly MockStep[];
     /** ISK-019: what a lobby socket (`hello` + `lobby: true`) hears right after its hello. */
-    lobby?: readonly (LobbyReadyEvent | LobbyStartBlockedEvent)[];
+    lobby?: readonly (LobbyReadyEvent | LobbyStartBlockedEvent | RoomDeletedEvent)[];
   };
   /** ISK-019: the create form's half-filled state (the gallery's `create-game` frame). */
   createDraft?: CreateDraft;
@@ -51,6 +52,18 @@ export interface MockScenario {
   byToken?: Readonly<Record<string, Readonly<Record<string, MockReply>>>>;
   /** ISK-022: the rows of เกมของฉัน (boot.tsx stores them; the gallery's home frame lists them). */
   myGames?: readonly KnownSession[];
+  /** ISK-206: the rows the home page (App, task #2) lists as the player's games; the gallery's home frame hands them over as `sessions`. */
+  homeRows?: readonly KnownSession[];
+  /** ISK-213: where the gallery's character frame opens (step, avatar, chips, typed fields, the card picked on step 2). */
+  characterDraft?: {
+    step: 0 | 1 | 2;
+    avatarId: string;
+    traits: AppearanceTraits;
+    name: string;
+    personality: string;
+    extra: string;
+    pick?: { skillId?: string; itemId?: string };
+  };
   /** ISK-248: the NPC the play room starts talking with (`ref`); only the gallery's play frame reads it. */
   talkingTo?: string;
   /** ISK-248: what the play room's text box starts with; only the gallery's play frame reads it. */
@@ -62,6 +75,13 @@ export interface MockScenario {
 const ok = (body: unknown): MockReply => ({ status: 200, body });
 
 const ROOM_STATES = F.RoomState.map((s) => RoomState.parse(s));
+
+/** ISK-277: the 'stuck' room, with the message the server sends when the AI answers HTTP 400. */
+const REJECTED_MESSAGE = 'AI GM ติดขัด: AI ปฏิเสธคำขอของเทิร์นนี้ (400) กดลองใหม่ซ้ำจะได้ผลเดิม ให้ผู้ดูแลเว็บดูเหตุผลที่หน้า admin › การใช้ AI ของเกมนี้ action ทุกอันยังอยู่';
+function rejectedState(): RoomState {
+  const stuck = ROOM_STATES.find((s) => s.gmStatus)!;
+  return { ...stuck, gmStatus: { ...stuck.gmStatus!, message: REJECTED_MESSAGE } };
+}
 const ENTRIES = F.RoomEntry.map((e) => RoomEntry.parse(e));
 // The fixture says 3 sent while nobody has (GEN-131): the counter must start from the real number.
 const BASE_ROOM: RoomState = { ...ROOM_STATES[0]!, submittedCount: 0 };
@@ -140,14 +160,54 @@ const rematchGame = ({ ready = [], round }: { ready?: string[]; round?: NonNulla
 // --- ISK-019: the lobby with no host ---
 const readyAs = (game: GameView, ready: Record<string, boolean>): GameView => ({ ...game, members: game.members.map((m) => ({ ...m, ready: ready[m.id] ?? m.ready })) });
 const aloneGame: GameView = { ...LOBBY_GAME, members: [{ ...LOBBY_GAME.members[0]!, ready: false }], players: { ...LOBBY_GAME.players, count: 1 }, startBlockers: ['ขาดผู้เล่นอีก 1 คน (Online ต้องมีผู้เล่นอย่างน้อย 2 คน)'] };
-const waitingGame = readyAs(LOBBY_GAME, { [ME]: false, 'm-bell': true });
-const LOBBY_GAME_TWO_READY = readyAs(LOBBY_GAME, { 'm-bell': true });
-const allReadyGame: GameView = { ...readyAs(LOBBY_GAME, Object.fromEntries(LOBBY_GAME.members.map((m) => [m.id, true]))), startBlockers: [] };
+// ISK-232: every lobby is ours (LOBBY_GAME: we made it) except this one, where เบล is the room's owner.
+const waitingGame: GameView = { ...readyAs(LOBBY_GAME, { [ME]: false, 'm-bell': true }), ownerMemberId: 'm-bell', youAreOwner: false };
+const LOBBY_GAME_TWO_READY = readyAs(waitingGame, { [ME]: true });
+const allReadyGame: GameView = {
+  ...readyAs(LOBBY_GAME, Object.fromEntries(LOBBY_GAME.members.map((m) => [m.id, true]))),
+  // ISK-210: the owner's [เริ่มผจญภัย] is on only when every player also has a character
+  members: LOBBY_GAME.members.map((m) => ({ ...m, ready: true, hasCharacter: true })),
+  startBlockers: [],
+};
 const singleGame: GameView = { ...aloneGame, mode: 'single', players: { count: 1, min: 1, max: 1 }, startBlockers: [] };
 const START_BLOCKED = F.LobbyStartBlockedEvent[0]!.reason;
+/** ISK-232: the owner's start while a player has no character yet (409, as the server answers). */
+const START_NOT_READY: MockReply = { status: 409, body: { code: 'not_ready', message: 'ยังเริ่มไม่ได้ รอทุกคนสร้างตัวละครและกดพร้อมก่อน' } };
+/** ISK-232: the UI-E4 waiting room: ไค (us) owns it, มิน is ready, ต้น has not made a character yet. */
+const E4_GAME: GameView = {
+  ...LOBBY_GAME,
+  name: 'หุบเขาเถ้าถ่าน',
+  inviteCode: '7K2Q',
+  tone: 'A',
+  npcDialogue: 'normal',
+  startedAt: null,
+  ownerMemberId: ME,
+  youAreOwner: true,
+  members: [
+    { id: ME, name: 'ไค', role: 'player', ready: true, hasCharacter: true },
+    { id: 'm-min', name: 'มิน', role: 'player', ready: true, hasCharacter: true },
+    { id: 'm-ton', name: 'ต้น', role: 'player', ready: false, hasCharacter: false },
+    { id: 'm-may', name: 'เมย์', role: 'player', ready: true, hasCharacter: true },
+  ],
+  players: { count: 4, min: LOBBY_GAME.players.min, max: 6 },
+  startBlockers: ['ยังไม่สร้างตัวละคร: ต้น'],
+};
+/** ISK-210: the UI-E4 room with ต้น ready too: the owner's [เริ่มผจญภัย] is on (`lobby-ready`). */
+const E4_READY: GameView = { ...E4_GAME, members: E4_GAME.members.map((m) => ({ ...m, ready: true, hasCharacter: true })), startBlockers: [] };
+/** ISK-210: our own face on the board (avatar-01); the others have none (GameView does not send it). */
+const E4_CHARACTER = { character: { ...F.CharacterResponse[2]!.character!, editable: true, avatarId: 'avatar-01' } };
+/** ISK-210 (C14): the longest real names: 6 players, names of 24 characters, the game name of 50, one not ready yet. */
+const LONG_GAME_NAME = 'ตำนานหุบเขาเถ้าถ่านแห่งราตรีอำพันที่ไม่มีวันสิ้นสุด';
+const LONG_NAMES = ['อัศวินผู้พเนจรแห่งทุ่งหญ้าเงิน', 'นักเวทย์ผู้เฝ้าหอคอยน้ำแข็ง', 'เจ้าหญิงแห่งหุบเขาดอกไม้ไฟ', 'พ่อค้าเร่ผู้ล่องเรือสายหมอก', 'หมอผีแห่งป่าโบราณเงียบงัน', 'นักล่าสมบัติใต้ทะเลทรายแดง'];
+const LONG_GAME: GameView = {
+  ...E4_GAME,
+  name: LONG_GAME_NAME,
+  members: LONG_NAMES.map((name, i) => ({ id: i === 0 ? ME : `m-long-${i}`, name, role: 'player' as const, ready: i !== 5, hasCharacter: true })),
+  players: { count: 6, min: LOBBY_GAME.players.min, max: 6 },
+  startBlockers: [],
+};
 const FILLED_DRAFT: CreateDraft = {
-  values: { createCode: 'ลับเฉพาะ', gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น', pin: '1234' },
-  scenario: { ...defaultScenario(), timeline: defaultScenario().timeline.map((e, i) => (i === 0 ? { ...e, title: 'คาราวานมาถึงก่อนรุ่งสาง' } : e)) },
+  values: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น' },
 };
 
 // --- ISK-195: the room of the design boards UI-P1 / UI-M1 / UI-P2 / UI-M2 (same content, so a screenshot can be compared with the design) ---
@@ -257,12 +317,119 @@ const LOOT_KEPT = { loot: { ...F.LootResponse[1]!.loot, canReroll: true } };
 const ORIGIN = OriginResponse.parse(F.OriginResponse[0]);
 /** A rare start whose crossing story the AI is still writing. */
 const RARE_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? { ...ORIGIN.origin, kind: 'special', tierLabel: 'จุดเกิดพิเศษ', rarity: { label: 'จุดเกิดหายาก', oneIn: 3 }, narration: null } : null;
+/** ISK-264: a crossing story of three long paragraphs plus an illness row: the tallest origin card there is. */
+const LONG_NARRATION = [
+  'คุณลืมตาขึ้นท่ามกลางแสงสีเงินที่ไหลวนรอบตัว เสียงระฆังจากที่ไกลลิบดังก้องอยู่ในอก ราวกับมีใครกำลังเรียกชื่อที่คุณจำไม่ได้ ความทรงจำของโลกเก่าค่อยๆ หลุดลอยไปเหมือนหมอกยามเช้า เหลือเพียงกลิ่นกาแฟอุ่นๆ กับเสียงรถไฟฟ้าที่ไม่มีวันกลับมาอีก',
+  'เมื่อแสงจางลง ใต้ฝ่าเท้าคือพื้นหินเย็นเฉียบของลานเล็กๆ กลางหมู่บ้านที่ไม่เคยรู้จัก ชาวบ้านที่ผ่านไปมาหยุดมองคุณด้วยสายตาแปลกๆ บางคนกระซิบกันว่าคนแปลกหน้าคนนี้ตกลงมาจากท้องฟ้า ร่างกายของคุณอ่อนแรงและเจ็บแปลบในที่ที่ไม่เคยเจ็บมาก่อน เหมือนโลกใบนี้กำลังทดสอบว่าคุณจะอยู่ได้นานแค่ไหน',
+  'ในกระเป๋าเสื้อมีเหรียญเพียงไม่กี่เหรียญและกระดาษแผ่นหนึ่งที่เขียนด้วยลายมือที่คุ้นตาอย่างประหลาด ข้อความบอกเพียงว่าให้หาหมอยาแห่งตลาดเช้าก่อนที่อาการจะกำเริบ คุณยังไม่รู้ว่าใครเขียน และไม่รู้ว่าทำไมโชคชะตาถึงเลือกให้คุณมาเริ่มต้นใหม่ในสภาพเช่นนี้ แต่ลมหายใจแรกของโลกใบใหม่ก็ทำให้คุณตัดสินใจก้าวเดินต่อไป',
+].join('\n\n');
+const LONG_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? { ...ORIGIN.origin, narration: LONG_NARRATION, illness: { treatmentsLeft: 2 } } : null;
 /** Saving in the character steps answers like before the start (the default fixture is a started game's). */
 const DRAFT_SAVES = {
   'POST /api/game/character': ok(DRAFT_CHARACTER),
   'PUT /api/game/character': ok(DRAFT_CHARACTER),
   'POST /api/game/character/loot/choose': ok(LOOT_KEPT),
 } as const;
+
+// --- ISK-213: the boards UI-E5..E9 (character steps, origin card, my-style) with the same content as the design ---
+const KAI_TRAITS: AppearanceTraits = { sex: 'male', age: 'teen', hairColor: 'brown', hairStyle: 'short', eyes: 'blue', outfit: 'traveler', feature: 'none', build: 'average' };
+const KAI_EXTRA = 'ชอบพกสมุดบันทึกเล่มเล็ก';
+const KAI_PERSONALITY = 'เด็กหนุ่มนักเดินทางผมน้ำตาลตาฟ้า สวมผ้าคลุมสีเขียว ชอบพกสมุดบันทึกเล่มเล็ก';
+const KAI_DRAFT = { avatarId: 'avatar-01', traits: KAI_TRAITS, name: 'ไค', personality: KAI_PERSONALITY, extra: KAI_EXTRA } as const;
+/** ไค before the start (HP 40/40, Stamina 30/30, karma 0 = a word, no number); the looks are the chips of KAI_TRAITS. */
+const KAI_CHARACTER: CharacterView = {
+  ...F.CharacterResponse[0]!.character!,
+  name: 'ไค',
+  personality: KAI_PERSONALITY,
+  avatarId: 'avatar-01',
+  appearance: 'ชายวัยรุ่น ผมสั้นสีน้ำตาล ดวงตาสีฟ้า รูปร่างสมส่วน สวมชุดเดินทาง ชอบพกสมุดบันทึกเล่มเล็ก',
+  appearanceTraits: { ...KAI_TRAITS, extra: KAI_EXTRA },
+  hp: { current: 40, max: 40 },
+  stamina: { current: 30, max: 30 },
+  conduct: 'เป็นกลาง',
+  statuses: [],
+  editable: true,
+};
+/** A Rank B option of the sheet (apps/server/assets ability.json / item.json): the item's name is the sheet's `name` ("English (ไทย)"). */
+const sheetOption = (id: string, kind: 'skill' | 'item', name: string, triggerType: string, dailyLimit: number, description: string): LootOption => ({
+  id,
+  kind,
+  name,
+  description,
+  rank: 'B',
+  triggerType,
+  dailyLimit,
+  verbTags: [],
+  targetTags: [],
+  effects: [],
+  icon: { kind: 'builtin', name: triggerType === 'Active' ? 'fx-active' : 'fx-passive' },
+});
+const E6_SKILLS = [
+  sheetOption('e6-s1', 'skill', 'Blessing of Hearth', 'Passive', 0, 'ฟื้นฟู HP +8 และลดการใช้ Stamina ลง 2 หน่วยในการกระทำช่วยเหลือผู้อื่น'),
+  sheetOption('e6-s2', 'skill', 'Glare of Truth', 'Active', 3, 'เปิดโปงเจตนาร้าย ทำให้เป้าหมายไม่สามารถใช้ Secret Action ในช่วงเวลาถัดไปได้ (d20)'),
+  sheetOption('e6-s3', 'skill', 'Shadow Suggestion', 'Active', 3, 'สะกดจิตอ่อน ๆ ให้เป้าหมายเผลอคายความลับหรือทำของติดตัวหล่น 1 ชิ้น (d20)'),
+];
+const E6_ITEMS = [
+  sheetOption('e6-i1', 'item', 'Silver Rosary of Hearth (ลูกประคำเงินแห่งเตาผิง)', 'Passive', 0, 'ฟื้น HP +8 ช่วยคนอื่นใช้ Stamina น้อยลง'),
+  sheetOption('e6-i2', 'item', 'Prism of Truth (ปริซึมส่องสัจจะ)', 'Active', 3, 'เปิดโปงเจตนาร้าย ศัตรูใช้ Secret Action ไม่ได้'),
+  sheetOption('e6-i3', 'item', 'Shadow-Silk Lockpick (ชุดสะเดาะกลอนไหมเงา)', 'Passive', 0, 'สะกดจิตเบาๆ ให้เป้าหมายหลุดความลับ'),
+];
+const E6_TRAITS = F.LootResponse[0]!.loot.offer!;
+const E6_LOOT = { loot: { offer: { strength: E6_TRAITS.strength, weakness: E6_TRAITS.weakness, skills: E6_SKILLS, items: E6_ITEMS }, chosen: null, rerollsUsed: 1, rerollLimit: 2, canReroll: true, needsNewChoice: false } };
+const E7_LOOT = { loot: { ...E6_LOOT.loot, offer: null, chosen: { strength: E6_TRAITS.strength, weakness: E6_TRAITS.weakness, skill: E6_SKILLS[0]!, item: E6_ITEMS[0]! } } };
+const E5_HTTP: Record<string, MockReply> = { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok({ character: null }), 'GET /api/game/character/loot': ok(E6_LOOT) };
+/** ISK-215: the one reroll left is used up (2 of 2) and the pick is cleared; [ถัดไป: ตรวจทาน] saves the pick and the page goes on. */
+const E6_REROLLED = { loot: { ...E6_LOOT.loot, rerollsUsed: 2, canReroll: false } };
+const E6_HTTP: Record<string, MockReply> = {
+  'GET /api/game': ok(noCharacterGame),
+  'GET /api/game/character': ok({ character: KAI_CHARACTER }),
+  'GET /api/game/character/loot': ok(E6_LOOT),
+  'POST /api/game/character/loot': ok(E6_REROLLED),
+  'POST /api/game/character/loot/choose': ok(E7_LOOT),
+};
+/** ISK-215 (loot-long): the E6 offer where the rosary has a 40-letter Thai name and a 400-letter description (the longest card there is). */
+const LONG_THAI_NAME = 'ลูกประคำเงินแห่งเตาผิงที่ไม่เคยดับสนิทตลอดกาลนานแสนนาน'.slice(0, 40);
+const LONG_ITEM_TEXT = 'ลูกประคำเงินเก่าแก่ที่ส่งต่อกันมาหลายชั่วอายุคน ให้ความอบอุ่นแก่ผู้ถือและคนรอบข้างในยามค่ำคืนอันหนาวเหน็บ '.repeat(8).slice(0, 400);
+const LONG_ITEM: LootOption = { ...E6_ITEMS[0]!, name: `Silver Rosary of Hearth (${LONG_THAI_NAME})`, description: LONG_ITEM_TEXT };
+const LONG_LOOT = { loot: { ...E6_LOOT.loot, offer: { ...E6_LOOT.loot.offer, items: [LONG_ITEM, E6_ITEMS[1]!, E6_ITEMS[2]!] } } };
+/** ISK-216 (review-long): the E7 review with a 40-letter name, a 400-letter personality and the item with the 40-letter Thai name (LONG_ITEM). */
+const REVIEW_LONG_NAME = [...'ไคลันผู้เดินทางข้ามโลกแห่งเงาจันทร์อำพันนิรันดร์กาลนานแสนนาน'].slice(0, 40).join('');
+const REVIEW_LONG_TEXT = [...'เด็กหนุ่มนักเดินทางผมน้ำตาลตาฟ้า สวมผ้าคลุมสีเขียว ชอบพกสมุดบันทึกเล่มเล็กและเดินทางไปทุกที่โดยไม่เคยหยุดพัก '.repeat(6)].slice(0, 400).join('');
+const REVIEW_LONG_LOOT = { loot: { ...E7_LOOT.loot, chosen: { ...E7_LOOT.loot.chosen, item: LONG_ITEM } } };
+/** UI-E8: a rare start at the library; ไค with the Blessing status, 40/40, nobody with them, day 1. */
+const E8_ORIGIN = ORIGIN.view === 'player' && ORIGIN.origin ? {
+  ...ORIGIN.origin,
+  kind: 'special' as const,
+  // the card prints the tier label (and not the odds), so the board's "จุดเกิดหายาก" is the tier label too
+  tierLabel: 'จุดเกิดหายาก',
+  rarity: { label: 'จุดเกิดหายาก', oneIn: 3 },
+  spawnLabel: 'ซากหอคอยใต้จันทร์อำพัน',
+  location: { id: 'library', name: 'หอสมุดหลวง' },
+  passive: 'Blessing of Hearth · ติดตัว · ฟื้น HP +8',
+  illness: null,
+  narration: 'เจ้าลืมตาขึ้นบนหน้าผาเหนือหุบเขา แสงจันทร์สีอำพันส่องลงบนมือที่มีรูนเรืองแสง',
+} : null;
+const E8_CHARACTER: CharacterView = { ...KAI_CHARACTER, editable: false, statuses: [{ label: 'อวยพร', kind: 'buff', description: 'โชคเข้าข้างเล็กน้อย', icon: { kind: 'builtin', name: 'fx-buff' } }] };
+/** UI-E9: three items of the style (games 3 / 2 / 1; the last one off). */
+const E9_STYLE = {
+  verbs: [{ verb: 'describe', count: 3 }, { verb: 'formal-speech', count: 2 }],
+  summary: 'ชอบฉากยาว ๆ และบทพูดแบบโบราณ',
+  items: [
+    { verb: 'describe', label: 'ชอบบรรยายฉากยาว', games: 3, enabled: true },
+    { verb: 'formal-speech', label: 'NPC พูดสุภาพแบบโบราณ', games: 2, enabled: true },
+    { verb: 'joke', label: 'ไม่ชอบมุกตลกตอนต่อสู้', games: 1, enabled: false },
+  ],
+};
+/** ISK-218 (real use): 10 items, the first one a tag the label table does not know (the page shows the verb itself), 12 games. */
+const LONG_STYLE = {
+  verbs: E9_STYLE.verbs,
+  summary: E9_STYLE.summary,
+  items: Array.from({ length: 10 }, (_, i) => {
+    if (i === 0) return { verb: 'very-long-unknown-style-tag-from-old-save', label: 'very-long-unknown-style-tag-from-old-save', games: 12, enabled: true };
+    const base = E9_STYLE.items[(i - 1) % 3]!;
+    return { verb: `${base.verb}-${i + 1}`, label: base.label, games: Math.max(1, 12 - i), enabled: base.enabled };
+  }),
+};
 
 /** GET /api/game/surroundings with your own gauges changed, so the status column agrees with the lock (GEN-088). */
 function surroundingsWith(you: Partial<CharacterView>): Readonly<Record<string, MockReply>> {
@@ -377,7 +544,7 @@ const LATE_SETUP = {
   'GET /api/game/origin': ok(LATE_ORIGIN),
   ...DRAFT_SAVES,
 } as const;
-const SESSION_GONE: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยชื่อและ PIN เดิม' } };
+const SESSION_GONE: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยโค้ดห้องและชื่อเดิม' } };
 /** What an old player sees once the newcomer arrived: the arrival line in the feed and their look in the people list. */
 const ARRIVAL = 'มีผู้มาใหม่ปรากฏตัวในเมือง: คนแปลกหน้า หญิงผมสั้นสีเงิน เสื้อคลุมเดินทางสีเขียว';
 const ARRIVAL_ENTRIES: readonly RoomEntry[] = [...START_ENTRIES, { seq: 40, kind: 'time', day: BASE_ROOM.day, phase: BASE_ROOM.phase, turn: BASE_ROOM.turn, place: null, text: ARRIVAL }];
@@ -411,7 +578,7 @@ export const MY_GAMES = {
   offline: row('offline', 'เกมที่เน็ตหลุด', 9),
 } as const;
 const asGame = (r: KnownSession, game: GameView): GameView => ({ ...game, id: r.gameId!, name: r.gameName! });
-const SESSION_EXPIRED: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยชื่อและ PIN เดิม' } };
+const SESSION_EXPIRED: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยโค้ดห้องและชื่อเดิม' } };
 const MY_GAME_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>> = {
   [MY_GAMES.playing.token]: {
     'GET /api/game': ok(asGame(MY_GAMES.playing, STARTED_GAME)),
@@ -432,10 +599,67 @@ const MY_GAME_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply
   [MY_GAMES.kicked.token]: { 'GET /api/game': { status: 403, body: { code: 'kicked', message: 'ชื่อนี้ถูกเชิญออกจากเกมแล้ว เข้าเกมนี้อีกไม่ได้' } } },
   [MY_GAMES.gone.token]: { 'GET /api/game': { status: 404, body: { code: 'game_not_found', message: 'ไม่พบเกมนี้' } } },
   [MY_GAMES.offline.token]: { 'GET /api/game': { fail: 'network' } },
-  // the expired row after a right PIN (`my-games-expired`): the same game, a new token
+  // the expired row after [เข้าใหม่] (`my-games-expired`): the same game, a new token
   'mg-renewed': { 'GET /api/game': ok(asGame(MY_GAMES.expired, STARTED_GAME)), 'GET /api/game/log': ok(PLAYING_LOG) },
 };
 const RENEWED_JOIN = ok({ token: 'mg-renewed', expiresAt: '2026-12-27T12:00:00.000Z', created: false, member: { id: ME, gameId: MY_GAMES.expired.gameId, name: 'นก' } });
+
+// --- ISK-206: the rows of the boards UI-E1 / UI-E3 (same games and ages, so a screenshot can be compared with the design) ---
+/** lastSeen is counted back from the moment this module loads (the mock has no fixed "now"). */
+const AGO = (ms: number): string => new Date(Date.now() - ms).toISOString();
+const E_HOUR = 3_600_000;
+const E_DAY = 24 * E_HOUR;
+const e3Row = (key: string, gameName: string, inviteCode: string, ageMs: number): KnownSession & { gameId: string; gameName: string } => ({
+  token: `e3-${key}`,
+  gameId: `g-e3-${key}`,
+  gameName,
+  inviteCode,
+  playerName: 'ไค',
+  lastSeen: AGO(ageMs),
+});
+const E3_ROWS = [
+  e3Row('valley', 'หุบเขาเถ้าถ่าน', 'H4PM9X', 2 * E_HOUR),
+  e3Row('bell', 'หอระฆังเงียบ', 'B8WQ3N', 26 * E_HOUR),
+  e3Row('lake', 'ทะเลสาบกระจก', 'L5TR6C', 3 * E_DAY),
+  e3Row('mine', 'เหมืองต้องสาป', 'M2DZ7V', 8 * E_DAY),
+  e3Row('fog', 'ป่าหมอกคราม', 'F9KJ4S', 9 * E_DAY),
+] as const;
+/** The room of a row has `n` players: ไค (us, the first) and then the others of the boards. */
+const withPlayers = (game: GameView, n: number): GameView => ({
+  ...game,
+  members: ['ไค', 'มิน', 'ต้น', 'เมย์', 'พลอย'].slice(0, n).map((name, i) => ({ id: i === 0 ? ME : `m-e3-${i}`, name, role: 'player' as const, ready: true, hasCharacter: true })),
+  players: { ...game.players, count: n, max: 6 },
+});
+const atDay = (log: typeof PLAYING_LOG, id: string, day: number) => ({ ...log, game: { ...log.game, id, at: { day, phase: 'SOLARION', turn: 1 } } });
+const E3_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>> = {
+  [E3_ROWS[0].token]: { 'GET /api/game': ok(asGame(E3_ROWS[0], withPlayers(STARTED_GAME, 4))), 'GET /api/game/log': ok(atDay(PLAYING_LOG, E3_ROWS[0].gameId, 3)) },
+  [E3_ROWS[1].token]: { 'GET /api/game': ok(asGame(E3_ROWS[1], withPlayers(LOBBY_GAME, 2))) },
+  [E3_ROWS[2].token]: {
+    'GET /api/game': ok(asGame(E3_ROWS[2], withPlayers(STARTED_GAME, 5))),
+    'GET /api/game/log': ok(atDay(ENDED_LOG, E3_ROWS[2].gameId, 12)),
+    'GET /api/game/rating': ok(F.GameRatingResponse[1]),
+  },
+  [E3_ROWS[3].token]: {
+    'GET /api/game': ok({ ...asGame(E3_ROWS[3], withPlayers(STARTED_GAME, 3)), closed: { reason: 'ทดสอบระบบ', hasSummary: true } }),
+    'GET /api/game/log': ok(atDay(CLOSED_LOG, E3_ROWS[3].gameId, 2)),
+    'GET /api/game/rating': ok(F.GameRatingResponse[1]),
+  },
+  [E3_ROWS[4].token]: { 'GET /api/game': { fail: 'network' } },
+};
+/** UI-E1: the home of a player who has two games. */
+const E1_ROWS: readonly KnownSession[] = [E3_ROWS[0], E3_ROWS[1]];
+/** ISK-207 (home-long): the longest game name a player can make, on both rows of 'เล่นต่อ' (one playing, one in the room). */
+const HOME_LONG_GAME_NAME = 'ตำนานหุบเขาเถ้าถ่านแห่งราตรีอำพันที่ไม่มีวันสิ้นสุด';
+const LONG_ROWS = [e3Row('long-a', HOME_LONG_GAME_NAME, 'H4PM9X', 2 * E_HOUR), e3Row('long-b', HOME_LONG_GAME_NAME, 'B8WQ3N', 26 * E_HOUR)] as const;
+const LONG_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>> = {
+  [LONG_ROWS[0].token]: { 'GET /api/game': ok(asGame(LONG_ROWS[0], withPlayers(STARTED_GAME, 4))), 'GET /api/game/log': ok(atDay(PLAYING_LOG, LONG_ROWS[0].gameId, 3)) },
+  [LONG_ROWS[1].token]: { 'GET /api/game': ok(asGame(LONG_ROWS[1], withPlayers(LOBBY_GAME, 2))) },
+};
+/** ISK-244: the 6th room of the day from one IP. */
+const CREATE_LIMIT: MockReply = {
+  status: 429,
+  body: { code: 'create_limit', message: 'สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้', retryAt: '2026-12-14T17:00:00.000Z' },
+};
 
 const ALL_SCREENS =CONTRACT_SCREENS.map((s) => s.id);
 const room = (state: RoomState, script: readonly MockStep[] = [], entries: readonly RoomEntry[] = START_ENTRIES) => ({ state, entries, script });
@@ -482,15 +706,29 @@ export const SCENARIOS: readonly MockScenario[] = [
   },
   // ISK-137: the home while the server's /health is still loading, and when it does not answer.
   { id: 'home-checking', title: 'หน้าแรก กำลังตรวจ server', note: 'ยังไม่ได้คำตอบจาก /health: แถบโหลด', session: 'guest', screens: ['home'], http: { 'GET /health': { pending: true } }, room: room(BASE_ROOM) },
-  { id: 'home-server-down', title: 'หน้าแรก ต่อ server ไม่ได้', note: '/health ล้ม: ข้อความ + ปุ่ม [ลองใหม่] (ฟอร์มเข้าร่วมยังอยู่)', session: 'guest', screens: ['home'], http: { 'GET /health': { fail: 'network' } }, room: room(BASE_ROOM) },
+  { id: 'home-server-down', title: 'หน้าแรก ต่อ server ไม่ได้', note: '/health ล้ม: ข้อความ + ปุ่ม [ลองใหม่] (ฟอร์มเข้าร่วมยังอยู่ กดเข้าร่วมแล้วต่อไม่ได้เหมือนกัน)', session: 'guest', screens: ['home'], http: { 'GET /health': { fail: 'network' }, 'POST /api/join': { fail: 'network' } }, room: room(BASE_ROOM) },
   // ISK-140: my-style (type any code, then [ดูสไตล์]): with data, nothing stored yet, server error.
   {
     id: 'my-style-data',
     title: 'สไตล์ของฉัน มีข้อมูล',
-    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: เห็นคำที่ใช้บ่อย + โทน',
+    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: เห็น 3 ข้อ พร้อมสวิตช์ จำนวนเกม และปุ่มลบ',
     session: 'player',
     screens: ['my-style'],
     http: { 'POST /api/style': ok({ style: MY_STYLE, optOut: false }), 'PUT /api/style/item': ok({ style: MY_STYLE, optOut: false }), 'POST /api/style/item/delete': ok({ style: MY_STYLE, optOut: false }) },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'my-style-long',
+    title: 'สไตล์ของฉัน ยาวที่สุด',
+    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: 10 ข้อ ข้อแรกเป็นแท็กที่ไม่รู้จัก (แสดง verb) จาก 12 เกม',
+    session: 'player',
+    screens: ['my-style'],
+    http: {
+      'POST /api/style': ok({ style: LONG_STYLE, optOut: false }),
+      'PUT /api/style/item': ok({ style: LONG_STYLE, optOut: false }),
+      'POST /api/style/item/delete': ok({ style: LONG_STYLE, optOut: false }),
+      'POST /api/style/delete': ok({ style: null, optOut: false }),
+    },
     room: room(BASE_ROOM),
   },
   { id: 'my-style-empty', title: 'สไตล์ของฉัน ยังไม่มี', note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: ขึ้นสถานะว่าง', session: 'player', screens: ['my-style'], http: { 'POST /api/style': ok({ style: null, optOut: false }) }, room: room(BASE_ROOM) },
@@ -501,7 +739,185 @@ export const SCENARIOS: readonly MockScenario[] = [
     note: 'เรากด [พร้อม] แล้ว (1/3) ยังมีคนไม่สร้างตัวละคร',
     session: 'player',
     screens: ['home', 'lobby'],
-    http: { 'GET /api/game': ok(LOBBY_GAME), 'GET /api/game/character': ok(DRAFT_CHARACTER) },
+    http: { 'GET /api/game': ok(LOBBY_GAME), 'GET /api/game/character': ok(DRAFT_CHARACTER), 'POST /api/game/start': START_NOT_READY },
+    room: room(BASE_ROOM),
+  },
+  // ISK-206: the boards UI-E1 (home with two games), UI-E2 (create form, 6th room of the day) and UI-E3 (เกมของฉัน, five rows).
+  {
+    id: 'design-e1',
+    title: 'ดีไซน์ UI-E1 หน้าแรก มี 2 เกม',
+    note: 'หน้าแรกของคนที่มีเกม 2 เกม: หุบเขาเถ้าถ่าน (กำลังเล่น วันที่ 3) และ หอระฆังเงียบ (ห้องรอ)',
+    session: 'guest',
+    screens: ['home'],
+    http: {},
+    homeRows: E1_ROWS,
+    // ISK-207: each row of 'เล่นต่อ' is asked with its own token (the same replies as the rows of design-e3)
+    byToken: E3_REPLIES,
+    room: room(BASE_ROOM),
+  },
+  // ISK-207: the same page with the longest game name on both rows (the real-use run measures that nothing overflows)
+  {
+    id: 'home-long',
+    title: 'หน้าแรก ชื่อเกมยาวมาก 2 เกม',
+    note: 'หน้าแรกเหมือน UI-E1 แต่ทั้ง 2 เกมชื่อ "ตำนานหุบเขาเถ้าถ่านแห่งราตรีอำพันที่ไม่มีวันสิ้นสุด": ชื่อถูกตัดด้วย … ป้ายสถานะยังอยู่ในแถว',
+    session: 'guest',
+    screens: ['home'],
+    http: {},
+    homeRows: LONG_ROWS,
+    byToken: LONG_REPLIES,
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e2',
+    title: 'ดีไซน์ UI-E2 สร้างห้อง ครบ 5 ห้อง',
+    note: 'กด [สร้างเกม]: 429 create_limit (ISK-244) สร้างได้โดยไม่ต้องมีโค้ดสร้างห้อง และไม่มีรหัสผู้เล่น',
+    session: 'guest',
+    screens: ['create-game'],
+    http: { 'POST /api/games': CREATE_LIMIT },
+    createDraft: { values: { gameName: 'หุบเขาเถ้าถ่าน', tone: 'A', npcDialogue: 'normal', name: 'ไค' } },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e3',
+    title: 'ดีไซน์ UI-E3 เกมของฉัน 5 เกม',
+    note: 'กำลังเล่น (วันที่ 3, 4 คน) / ห้องรอ (2 คน) / จบแล้ว (วันที่ 12, 5 คน) / ปิดแล้ว (วันที่ 2, 3 คน) / เน็ตหลุด',
+    session: 'guest',
+    screens: ['home'],
+    http: {},
+    byToken: E3_REPLIES,
+    myGames: E3_ROWS,
+    room: room(BASE_ROOM),
+  },
+  // ISK-232: the UI-E4 board's waiting room: ป้าย 'เจ้าของห้อง', [เริ่มผจญภัย] and "รอต้นสร้างตัวละครอีก 1 คน" (ISK-210 draws it).
+  {
+    id: 'design-e4',
+    title: 'ดีไซน์ UI-E4 ห้องรอ (เจ้าของห้อง)',
+    note: 'หุบเขาเถ้าถ่าน โค้ด 7K2Q 4/6 คน: ไค (เรา เจ้าของห้อง) มิน เมย์ พร้อมแล้ว ต้นยังไม่สร้างตัวละคร; เริ่มเกม = 200, ลบเกม = 204',
+    session: 'player',
+    screens: ['lobby'],
+    http: {
+      'GET /api/me': ok({ member: { ...F.MeResponse[0]!.member, name: 'ไค' } }),
+      'GET /api/game': ok(E4_GAME),
+      'GET /api/game/character': ok(E4_CHARACTER),
+      'POST /api/game/ready': ok(E4_GAME),
+      // ISK-206: the owner's [เริ่มผจญภัย]: 200 with the started game (ISK-232 C3).
+      'POST /api/game/start': ok({ ...STARTED_GAME, name: E4_GAME.name, inviteCode: E4_GAME.inviteCode }),
+      // ISK-233: the owner's [ลบเกม] (ISK-210 draws it): 204, everyone leaves the room.
+      'DELETE /api/game': { status: 204, body: null },
+    },
+    room: room(BASE_ROOM),
+  },
+  // ISK-213: the boards UI-E5 / E6 / E7 (character steps 1-3), UI-E8 (origin card) and UI-E9 (my-style after a code).
+  {
+    id: 'design-e5',
+    title: 'ดีไซน์ UI-E5 สร้างตัวละคร ขั้น 1',
+    note: 'ไค: ชาย วัยรุ่น ผมน้ำตาลสั้น ตาฟ้า ชุดเดินทาง ไม่มีลักษณะเด่น สมส่วน กรอกชื่อ บุคลิก และรายละเอียดแล้ว',
+    session: 'player',
+    screens: ['character'],
+    http: E5_HTTP,
+    characterDraft: { step: 0, ...KAI_DRAFT },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e6',
+    title: 'ดีไซน์ UI-E6 สร้างตัวละคร ขั้น 2',
+    note: 'AI เสนอ 3 สกิล + 3 ไอเท็ม เลือกลูกประคำเงินแห่งเตาผิงแล้ว สุ่มใหม่ไปแล้ว 1 จาก 2 ครั้ง',
+    session: 'player',
+    screens: ['character'],
+    http: E6_HTTP,
+    characterDraft: { step: 1, ...KAI_DRAFT, pick: { itemId: E6_ITEMS[0]!.id } },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'loot-long',
+    title: 'ขั้น 2 ข้อความยาวที่สุด',
+    note: 'เหมือน design-e6 แต่ไอเท็มชิ้นแรกชื่อไทย 40 ตัวอักษรและคำอธิบาย 400 ตัวอักษร (การ์ดต้องไม่ล้น ปุ่มไม่ถูกทับ)',
+    session: 'player',
+    screens: ['character'],
+    http: { ...E6_HTTP, 'GET /api/game/character/loot': ok(LONG_LOOT) },
+    characterDraft: { step: 1, ...KAI_DRAFT, pick: { itemId: LONG_ITEM.id } },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e7',
+    title: 'ดีไซน์ UI-E7 สร้างตัวละคร ขั้น 3 ตรวจทาน',
+    note: 'ไค HP 40/40 Stamina 30/30 ความประพฤติเป็นกลาง (ไม่มีตัวเลขกรรม) ของติดตัว: ลูกประคำเงินแห่งเตาผิง (มอบ Blessing of Hearth)',
+    session: 'player',
+    screens: ['character'],
+    http: { ...E6_HTTP, 'GET /api/game/character/loot': ok(E7_LOOT) },
+    characterDraft: { step: 2, ...KAI_DRAFT },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'review-long',
+    title: 'ขั้น 3 ข้อความยาวที่สุด',
+    note: 'เหมือน design-e7 แต่ชื่อตัวละคร 40 ตัวอักษร คำบรรยายตัวตน 400 ตัวอักษร และชื่อของติดตัว 40 ตัวอักษร (การ์ดและ panel ต้องไม่ล้น ปุ่มไม่ถูกทับ)',
+    session: 'player',
+    screens: ['character'],
+    http: { ...E6_HTTP, 'GET /api/game/character': ok({ character: { ...KAI_CHARACTER, name: REVIEW_LONG_NAME, personality: REVIEW_LONG_TEXT } }), 'GET /api/game/character/loot': ok(REVIEW_LONG_LOOT) },
+    characterDraft: { step: 2, ...KAI_DRAFT, name: REVIEW_LONG_NAME, personality: REVIEW_LONG_TEXT },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e8',
+    title: 'ดีไซน์ UI-E8 การ์ดจุดเกิด',
+    note: 'ซากหอคอยใต้จันทร์อำพัน (หอสมุดหลวง) จุดเกิดหายาก 1 ใน 3 ติดตัว Blessing of Hearth สถานะอวยพร ไม่มีเพื่อนร่วมทาง เริ่มวันที่ 1',
+    session: 'player',
+    screens: ['origin-card'],
+    http: {
+      'GET /api/game/origin': ok({ view: 'player', origin: E8_ORIGIN }),
+      'GET /api/game/character': ok({ character: E8_CHARACTER }),
+      'GET /api/game/companions': ok({ companions: [] }),
+      'GET /api/game/timeline': ok({ view: 'player', at: { day: 1, phase: 'EOSORIA' }, ended: false, events: [] }),
+    },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'design-e9',
+    title: 'ดีไซน์ UI-E9 สไตล์ของฉัน',
+    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: 3 ข้อ (3 / 2 / 1 เกม ข้อที่ 3 ปิดอยู่) เปิด/ปิด/ลบรายข้อและลบทั้งหมดได้',
+    session: 'player',
+    screens: ['my-style'],
+    http: {
+      'POST /api/style': ok({ style: E9_STYLE, optOut: false }),
+      'PUT /api/style/item': ok({ style: E9_STYLE, optOut: false }),
+      'POST /api/style/item/delete': ok({ style: E9_STYLE, optOut: false }),
+      'POST /api/style/delete': ok({ style: null, optOut: false }),
+    },
+    room: room(BASE_ROOM),
+  },
+  // ISK-210: the same room with ต้น ready too: [เริ่มผจญภัย] is on; a double click on it sends one POST.
+  {
+    id: 'lobby-ready',
+    title: 'ห้องรอ ทุกคนพร้อม (เจ้าของห้อง)',
+    note: 'เหมือน design-e4 แต่ต้นสร้างตัวละครและพร้อมแล้ว: [เริ่มผจญภัย] กดได้ → 200 เข้าห้องเล่น',
+    session: 'player',
+    screens: ['lobby'],
+    http: {
+      'GET /api/me': ok({ member: { ...F.MeResponse[0]!.member, name: 'ไค' } }),
+      'GET /api/game': ok(E4_READY),
+      'GET /api/game/character': ok(E4_CHARACTER),
+      'POST /api/game/ready': ok(E4_READY),
+      'POST /api/game/start': ok({ ...STARTED_GAME, name: E4_GAME.name, inviteCode: E4_GAME.inviteCode }),
+      'DELETE /api/game': { status: 204, body: null },
+    },
+    room: room(BASE_ROOM),
+  },
+  // ISK-210 (C14): the real long case: 6 players with 24-character names, a 50-character game name, one not ready.
+  {
+    id: 'lobby-long',
+    title: 'ห้องรอ ชื่อยาว 6 คน (เจ้าของห้อง)',
+    note: 'ชื่อเกมยาว 50 ตัว ผู้เล่น 6 คน ชื่อละ 24 ตัว เจ้าของห้องคือคนแรก มี 1 คนยังไม่พร้อม: ชื่อต้องไม่ล้น ปุ่มต้องไม่ถูกทับ',
+    session: 'player',
+    screens: ['lobby'],
+    http: {
+      'GET /api/me': ok({ member: { ...F.MeResponse[0]!.member, name: LONG_NAMES[0]! } }),
+      'GET /api/game': ok(LONG_GAME),
+      'GET /api/game/character': ok(E4_CHARACTER),
+      'POST /api/game/ready': ok(LONG_GAME),
+      'POST /api/game/start': START_NOT_READY,
+      'DELETE /api/game': { status: 204, body: null },
+    },
     room: room(BASE_ROOM),
   },
   // ISK-260 (C12): the same lobby with a very long player name (the header keeps its height; the name is cut with …).
@@ -540,10 +956,14 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'lobby-start-blocked',
     title: 'ทุกคนพร้อมแต่ AI GM ยังไม่พร้อม',
-    note: 'lobby_start_blocked: แถบเหตุผล + [ลองเริ่มอีกครั้ง] (ตอบ 503)',
+    note: 'lobby_start_blocked: แถบเหตุผล + [ลองเริ่มอีกครั้ง]; ISK-232: เจ้าของกดเริ่ม (POST /api/game/start) ตอบ 503, กดพร้อมไม่เริ่มเกมแล้ว',
     session: 'player',
     screens: ['lobby'],
-    http: { 'GET /api/game': ok(allReadyGame), 'POST /api/game/ready': { status: 503, body: { code: 'ai_not_ready', message: START_BLOCKED } } },
+    http: {
+      'GET /api/game': ok(allReadyGame),
+      'POST /api/game/ready': ok(allReadyGame),
+      'POST /api/game/start': { status: 503, body: { code: 'ai_not_ready', message: START_BLOCKED } },
+    },
     room: { ...room(BASE_ROOM), lobby: [{ type: 'lobby_start_blocked', reason: START_BLOCKED }] },
   },
   {
@@ -568,7 +988,7 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'create-filled',
     title: 'สร้างเกม กรอกแล้ว',
-    note: 'ฟอร์มที่กรอกครบ GM คน + scenario แก้แล้ว',
+    note: 'ฟอร์มที่กรอกครบ GM คน (ISK-244: ไม่มีช่อง create code และขั้นแก้ scenario)',
     session: 'guest',
     screens: ['create-game'],
     http: {},
@@ -578,10 +998,26 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'create-error',
     title: 'สร้างเกมไม่สำเร็จ',
-    note: 'กด [สร้างเกมและรับโค้ด]: 409 ความทรงจำใช้ไม่ได้ ข้อความ error ค่าที่กรอกยังอยู่',
+    note: 'กด [สร้างเกม]: 409 ความทรงจำใช้ไม่ได้ ข้อความ error ค่าที่กรอกยังอยู่',
     session: 'guest',
     screens: ['create-game'],
     http: { 'POST /api/games': { status: 409, body: { code: 'not_allowed', message: 'เลือกเกมนี้เป็นความทรงจำไม่ได้' } } },
+    room: room(BASE_ROOM),
+    createDraft: FILLED_DRAFT,
+  },
+  // ISK-244: the 6th room of the day from one IP.
+  {
+    id: 'create-limit',
+    title: 'สร้างห้องครบ 5 ห้องของวันนี้',
+    note: 'กด [สร้างเกม]: 429 create_limit ข้อความใต้ปุ่มสร้าง ค่าที่กรอกยังอยู่',
+    session: 'guest',
+    screens: ['create-game'],
+    http: {
+      'POST /api/games': {
+        status: 429,
+        body: { code: 'create_limit', message: 'สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้', retryAt: '2026-12-14T17:00:00.000Z' },
+      },
+    },
     room: room(BASE_ROOM),
     createDraft: FILLED_DRAFT,
   },
@@ -776,6 +1212,20 @@ export const SCENARIOS: readonly MockScenario[] = [
     room: room(BASE_ROOM),
   },
   {
+    id: 'origin-long',
+    title: 'การ์ดจุดเกิดยาว (ISK-264)',
+    note: 'เรื่องข้ามโลก 3 ย่อหน้า + โรคประจำตัว: การ์ดสูงกว่าจอ หัวการ์ดและปุ่มเริ่มเล่นต้องอยู่ในจอ เนื้อหากลางเลื่อนได้',
+    session: 'player',
+    screens: ['origin-card'],
+    http: {
+      'GET /api/game/origin': ok({ view: 'player', origin: LONG_ORIGIN }),
+      'GET /api/game/character': ok(F.CharacterResponse[0]),
+      // ISK-217: the start button says the day it starts on
+      'GET /api/game/timeline': ok({ view: 'player', at: { day: 1, phase: 'EOSORIA' }, ended: false, events: [] }),
+    },
+    room: room(BASE_ROOM),
+  },
+  {
     id: 'waiting',
     title: 'รอคนอื่นส่ง',
     note: 'ส่ง action แล้ว รออีกคน แล้วเทิร์นปิด สรุปผล และเปิดเทิร์นใหม่ตามลำดับ',
@@ -933,6 +1383,7 @@ export const SCENARIOS: readonly MockScenario[] = [
       { afterMs: 3000, op: 'nextTurn' },
     ]),
   },
+  { id: 'stuck-rejected', title: 'AI GM ติดขัด (AI ปฏิเสธ 400)', note: 'ข้อความบอกว่าซ้ำแล้วได้ผลเดิม ปุ่มลองใหม่ยังอยู่', session: 'player', screens: ['play-lock'], http: {}, room: room(rejectedState()) },
   { id: 'stuck', title: 'AI GM ติดขัด', note: 'กดลองใหม่ได้', session: 'player', screens: ['play-lock'], http: {}, room: room(ROOM_STATES.find((s) => s.gmStatus)!) },
   {
     id: 'late-npc',
@@ -1272,6 +1723,7 @@ export const SCENARIOS: readonly MockScenario[] = [
   { id: 'admin-login-error', title: 'เข้าสู่ระบบผู้ดูแล: session หมดอายุ', note: 'กลับมาหน้ารหัสพร้อมข้อความ forbidden', session: 'guest', screens: ['ai-usage'], http: {}, room: room(BASE_ROOM) },
   { id: 'admin-usage', title: 'การใช้ AI', note: 'แถบ 7 แท็บ + ตารางรายเกม (กดชื่อเกมดูรายละเอียด + ตาราง AI ตอบที่ถูกตีกลับ)', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:id': ok(F.AiUsageGameResponse[0]) }, room: room(BASE_ROOM) },
   { id: 'admin-usage-mobile', title: 'การใช้ AI บนมือถือ', note: 'เปิดที่ 390px: ตารางเป็นรายการการ์ด', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:id': ok(F.AiUsageGameResponse[0]) }, room: room(BASE_ROOM) },
+  { id: 'admin-usage-failures', title: 'การใช้ AI: เรียก AI ไม่สำเร็จล่าสุด', note: 'หน้ารายละเอียดเกม: ตารางเรียก AI ไม่สำเร็จล่าสุดพร้อมเหตุผล (ISK-276)', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:gameId': ok(F.AiUsageGameResponse[1]) }, room: room(BASE_ROOM) },
   { id: 'admin-usage-empty', title: 'การใช้ AI: ยังไม่มีการเรียก', note: 'server ยังไม่เคยเรียก AI', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok({ ...F.AiUsageOverviewResponse[0], games: [], byPurpose: [], failures: [], totals: { calls: 0, okCalls: 0, failedCalls: 0, inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0, costUsdMicros: 0, unpricedCalls: 0 } }) }, room: room(BASE_ROOM) },
   { id: 'admin-usage-error', title: 'การใช้ AI: โหลดไม่ได้', note: 'ติดต่อ server ไม่ได้ มีปุ่มลองใหม่', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': { fail: 'network' } }, room: room(BASE_ROOM) },
   {
@@ -1420,21 +1872,10 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'my-games-expired',
     title: 'เกมของฉัน session หมดอายุ',
-    note: 'กดเข้าเกม: ฟอร์มเติมโค้ดเกมกับชื่อไว้ ใส่ PIN แล้วกลับเข้าเกมเดิม',
+    note: 'กดเข้าใหม่: เข้าร่วมด้วยโค้ดเกมกับชื่อของแถวทันที (ไม่ต้องกรอกฟอร์ม) แล้วกลับเข้าเกมเดิม',
     session: 'guest',
     screens: ['home'],
     http: { 'POST /api/join': RENEWED_JOIN },
-    byToken: MY_GAME_REPLIES,
-    myGames: [MY_GAMES.expired],
-    room: room(BASE_ROOM),
-  },
-  {
-    id: 'my-games-wrong-pin',
-    title: 'เกมของฉัน PIN ผิด',
-    note: 'session หมดอายุ ใส่ PIN ผิด: ข้อความ error โค้ดเกมกับชื่อยังอยู่',
-    session: 'guest',
-    screens: ['home'],
-    http: { 'POST /api/join': { status: 401, body: { code: 'wrong_pin', message: 'PIN ไม่ถูกต้อง เหลือ 4 ครั้ง', attemptsLeft: 4 } } },
     byToken: MY_GAME_REPLIES,
     myGames: [MY_GAMES.expired],
     room: room(BASE_ROOM),
@@ -1529,7 +1970,7 @@ export const SCENARIOS: readonly MockScenario[] = [
     note: 'รู้จักที่เดียว: ที่ชัด 1 แถว นอกนั้นหมอก',
     session: 'player',
     screens: ['play-map'],
-    http: { 'GET /api/game/map': ok({ ...F.MapView[0]!, places: F.MapView[0]!.places.filter((p) => p.id === 'fountain' || p.tier === 'fog') }) },
+    http: { 'GET /api/game/map': ok({ ...F.MapView[0]!, places: F.MapView[0]!.places.filter((p) => p.id === 'fountain' || p.tier === 'fog'), lastSeen: [] }) },
     room: room(BASE_ROOM),
   },
   { id: 'map-gm', title: 'แมพ GM', note: 'เห็นทุกที่ + คนที่ถูกวาง; ?as=<memberId> = ดูแบบผู้เล่น', session: 'gm', screens: ['gm-map'], http: {}, room: room(BASE_ROOM) },

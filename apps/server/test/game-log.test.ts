@@ -7,7 +7,7 @@ import { forbiddenKeysIn } from '../src/visibility/guard.ts';
 import { makeTempDir } from './helpers.ts';
 import type { RoomClient } from './room-client.ts';
 import { dumpTables, enterRoom, fourPlayerTable, playFirstTurn, type FourTable } from './resume-fixture.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, startTestServer } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, startTestServer } from './visibility-fixture.ts';
 
 /** GEN-037 C3: GET /api/game/log, the read-only summary + log of the caller's game, also after it ended. */
 describe('game summary / log (GEN-037)', { timeout: 120_000 }, () => {
@@ -98,7 +98,7 @@ describe('game summary / log (GEN-037)', { timeout: 120_000 }, () => {
 
   it('in the lobby: status lobby, no point on the clock, no entries; it does not start the clock either', async () => {
     const created = await caller(server!)('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'ยังไม่เริ่ม', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+      body: { gameName: 'ยังไม่เริ่ม', mode: 'online', humanGm: false, name: 'นก' },
     });
     const game = CreateGameResponse.parse(created.body);
     const log = GameLogResponse.parse((await getLog(game.token)).body);

@@ -1,25 +1,18 @@
 import { CreateGameResponse, defaultScenario, GameTimelineResponse, JoinResponse } from '@isekai/protocol';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { getGameScenario, updateGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { advanceTimeline, getTimeline, setEventOutcome } from '../src/timeline/store.ts';
 import { moveCharacter } from '../src/visibility/store.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
 
-const CREATE_CODE = 'ลับเฉพาะ-2026';
 const MOCK_AI = loadAiConfig({ AI_PROVIDER: 'mock' });
 
 describe('timeline over the API: start = day 1 Morning, players see no future event, restart-safe (GEN-053)', { timeout: 60_000 }, () => {
-  let createCodeHash = '';
   let dataDir = '';
   let cleanup = () => {};
   let server: RunningServer | undefined;
-
-  beforeAll(async () => {
-    createCodeHash = await hashPin(CREATE_CODE);
-  });
 
   beforeEach(() => {
     ({ dir: dataDir, cleanup } = makeTempDir());
@@ -33,7 +26,7 @@ describe('timeline over the API: start = day 1 Morning, players see no future ev
 
   async function start() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
       // rng null: no start scenarios (GEN-065); these tests place the players themselves.
       { ai: MOCK_AI, aiLog: () => {}, rng: null },
     );
@@ -73,7 +66,7 @@ describe('timeline over the API: start = day 1 Morning, players see no future ev
     const created = CreateGameResponse.parse(
       (
         await call('POST', '/api/games', {
-          body: { createCode: CREATE_CODE, gameName: 'เมือง', mode: 'online', humanGm: true, name: 'ต้น', pin: '1234' },
+          body: { gameName: 'เมือง', mode: 'online', humanGm: true, name: 'ต้น' },
         })
       ).body,
     );
@@ -81,7 +74,7 @@ describe('timeline over the API: start = day 1 Morning, players see no future ev
     const players = [];
     for (const name of ['นก', 'ปลา', 'ฟ้า']) {
       const joined = JoinResponse.parse(
-        (await call('POST', '/api/join', { body: { inviteCode: created.game.inviteCode, name, pin: '1111' } })).body,
+        (await call('POST', '/api/join', { body: { inviteCode: created.game.inviteCode, name } })).body,
       );
       seedCharacter(joined.member.id);
       players.push(joined);
@@ -92,6 +85,8 @@ describe('timeline over the API: start = day 1 Morning, players see no future ev
       const res = await call('POST', '/api/game/ready', { token: p.token, body: { ready: true } });
       expect(res.status, res.text).toBe(200);
     }
+    // ISK-232: the GM made the game, so the GM (the room's owner) starts it.
+    expect((await call('POST', '/api/game/start', { token: created.token })).status).toBe(200);
     return {
       gameId,
       gm: created.token,

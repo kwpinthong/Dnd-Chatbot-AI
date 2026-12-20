@@ -7,6 +7,8 @@ import { GmConsole } from '../src/GmConsole.tsx';
 import { installMock, MOCK_TOKEN, mockBaseUrl } from '../src/mock/install.ts';
 
 const F = CONTRACT_FIXTURES.MapView as readonly MapView[];
+// ISK-242: the card fields of a place the viewer remembers nothing of.
+const NOTHING_SEEN = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null, connects: [] };
 const GM = F[2]!;
 let uninstall: () => void;
 let cell = 0;
@@ -65,7 +67,7 @@ describe('ISK-158', () => {
     expect(mapUrls).toHaveLength(1);
     expect(mapUrls[0]).not.toContain('as=');
     const first = GM.people[0]!;
-    const asView: MapView = { ...F[3]!, viewingAs: { memberId: first.ref, name: first.name! }, places: [{ id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null }, { id: 'forest', tier: 'fog', name: null, zone: null, travel: null }] };
+    const asView: MapView = { ...F[3]!, viewingAs: { memberId: first.ref, name: first.name! }, places: [{ id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null, ...NOTHING_SEEN }, { id: 'forest', tier: 'fog', name: null, zone: null, travel: null, ...NOTHING_SEEN }] };
     mapUrls = [];
     vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
       mapUrls.push(String(input instanceof Request ? input.url : input));

@@ -1,11 +1,9 @@
 import { CharacterResponse, CreateGameResponse, JoinResponse } from '@isekai/protocol';
 import { expect } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { startServer, type RunningServer, type ServerOptions } from '../src/server.ts';
 import { seedChosenLoot, withLooks } from './helpers.ts';
 
-export const CREATE_CODE = 'ลับเฉพาะ-2026';
 export const CLOCK = Date.UTC(2026, 10, 22, 12, 0, 0);
 
 export interface Seat {
@@ -45,7 +43,7 @@ export function caller(server: RunningServer): Call {
 
 export async function startTestServer(dataDir: string, options: ServerOptions = {}): Promise<RunningServer> {
   return startServer(
-    { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE) },
+    { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
     // rng null: no start scenarios (GEN-065), so the tests written before it keep everyone at locations[0]
     // with the GEN-047 starting stats. start-scenarios.test.ts passes its own Rng.
     { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null, ...options },
@@ -69,14 +67,14 @@ export interface Table {
 export async function startedTable(server: RunningServer, humanGm: boolean, extra: Record<string, unknown> = {}): Promise<Table> {
   const call = caller(server);
   const created = await call('POST', '/api/games', {
-    body: { createCode: CREATE_CODE, gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm, name: humanGm ? 'จีเอ็ม' : 'นก', pin: '1234', ...extra },
+    body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm, name: humanGm ? 'จีเอ็ม' : 'นก', ...extra },
   });
-  expect(created.status, JSON.stringify(created.body)).toBe(200);
+  expect(created.status, JSON.stringify(created.body)).toBe(201);
   const game = CreateGameResponse.parse(created.body);
   const owner = { token: game.token, memberId: game.member.id };
 
   async function join(playerName: string) {
-    const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name: playerName, pin: '1111' } });
+    const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name: playerName } });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const joined = JoinResponse.parse(res.body);
     return { token: joined.token, memberId: joined.member.id };
@@ -93,14 +91,19 @@ export async function startedTable(server: RunningServer, humanGm: boolean, extr
   const a = await withCharacter(humanGm ? await join('นก') : owner, LIN);
   const b = await withCharacter(await join('บี'), DARIN);
   const c = await withCharacter(await join('ซี'), MEKHA);
-  await readyAll(call, [a, b, c]);
+  await readyAll(call, [a, b, c], owner);
   return { call, inviteCode: game.game.inviteCode, ...(humanGm ? { gm: owner } : {}), a, b, c };
 }
 
-/** ISK-017: every player presses ready; the last one starts the game (no host). */
-export async function readyAll(call: Call, players: readonly { token: string }[]): Promise<void> {
+/**
+ * ISK-017: every player presses ready. ISK-232: then the room's owner (the creator; default the first player) starts
+ * the game with POST /api/game/start (a Single game has already started on its ready).
+ */
+export async function readyAll(call: Call, players: readonly { token: string }[], owner: { token: string } = players[0]!): Promise<void> {
   let last: { status: number; body: unknown } | undefined;
   for (const p of players) last = await call('POST', '/api/game/ready', { token: p.token, body: { ready: true } });
+  expect(last?.status, JSON.stringify(last?.body)).toBe(200);
+  if ((last?.body as { status?: string }).status !== 'started') last = await call('POST', '/api/game/start', { token: owner.token });
   expect(last?.status, JSON.stringify(last?.body)).toBe(200);
   expect((last?.body as { status?: string }).status, JSON.stringify(last?.body)).toBe('started');
 }

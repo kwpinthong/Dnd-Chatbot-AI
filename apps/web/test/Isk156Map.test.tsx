@@ -15,7 +15,7 @@ const F = CONTRACT_FIXTURES.MapView as readonly MapView[];
 const PINS = Object.fromEntries(places.map((p) => [p.id, p.mapPin]));
 const INN = 'โรงเตี๊ยมและกิลด์นักเดินทาง';
 const dest = (id: string, action: 'go' | 'infiltrate' | null, note: string | null = null) => ({ id, name: id, tags: [] as ('safe' | 'hazard')[], note, action });
-const place = (id: string, name: string, travel: MapView['places'][number]['travel'], tier: 'clear' | 'faint' | 'fog' = 'clear') => ({ id, tier, name: tier === 'fog' ? null : name, zone: tier === 'fog' ? null : 'โซนทดสอบ', travel });
+const place = (id: string, name: string, travel: MapView['places'][number]['travel'], tier: 'clear' | 'faint' | 'fog' = 'clear') => ({ id, tier, name: tier === 'fog' ? null : name, zone: tier === 'fog' ? null : 'โซนทดสอบ', travel, visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null, connects: [] });
 const view = (over: Partial<MapView>): MapView => ({ ...F[0]!, ...over });
 const noop = () => {};
 

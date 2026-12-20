@@ -12,5 +12,5 @@ export function TonePicker({
   onChange: (tone: GameTone) => void;
   note?: string | undefined;
 }) {
-  return <RadioCards name="tone" legend={toneText.group} options={toneText.tones} value={value} onChange={onChange} note={note} />;
+  return <RadioCards name="tone" legend={toneText.group} options={toneText.tones} value={value} onChange={onChange} note={note} variant="tone" />;
 }

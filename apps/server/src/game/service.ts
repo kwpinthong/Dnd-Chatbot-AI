@@ -11,11 +11,10 @@ import {
 } from '@isekai/protocol';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
-import { isUniqueViolation, openSession, type Clock } from '../auth/join.ts';
-import { hashPin } from '../auth/pin.ts';
+import { hashToken, isUniqueViolation, openSession, type Clock } from '../auth/join.ts';
 import { snapshotVotes } from '../admin/vote-review.ts';
 import type { Db } from '../db/client.ts';
-import { character, game, learningEntry, member, memberStyle, session } from '../db/schema.ts';
+import { character, deletedGameSession, game, learningEntry, member, memberStyle, session } from '../db/schema.ts';
 import { closureOf } from '../admin/games.ts';
 import { gameEnded } from '../rating/store.ts';
 import { canEditScenario } from '../scenario/editor.ts';
@@ -109,9 +108,9 @@ export function latestRound(db: Db | Tx, row: GameRow): GameRow {
   }
 }
 
-/** ISK-023: the same person in another round: name + PIN (the PIN hash is copied as is to the next round). */
+/** ISK-023: the same person in another round: the same name key (ISK-259: there is no PIN; a name is one seat per round). */
 function sameMemberIn(db: Db | Tx, me: MemberRow, gameId: string): MemberRow | undefined {
-  return db.select().from(member).where(and(eq(member.gameId, gameId), eq(member.nameKey, me.nameKey), eq(member.pinHash, me.pinHash))).get();
+  return db.select().from(member).where(and(eq(member.gameId, gameId), eq(member.nameKey, me.nameKey))).get();
 }
 
 /** ISK-023: `me` as a (not kicked) member of another round `gameId` of the same room; undefined = not theirs. */
@@ -121,6 +120,20 @@ export function memberInRound(db: Db | Tx, me: MemberRow, gameId: string): Membe
   if (!target || !mine || latestRound(db, target).id !== latestRound(db, mine).id) return undefined;
   const found = sameMemberIn(db, me, gameId);
   return found?.kickedAt === null ? found : undefined;
+}
+
+/**
+ * ISK-232: the room's owner: the stored owner while they are still in the game, else (no owner stored) the earliest
+ * active player, else the earliest active member. A kick moves the stored owner itself (`blockMember`).
+ */
+export function ownerOf(row: GameRow, members: MemberRow[]): string | null {
+  if (row.ownerMemberId !== null && members.some((m) => m.id === row.ownerMemberId)) return row.ownerMemberId;
+  return (members.find((m) => m.role === 'player') ?? members[0])?.id ?? null;
+}
+
+function ownerFields(row: GameRow, members: MemberRow[], viewer: MemberRow): Pick<GameView, 'ownerMemberId' | 'youAreOwner'> {
+  const owner = ownerOf(row, members) ?? '';
+  return { ownerMemberId: owner, youAreOwner: owner === viewer.id };
 }
 
 export function gameView(db: Db | Tx, gameId: string, viewer: MemberRow): GameView {
@@ -142,6 +155,7 @@ export function gameView(db: Db | Tx, gameId: string, viewer: MemberRow): GameVi
     status: row.startedAt === null ? 'lobby' : 'started',
     startedAt: row.startedAt === null ? null : new Date(row.startedAt).toISOString(),
     you: { memberId: viewer.id, role: viewer.role },
+    ...ownerFields(row, members, viewer),
     members: members.map((m) => ({
       id: m.id,
       name: m.name,
@@ -177,11 +191,10 @@ export interface CreatedGame {
 
 /**
  * Creates the game, its creator and its own copy of the scenario (`scenario`, already checked; none = the default,
- * Q-070) in one transaction. The create code is checked by the caller. ISK-017: every setting is final here.
+ * Q-070) in one transaction. The caller checks the daily limit per IP (ISK-244). ISK-017: every setting is final here.
  * Human GM on: the creator is the GM (no character, no player slot). Off: the creator is a player.
  */
 export async function createGame(db: Db, input: CreateGameRequest, now: Clock, defaultTone: GameTone = 'A', learningSources: string[] | null = null, scenario?: Scenario): Promise<CreatedGame> {
-  const pinHash = await hashPin(input.pin);
   return db.transaction((tx) => {
     const t = now();
     const gameId = randomUUID();
@@ -190,8 +203,6 @@ export async function createGame(db: Db, input: CreateGameRequest, now: Clock, d
       gameId,
       name: input.name,
       nameKey: nameKey(input.name),
-      pinHash,
-      lockedUntil: null,
       role: input.humanGm ? 'gm' : 'player',
       kickedAt: null,
       readyAt: null,
@@ -230,13 +241,44 @@ export async function createGame(db: Db, input: CreateGameRequest, now: Clock, d
 
 /**
  * GEN-112: removes a game; every table cascades. GEN-189: its 👍/👎 are kept first as vote snapshots.
- * ISK-017: no player route calls it any more (players cannot delete a game); kept for the server owner (ISK-018).
+ * ISK-233: the room's owner deletes a game that has not started through `deleteByOwner` (DELETE /api/game).
  */
-export function deleteGame(db: Db, gameId: string, now: number): void {
+export function deleteGame(db: Db | Tx, gameId: string, now: number): void {
   db.transaction((tx) => {
     snapshotVotes(tx, gameId, now);
     tx.delete(game).where(eq(game.id, gameId)).run();
   });
+}
+
+export type OwnerDeleteOutcome = { kind: 'ok' } | { kind: 'game_started' } | { kind: 'not_owner' };
+
+/**
+ * ISK-233: the room's owner deletes the game before it starts (same check order as `startByOwner`). Every session
+ * of the game is kept first by its token hash only (`deleted_game_session`, never the token), in the same
+ * transaction as the delete, so an old token is told `game_deleted` instead of `session_expired`.
+ */
+export function deleteByOwner(db: Db, me: MemberRow, now: number): OwnerDeleteOutcome {
+  return db.transaction((tx): OwnerDeleteOutcome => {
+    const row = tx.select().from(game).where(eq(game.id, me.gameId)).get();
+    if (!row || row.startedAt !== null) return { kind: 'game_started' };
+    if (ownerOf(row, activeMembers(tx, row.id)) !== me.id) return { kind: 'not_owner' };
+    const sessions = tx
+      .select({ tokenHash: session.tokenHash })
+      .from(session)
+      .innerJoin(member, eq(member.id, session.memberId))
+      .where(eq(member.gameId, row.id))
+      .all();
+    if (sessions.length > 0) {
+      tx.insert(deletedGameSession).values(sessions.map((s) => ({ tokenHash: s.tokenHash, deletedAt: now }))).onConflictDoNothing().run();
+    }
+    deleteGame(tx, row.id, now);
+    return { kind: 'ok' };
+  });
+}
+
+/** ISK-233: true when `token` belonged to a game its owner deleted (only the hash is compared). */
+export function isDeletedGameToken(db: Db, token: string): boolean {
+  return db.select({ tokenHash: deletedGameSession.tokenHash }).from(deletedGameSession).where(eq(deletedGameSession.tokenHash, hashToken(token))).get() !== undefined;
 }
 
 export type AiReadiness = { ok: true } | { ok: false; message: string };
@@ -246,18 +288,45 @@ export type ReadyOutcome =
   | { kind: 'not_in_lobby' }
   | { kind: 'ai_not_ready'; message: string };
 
+/** ISK-232: only a Single game without a Human GM starts on its ready; every other game waits for the owner's start. */
+const startsOnReady = (row: GameRow) => row.mode === 'single' && !row.humanGm;
+
 /**
- * ISK-017: a player's ready in the lobby, then the start check in the same transaction (so two last readies at
- * once start the game once). An AI GM that is not ready keeps the ready and only refuses the start.
+ * ISK-017: a player's ready in the lobby, then (ISK-232: Single only) the start check in the same transaction (so two
+ * last readies at once start the game once). An AI GM that is not ready keeps the ready and only refuses the start.
  */
 export function setReady(db: Db, me: MemberRow, ready: boolean, now: Clock, assets: GameAssets, rng: Rng | null, aiReady: () => AiReadiness): ReadyOutcome {
   return db.transaction((tx): ReadyOutcome => {
     const row = tx.select().from(game).where(eq(game.id, me.gameId)).get();
     if (!row || row.startedAt !== null || me.role !== 'player') return { kind: 'not_in_lobby' };
     tx.update(member).set({ readyAt: ready ? now() : null }).where(eq(member.id, me.id)).run();
+    if (!startsOnReady(row)) return { kind: 'ok', view: gameView(tx, row.id, me), started: false };
     const start = tryStart(tx, row, now, assets, rng, aiReady);
     if (start.kind === 'ai_not_ready') return start;
     return { kind: 'ok', view: gameView(tx, row.id, me), started: start.kind === 'started' };
+  });
+}
+
+export type OwnerStartOutcome =
+  | { kind: 'ok'; view: GameView }
+  | { kind: 'game_started' }
+  | { kind: 'not_owner' }
+  | { kind: 'not_ready' }
+  | { kind: 'ai_not_ready'; message: string };
+
+/**
+ * ISK-232: the room's owner starts the game, by the same rule as `tryStart` (every player ready, no start blockers,
+ * the AI GM ready), in one transaction so two presses start it once.
+ */
+export function startByOwner(db: Db, me: MemberRow, now: Clock, assets: GameAssets, rng: Rng | null, aiReady: () => AiReadiness): OwnerStartOutcome {
+  return db.transaction((tx): OwnerStartOutcome => {
+    const row = tx.select().from(game).where(eq(game.id, me.gameId)).get();
+    if (!row || row.startedAt !== null) return { kind: 'game_started' };
+    if (ownerOf(row, activeMembers(tx, row.id)) !== me.id) return { kind: 'not_owner' };
+    const start = tryStart(tx, row, now, assets, rng, aiReady);
+    if (start.kind === 'ai_not_ready') return start;
+    if (start.kind === 'waiting') return { kind: 'not_ready' };
+    return { kind: 'ok', view: gameView(tx, row.id, me) };
   });
 }
 
@@ -293,7 +362,7 @@ export function setRematchReady(db: Db, me: MemberRow, ready: boolean, now: Cloc
 
 /**
  * ISK-023: the next round of the room: the same settings and scenario, the room code, and every member not kicked
- * (name + PIN hash + role, player code link) with nothing of the old round (no character, loot, Karma). It waits at
+ * (name + role, player code link) with nothing of the old round (no character, loot, Karma). It waits at
  * the lobby like a new game: characters first, then everyone's ready starts it at day 1 (`tryStart`).
  */
 function createNextRound(tx: Tx, old: GameRow, t: number): string {
@@ -301,7 +370,7 @@ function createNextRound(tx: Tx, old: GameRow, t: number): string {
   const ids = new Map<string, string>();
   const members: MemberRow[] = activeMembers(tx, old.id).map((m) => {
     ids.set(m.id, randomUUID());
-    return { ...m, id: ids.get(m.id)!, gameId: id, lockedUntil: null, readyAt: null, rematchReadyAt: null, createdAt: t };
+    return { ...m, id: ids.get(m.id)!, gameId: id, readyAt: null, rematchReadyAt: null, createdAt: t };
   });
   // The old round keeps its id as its code: a typed code is normalised (no '-', upper case), so it never matches.
   tx.update(game).set({ inviteCode: old.id }).where(eq(game.id, old.id)).run();
@@ -336,10 +405,17 @@ export function renewGameInviteCode(tx: Db | Tx, gameId: string): string {
   });
 }
 
-/** ISK-018: kicked = blocked: sessions are deleted and the row stays so the name + PIN cannot rejoin. */
+/**
+ * ISK-018: kicked = blocked: sessions are deleted and the row stays so the name cannot rejoin.
+ * ISK-232: a kicked owner hands the room to the earliest active player (same transaction as the kick).
+ */
 export function blockMember(tx: Db | Tx, memberId: string, at: number): void {
   tx.update(member).set({ kickedAt: at }).where(eq(member.id, memberId)).run();
   tx.delete(session).where(eq(session.memberId, memberId)).run();
+  const row = tx.select().from(game).where(eq(game.ownerMemberId, memberId)).get();
+  if (!row) return;
+  const next = activeMembers(tx, row.id).find((m) => m.role === 'player');
+  if (next) tx.update(game).set({ ownerMemberId: next.id }).where(eq(game.id, row.id)).run();
 }
 
 /**

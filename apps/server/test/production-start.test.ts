@@ -3,24 +3,21 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { hashSecret } from '../src/auth/pin.ts';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { freePort, isListening, makeTempDir } from './helpers.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 /** Railway's start command (.railway/railway.ts), run from the repo root like Railpack does. */
 const START = ['apps/server/src/index.ts'];
 const WEB = 'https://isekai-test.netlify.app';
-const CREATE_CODE = 'test-create-code';
-let createCodeHash = '';
 
 /**
  * The environment Railway gives the service: NODE_ENV, PORT, the volume DB_PATH, WEB_ORIGIN and
- * CREATE_CODE_HASH (AI_PROVIDER=mock here, so no API key is needed); no HOST. A leftover BOOTSTRAP_INVITE_CODE from GEN-041a is set to show it does nothing.
+ * a left-over CREATE_CODE_HASH that ISK-244 ignores (AI_PROVIDER=mock here, so no API key is needed); no HOST. A leftover BOOTSTRAP_INVITE_CODE from GEN-041a is set to show it does nothing.
  */
 function railwayEnv(dbPath: string, port: number): NodeJS.ProcessEnv {
   const { HOST: _host, DB_PATH: _db, WEB_ORIGIN: _web, ...rest } = process.env;
-  return { ...rest, NODE_ENV: 'production', PORT: String(port), DB_PATH: dbPath, WEB_ORIGIN: WEB, CREATE_CODE_HASH: createCodeHash, BOOTSTRAP_INVITE_CODE: 'TEST01', AI_PROVIDER: 'mock' };
+  return { ...rest, NODE_ENV: 'production', PORT: String(port), DB_PATH: dbPath, WEB_ORIGIN: WEB, CREATE_CODE_HASH: 'left-over-not-a-hash', BOOTSTRAP_INVITE_CODE: 'TEST01', AI_PROVIDER: 'mock' };
 }
 
 /** `node apps/server/src/index.ts`: Node strips the types; no tsx at runtime. */
@@ -60,10 +57,6 @@ describe('production start (NODE_ENV=production, node on src)', { timeout: 60_00
   let cleanup = () => {};
   let child: ChildProcess | undefined;
 
-  beforeAll(async () => {
-    createCodeHash = await hashSecret(CREATE_CODE);
-  });
-
   beforeEach(() => {
     ({ dir, cleanup } = makeTempDir());
   });
@@ -87,13 +80,13 @@ describe('production start (NODE_ENV=production, node on src)', { timeout: 60_00
     const bootstrap = await fetch(`${base}/api/join`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ inviteCode: 'TEST01', name: 'Nok', pin: '1234' }),
+      body: JSON.stringify({ inviteCode: 'TEST01', name: 'Nok' }),
     });
     expect(bootstrap.status).toBe(404);
     const created = await fetch(`${base}/api/games`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: WEB },
-      body: JSON.stringify({ createCode: CREATE_CODE, gameName: 'test', mode: 'online', humanGm: false, name: 'Nok', pin: '1234' }),
+      body: JSON.stringify({ gameName: 'test', mode: 'online', humanGm: false, name: 'Nok' }),
     });
     expect(created.headers.get('access-control-allow-origin')).toBe(WEB);
     const { token } = CreateGameResponse.parse(await created.json());

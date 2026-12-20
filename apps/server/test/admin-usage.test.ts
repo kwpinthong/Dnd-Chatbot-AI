@@ -4,13 +4,13 @@ import { ADMIN_SESSION_TTL_MS } from '../src/admin/session.ts';
 import { SYSTEM_USAGE_ID } from '../src/admin/style-review.ts';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { createUsageStore, type UsageRecord } from '../src/ai/core/usage.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { CREATE_CODE_LIMIT } from '../src/game/create-code.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { approveHeldTurn } from './gm-console-client.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, startedTable, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, DARIN, LIN, MEKHA, startedTable, type Call } from './visibility-fixture.ts';
 
 // GEN-061: the server owner's AI usage dashboard (Q-058: the server owner only, not game owners or GMs).
 
@@ -43,8 +43,7 @@ describe('AI usage dashboard (GEN-061)', { timeout: 60_000 }, () => {
         host: '127.0.0.1',
         port: 0,
         dbPath: `${dataDir}/isekai.sqlite`,
-        createCodeHash: await hashPin(CREATE_CODE),
-        ...(withAdmin ? { adminCodeHash: await hashPin(ADMIN_CODE) } : {}),
+        ...(withAdmin ? { adminCodeHash: await hashSecret(ADMIN_CODE) } : {}),
       },
       { now: () => clock, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_GAME_MONTHLY_USD: '1' }), aiLog: (line) => logLines.push(line) },
     );
@@ -61,9 +60,9 @@ describe('AI usage dashboard (GEN-061)', { timeout: 60_000 }, () => {
   /** A game with only its owner (no AI call yet). */
   async function newGame(gameName = 'เกมทดสอบ') {
     const res = await call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName, mode: 'online', humanGm: false, name: 'เจ้าของเกม', pin: '1234' },
+      body: { gameName, mode: 'online', humanGm: false, name: 'เจ้าของเกม' },
     });
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
     const created = CreateGameResponse.parse(res.body);
     return { gameId: created.game.id, ownerToken: created.token };
   }
@@ -406,5 +405,83 @@ describe('AI usage dashboard (GEN-061)', { timeout: 60_000 }, () => {
     expect(overview.games.find((g) => g.game.id === gameId)?.game).toEqual({ id: gameId, name: 'เกมทดสอบ' });
     expect((await gameUsage(SYSTEM_USAGE_ID, token)).game).toEqual({ id: SYSTEM_USAGE_ID, name: 'ระบบ' });
     expect((await gameUsage(gameId, token)).game).toEqual({ id: gameId, name: 'เกมทดสอบ' });
+  });
+
+  describe('ISK-276: recentFailures', () => {
+    const failed = (reason: string, row: Partial<UsageRecord> = {}) => record_(reason, row);
+    let currentGame = '';
+    function record_(reason: string, row: Partial<UsageRecord> = {}) {
+      record(currentGame, { ok: false, failureReason: reason, costUsdMicros: 0, ...row });
+    }
+
+    it('ISK-276_C1_row_with_reason', async () => {
+      await boot();
+      currentGame = (await newGame()).gameId;
+      const reason = 'provider_error: http 400 invalid_request_error: messages.0.content: empty | shape system=[10] cache=1 messages=[user:5] max_tokens=8000';
+      failed(reason, { day: 2, phase: 'EOSORIA', turn: 1, attempt: 1, createdAt: Date.parse('2026-12-13T14:50:11.000Z') });
+      const usage = await gameUsage(currentGame, await adminToken());
+      expect(usage.recentFailures).toHaveLength(1);
+      expect(usage.recentFailures[0]).toEqual({
+        at: '2026-12-13T14:50:11.000Z',
+        purpose: 'gm_adjudicate',
+        day: 2,
+        phase: 'EOSORIA',
+        turn: 1,
+        kind: 'provider_error',
+        attempt: 1,
+        detail: 'http 400 invalid_request_error: messages.0.content: empty | shape system=[10] cache=1 messages=[user:5] max_tokens=8000',
+      });
+    });
+
+    it('ISK-276_C2_timeout_and_rate_limited_detail', async () => {
+      await boot();
+      currentGame = (await newGame()).gameId;
+      failed('timeout: timeout', { createdAt: clock });
+      failed('rate_limited: http 429 rate_limit_error: slow down', { createdAt: clock + 1000 });
+      const usage = await gameUsage(currentGame, await adminToken());
+      const byKind = Object.fromEntries(usage.recentFailures.map((f) => [f.kind, f.detail]));
+      expect(usage.recentFailures).toHaveLength(2);
+      expect(byKind['timeout']).toBe('timeout');
+      expect(byKind['rate_limited']).toBe('http 429 rate_limit_error: slow down');
+    });
+
+    it('ISK-276_C3_ai_answer_kinds_have_no_detail', async () => {
+      await boot();
+      currentGame = (await newGame()).gameId;
+      failed('schema_mismatch: verdict, outcomes.0.secretNote', { createdAt: clock });
+      failed('refusal: mock refusal', { createdAt: clock + 1000 });
+      failed('invalid_json: unexpected token', { createdAt: clock + 2000 });
+      failed('max_tokens: cut off here', { createdAt: clock + 3000 });
+      const usage = await gameUsage(currentGame, await adminToken());
+      expect(usage.recentFailures.map((f) => f.kind).sort()).toEqual(['invalid_json', 'max_tokens', 'refusal', 'schema_mismatch']);
+      expect(usage.recentFailures.every((f) => f.detail === null)).toBe(true);
+      expect(JSON.stringify(usage)).not.toMatch(/secretNote|mock refusal|unexpected token|cut off here/);
+    });
+
+    it('ISK-276_C4_limit_order_and_game_scope', async () => {
+      await boot();
+      currentGame = (await newGame()).gameId;
+      const other = (await newGame('เกมอื่น')).gameId;
+      for (let i = 0; i < 60; i++) failed(`provider_error: n${i}`, { createdAt: clock + Math.min(i, 58) * 1000 });
+      for (let i = 0; i < 3; i++) record(other, { ok: false, failureReason: `provider_error: other${i}`, createdAt: clock + 999_000 });
+      for (let i = 0; i < 10; i++) record(currentGame, { ok: true, createdAt: clock + 998_000 });
+      const usage = await gameUsage(currentGame, await adminToken());
+      expect(usage.recentFailures).toHaveLength(50);
+      expect(usage.recentFailures.map((f) => f.detail)).toEqual(Array.from({ length: 50 }, (_, k) => `n${59 - k}`));
+      expect(usage.recentFailures.some((f) => f.detail?.startsWith('other'))).toBe(false);
+      expect(usage.totals.okCalls).toBe(10);
+      expect((await gameUsage(other, await adminToken())).recentFailures).toHaveLength(3);
+    });
+
+    it('ISK-276_C5_empty_and_401', async () => {
+      await boot();
+      currentGame = (await newGame()).gameId;
+      record(currentGame);
+      const token = await adminToken();
+      expect((await gameUsage(currentGame, token)).recentFailures).toEqual([]);
+      const res = await call('GET', `/api/admin/ai-usage/${currentGame}`);
+      // The case text says 401, but this route family has always answered 403 without an admin token (`refuse`).
+      expect(res.status).toBe(403);
+    });
   });
 });

@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { migrationsFolder } from '../src/db/client.ts';
-import { makeTempDir } from './helpers.ts';
+import { makeTempDir, withoutPin } from './helpers.ts';
 
 interface Journal {
   entries: { idx: number; tag: string }[];
@@ -49,7 +49,7 @@ describe('migration vote_snapshot (GEN-189)', () => {
     const before = {
       votes: sqlite.prepare('select * from response_vote').all(),
       pairs: sqlite.prepare('select * from response_correction').all(),
-      members: sqlite.prepare('select * from member').all(),
+      members: withoutPin(sqlite.prepare('select * from member').all()),
     };
 
     migrate(drizzle(sqlite), { migrationsFolder });

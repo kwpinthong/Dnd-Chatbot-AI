@@ -42,12 +42,12 @@ describe('GEN-127 C1 create game', () => {
     expect(within(group()).getAllByText(/NPC/).length).toBeGreaterThanOrEqual(3);
 
     fireEvent.click(radio(/เยอะ/));
-    for (const [label, value] of [['Create code', 'ลับเฉพาะ'], ['ชื่อเกม', 'เมืองก่อนอุกกาบาต'], ['ชื่อผู้เล่นของคุณ', 'นก'], ['PIN ของคุณ', '1234']] as const) {
+    for (const [label, value] of [['ชื่อเกม', 'เมืองก่อนอุกกาบาต'], ['ชื่อผู้เล่นของคุณ', 'นก']] as const) {
       const input = screen.getByLabelText(label);
       fireEvent.change(input, { target: { value } });
       fireEvent.blur(input);
     }
-    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(bodiesOf(fetchSpy, 'POST')[0]).toMatchObject({ npcDialogue: 'high' });
   });
@@ -57,7 +57,9 @@ describe('GEN-127 C2 / C3 lobby (ISK-019: set at creation, read-only for everyon
   it('every member reads the level; nothing in the lobby changes it', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<Lobby apiBaseUrl={base('lobby')} token={MOCK_TOKEN} onSessionLost={noop} initial={{ ...LOBBY, npcDialogue: 'high' }} pollMs={60_000} />);
-    expect(screen.getByText('บทพูด NPC: เยอะ')).toBeTruthy();
+    const locked = screen.getByRole('region', { name: 'ตั้งค่าที่ล็อกแล้ว' }); // ISK-210: a name and its value
+    expect(within(locked).getByText('บทพูด NPC')).toBeTruthy();
+    expect(within(locked).getByText('เยอะ')).toBeTruthy();
     expect(screen.queryByRole('radiogroup', { name: 'บทพูดของ NPC' })).toBeNull();
     expect(bodiesOf(fetchSpy, 'PATCH')).toEqual([]);
   });

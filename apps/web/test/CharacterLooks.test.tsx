@@ -314,7 +314,8 @@ describe('C9 the avatar shows in chat, HUD and Lobby; no avatar or a broken imag
     render(<Lobby apiBaseUrl={base('lobby')} token={MOCK_TOKEN} onSessionLost={noop} />);
     const list = await screen.findByRole('list', { name: 'สมาชิก' });
     const own = within(list).getByText('(คุณ)').closest('li')!;
-    await waitFor(() => expect(own.querySelector('.chat-avatar__face')?.getAttribute('src')).toContain('avatar-03'));
+    // ISK-210: the 52 px face of the UI-E4 row
+    await waitFor(() => expect(own.querySelector('.lobby__av')?.getAttribute('src')).toContain('avatar-03'));
   });
 });
 

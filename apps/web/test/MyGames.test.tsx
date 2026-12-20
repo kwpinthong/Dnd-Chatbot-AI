@@ -1,5 +1,5 @@
 // ISK-022: เกมของฉัน on the home page (the GEN-037 `isekai.knownSessions` list, one row per game) and back into a
-// game whose session expired with the PIN only. C1 and C6 stub fetch; the rest run on the mock layer (`my-games*`).
+// game whose session expired (ISK-259: one press, the row's code + name). C1 and C6 stub fetch; the rest run on the mock layer (`my-games*`).
 import type { GameView } from '@isekai/protocol';
 import { CONTRACT_FIXTURES } from '@isekai/protocol/contract';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -114,10 +114,9 @@ describe('ISK022_C1_two joins', () => {
     render(<App apiBaseUrl="" />);
     for (const [code, name] of [['AAA111', 'เกมแรก'], ['BBB222', 'เกมสอง']] as const) {
       fireEvent.change(await screen.findByLabelText('โค้ดเกม'), { target: { value: code } });
-      fireEvent.change(screen.getByLabelText('ชื่อผู้เล่น'), { target: { value: 'นก' } });
-      fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '4826' } });
+      fireEvent.change(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น'), { target: { value: 'นก' } });
       fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
-      await screen.findByText(new RegExp(`${name} · Online`));
+      await screen.findByRole('heading', { level: 1, name }); // ISK-210: the waiting room's title is the game's name
       fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'นก' }));
       fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากห้อง' }));
     }
@@ -133,7 +132,6 @@ describe('ISK022_C1_two joins', () => {
     for (let i = 0; i < localStorage.length; i++) {
       const stored = localStorage.getItem(localStorage.key(i)!)!;
       expect(stored).not.toMatch(/pin/i);
-      expect(stored).not.toContain('"4826"');
     }
   });
 });
@@ -200,32 +198,14 @@ describe('pressing a row opens the page of its phase', () => {
     expect(await screen.findByRole('region', { name: /^สรุปเกม / })).toBeTruthy();
   });
 
-  it('ISK022_C3_401 session_expired asks for the PIN only (code and name filled in); the right PIN goes back into the same game', async () => {
+  it('ISK022_C3_401 session_expired: [เข้าใหม่] joins with the row\'s code + name (ISK-259) and goes back into the same game', async () => {
     onMock('my-games-expired');
-    const row = await rowWith(MY_GAMES.expired.gameName!, 'session หมดอายุ ใส่ PIN เพื่อกลับเข้าเกม');
-    fireEvent.click(within(row).getByRole('button', { name: 'เข้าเกม' }));
+    const row = await rowWith(MY_GAMES.expired.gameName!, 'session หมดอายุ กดเข้าใหม่เพื่อกลับเข้าเกม');
+    fireEvent.click(within(row).getByRole('button', { name: 'เข้าใหม่' }));
 
-    await waitFor(() => expect((screen.getByLabelText('โค้ดเกม') as HTMLInputElement).value).toBe('K7Q2MX'));
-    expect((screen.getByLabelText('ชื่อผู้เล่น') as HTMLInputElement).value).toBe('นก');
-    expect((screen.getByLabelText('PIN') as HTMLInputElement).value).toBe('');
-    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
-    fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
-
-    expect(await screen.findByText(new RegExp(`${MY_GAMES.expired.gameName} · Online`))).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: MY_GAMES.expired.gameName! })).toBeTruthy();
     const rows = loadKnownSessions()!.filter((r) => r.gameId === MY_GAMES.expired.gameId);
     expect(rows).toEqual([expect.objectContaining({ token: 'mg-renewed', inviteCode: 'K7Q2MX', playerName: 'นก' })]);
-  });
-
-  it('ISK022_C13_a wrong PIN in the filled form shows the error and keeps the code and the name', async () => {
-    onMock('my-games-wrong-pin');
-    fireEvent.click(within(await rowWith(MY_GAMES.expired.gameName!, 'session หมดอายุ ใส่ PIN เพื่อกลับเข้าเกม')).getByRole('button', { name: 'เข้าเกม' }));
-    await waitFor(() => expect((screen.getByLabelText('โค้ดเกม') as HTMLInputElement).value).toBe('K7Q2MX'));
-    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '9999' } });
-    fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
-
-    expect(await screen.findByText('PIN ไม่ถูกต้อง เหลือ 4 ครั้ง')).toBeTruthy();
-    expect((screen.getByLabelText('โค้ดเกม') as HTMLInputElement).value).toBe('K7Q2MX');
-    expect((screen.getByLabelText('ชื่อผู้เล่น') as HTMLInputElement).value).toBe('นก');
   });
 });
 
@@ -281,7 +261,7 @@ describe('ISK022_C9_gallery', () => {
 
   it.each([
     ['my-games', MY_GAMES.playing.gameName!, 'กำลังเล่น วันที่ 3'],
-    ['my-games-expired', MY_GAMES.expired.gameName!, 'session หมดอายุ ใส่ PIN เพื่อกลับเข้าเกม'],
+    ['my-games-expired', MY_GAMES.expired.gameName!, 'session หมดอายุ กดเข้าใหม่เพื่อกลับเข้าเกม'],
     ['my-games-error', MY_GAMES.lobby.gameName!, 'ต่อไม่ได้'],
   ])('the %s frame lists its rows', async (scenario, name, status) => {
     uninstall = installMock({ timeScale: 0.01, latencyMs: 0 });

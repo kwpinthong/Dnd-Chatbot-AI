@@ -34,12 +34,12 @@ const bodiesOf = (spy: { mock: { calls: unknown[][] } }, method: string) =>
     .map((init) => JSON.parse(String(init?.body)) as unknown);
 
 async function submitCreate() {
-  for (const [label, value] of [['Create code', 'ลับเฉพาะ'], ['ชื่อเกม', 'เมืองก่อนอุกกาบาต'], ['ชื่อผู้เล่นของคุณ', 'นก'], ['PIN ของคุณ', '1234']] as const) {
+  for (const [label, value] of [['ชื่อเกม', 'เมืองก่อนอุกกาบาต'], ['ชื่อผู้เล่นของคุณ', 'นก']] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
   }
-  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
 }
 
 describe('GEN-177 create game', () => {
@@ -69,7 +69,9 @@ describe('GEN-177 lobby', () => {
   it('C3 / ISK-019: the tone is set at creation; the lobby shows it read-only', async () => {
     const started = { ...LOBBY, tone: 'B' as const, status: 'started' as const, startedAt: '2026-01-01T00:00:00.000Z' };
     render(<Lobby apiBaseUrl={base('lobby')} token={MOCK_TOKEN} onSessionLost={noop} initial={started} />);
-    expect(screen.getByText('โทน: ตำนานโบราณ ภาษาสูง')).toBeTruthy();
+    const locked = screen.getByRole('region', { name: 'ตั้งค่าที่ล็อกแล้ว' }); // ISK-210: a name and its value
+    expect(within(locked).getByText('โทน')).toBeTruthy();
+    expect(within(locked).getByText('ตำนานโบราณ ภาษาสูง')).toBeTruthy();
     expect(screen.queryByRole('radiogroup', { name: 'โทนภาษา' })).toBeNull();
   });
 });

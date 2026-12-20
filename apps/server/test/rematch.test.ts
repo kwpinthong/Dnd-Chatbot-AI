@@ -7,9 +7,9 @@ import { loadAiConfig } from '../src/ai/config.ts';
 import { migrationsFolder } from '../src/db/client.ts';
 import { blockMember } from '../src/game/service.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
-import { getGameScenario } from '../src/scenario/store.ts';
+import { getGameScenario, updateGameScenario } from '../src/scenario/store.ts';
 import type { RunningServer, ServerOptions } from '../src/server.ts';
-import { makeTempDir, seedChosenLoot } from './helpers.ts';
+import { makeTempDir, seedChosenLoot, UNDO_ISK_259 } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
 import { caller, CLOCK, DARIN, LIN, MEKHA, readyAll, startedTable, startTestServer, type Call, type Table } from './visibility-fixture.ts';
 
@@ -212,22 +212,21 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     await expectError(rematch(t.b, false), 409, 'not_latest_round');
   });
 
-  it('C7: the room code after the new round joins the new round; an old member with their PIN gets their own new member', async () => {
+  it('C7: the room code after the new round joins the new round; an old member with their name gets their own new member', async () => {
     const t = await endedTable();
     for (const seat of t.seats) await expectOk(rematch(seat));
     const newId = nextRounds(t.gameId)[0]!.id as string;
 
-    const fresh = await call('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'ดี', pin: '2222' } });
+    const fresh = await call('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'ดี' } });
     expect(fresh.status, JSON.stringify(fresh.body)).toBe(200);
     expect(JoinResponse.parse(fresh.body)).toMatchObject({ created: true, member: { gameId: newId, name: 'ดี' } });
 
-    const back = await call('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'บี', pin: '1111' } });
+    const back = await call('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'บี' } });
     expect(back.status, JSON.stringify(back.body)).toBe(200);
     const joined = JoinResponse.parse(back.body);
     expect(joined).toMatchObject({ created: false, member: { gameId: newId, name: 'บี' } });
     expect(joined.member.id).not.toBe(t.b.memberId);
     expect(joined.member.id).toBe((await newSeat(t.b)).memberId);
-    await expectError(call('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'บี', pin: '9999' } }), 401, 'wrong_pin');
   });
 
   it('C8: a member kicked in the old round has no member in the new one, and joining with that name is still 403 kicked', async () => {
@@ -238,7 +237,7 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     const newId = nextRounds(t.gameId)[0]!.id as string;
     expect(namesIn(newId)).toEqual(['นก', 'บี']);
 
-    await expectError(call('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'ซี', pin: '1111' } }), 403, 'kicked');
+    await expectError(call('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'ซี' } }), 403, 'kicked');
     expect(namesIn(newId)).toEqual(['นก', 'บี']);
   });
 
@@ -258,7 +257,7 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     await expectOk(rematch(t.b));
     await reboot({ ai: AI_WITHOUT_KEY });
     const blocked = await expectError(rematch(t.c), 503, 'ai_not_ready');
-    const createBlocked = ApiError.parse((await call('POST', '/api/games', { body: { createCode: 'x', gameName: 'x', mode: 'single', humanGm: false, name: 'x', pin: '1234' } })).body);
+    const createBlocked = ApiError.parse((await call('POST', '/api/games', { body: { gameName: 'x', mode: 'single', humanGm: false, name: 'x' } })).body);
     expect(blocked.message).toBe(createBlocked.message);
     expect(nextRounds(t.gameId)).toEqual([]);
     expect(await rematchReadyOf(t.a)).toEqual({ [t.a.memberId]: true, [t.b.memberId]: true, [t.c.memberId]: true });
@@ -274,7 +273,9 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     const sourceId = gameOf(source.a.memberId);
     end(sourceId);
     const scenario = { ...defaultScenario(), name: 'เมืองของ ISK-023' };
-    const t = await endedTable(true, { tone: 'C', npcDialogue: 'high', playerCode: CODE, memory: { enabled: true, sourceGameIds: [sourceId] }, scenario });
+    const t = await endedTable(true, { tone: 'C', npcDialogue: 'high', playerCode: CODE, memory: { enabled: true, sourceGameIds: [sourceId] } });
+    // ISK-244: a new game always starts with the default scenario; the GM's edit is stored on the game afterwards.
+    expect(updateGameScenario(server!.orm, t.gameId, scenario, CLOCK).ok).toBe(true);
     // The Human GM is not a player: no rematch ready for them.
     await expectError(rematch(t.gm!), 409, 'not_allowed');
     for (const seat of t.seats) await expectOk(rematch(seat));
@@ -316,8 +317,13 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     // Drizzle only runs migrations newer than the last applied one, so the later ones (ISK-116's admin sessions, ISK-120's images) go too.
     sqlite.prepare('drop table admin_session').run();
     sqlite.prepare('drop table image_asset').run();
+    sqlite.prepare('drop table npc_sighting').run();
+    sqlite.prepare('drop table player_sighting').run();
     sqlite.prepare('drop table known_place').run();
     sqlite.prepare('drop table player_style_item_pref').run();
+    sqlite.prepare('drop table deleted_game_session').run();
+    // ISK-259 dropped the PIN: its columns and table come back so its migration runs again.
+    for (const statement of UNDO_ISK_259) sqlite.prepare(statement).run();
     const when = journal.entries.find((e) => e.tag.endsWith('_rematch'))!.when;
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(when).changes).toBeGreaterThanOrEqual(1);
     sqlite.close();

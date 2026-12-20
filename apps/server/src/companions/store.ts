@@ -119,6 +119,12 @@ function displayName(ctx: NpcContext, bond: BondRow | undefined): { name: string
   return { name: shown ? ctx.sheet.realName : ctx.sheet.hiddenName, nameRevealed: shown };
 }
 
+/** ISK-242: the name a player sees for scenario NPC `npc` given their bond row (the caller reads all bonds once). */
+export function shownNpcName(assets: GameAssets, gameId: string, memberId: string, npc: Scenario['npcs'][number], bond: BondRow | undefined): string {
+  const sheet = sheetNpcFor(assets, npc);
+  return displayName({ gameId, memberId, npc, sheet, baseGrade: sheet?.grade ?? npc.rank }, bond).name;
+}
+
 /** Grade B: the affinity in the sheet's condition ("ความสัมพันธ์ถึง +9"); a scenario-only B uses +9 too. */
 const revealAt = (ctx: NpcContext) => (ctx.baseGrade === 'B' ? (ctx.sheet?.revealAffinity ?? 9) : null);
 

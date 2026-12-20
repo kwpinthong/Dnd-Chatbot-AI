@@ -161,8 +161,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
     rememberSession({ token: 'tok-old' });
     render(<App apiBaseUrl="" />);
     fireEvent.change(await screen.findByLabelText('โค้ดเกม'), { target: { value: 'ABC123' } });
-    fireEvent.change(screen.getByLabelText('ชื่อผู้เล่น'), { target: { value: 'นก' } });
-    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+    fireEvent.change(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น'), { target: { value: 'นก' } });
     fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
     await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' });
     expect(loadKnownTokens()).toEqual(['tok-new', 'tok-old']);
@@ -172,7 +171,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
     expect(loadKnownTokens()).toEqual(['tok-new', 'tok-old']);
   });
 
-  it('lists every game this browser joined with its status, and leaves out a session the server no longer knows (kept for its PIN, ISK-022)', async () => {
+  it('lists every game this browser joined with its status, and leaves out a session the server no longer knows (kept for เกมของฉัน, ISK-022)', async () => {
     localStorage.setItem(KNOWN_TOKENS_KEY, JSON.stringify(['tok-ended', 'tok-dead', 'tok-playing']));
     stubServer();
     render(<App apiBaseUrl="" />);

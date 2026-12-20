@@ -28,6 +28,9 @@ function stubApi(routes: Record<string, Handler>) {
 const callsTo = (fetchMock: ReturnType<typeof stubApi>, method: string, path: string) =>
   fetchMock.mock.calls.filter(([input, init]) => String(input).endsWith(path) && (init?.method ?? 'GET') === method);
 
+/** ISK-215: an option's card (the radio sits inside its label). */
+const cardOf = (radio: HTMLElement) => radio.closest('label') as HTMLElement;
+
 const me = { id: 'm-lin', gameId: 'g-1', name: 'นก' };
 
 const game: GameView = {
@@ -150,19 +153,20 @@ describe('Character loot step (GEN-048)', () => {
 
     expect(await within(section).findByText(/จุดแข็ง: ช่างสังเกต/)).toBeTruthy();
     expect(within(section).getByText(/จุดอ่อน: กลัวความมืด/)).toBeTruthy();
-    const skills = within(section).getByRole('radiogroup', { name: 'เลือก skill 1 อย่าง' });
+    const skills = within(section).getByRole('radiogroup', { name: 'สกิล' });
     expect(within(skills).getAllByRole('radio')).toHaveLength(2);
-    expect(within(skills).getByLabelText(/สายตาเหยี่ยว · Rank B · กดใช้ \(วันละ 3 ครั้ง\)/)).toBeTruthy();
-    expect(within(skills).getByLabelText(/อ่านสีหน้า · Rank B · ติดตัว/)).toBeTruthy();
+    expect(cardOf(within(skills).getByRole('radio', { name: 'สายตาเหยี่ยว' })).textContent).toMatch(/กดใช้แรงก์ B · วันละ 3 ครั้ง/);
+    expect(cardOf(within(skills).getByRole('radio', { name: 'อ่านสีหน้า' })).textContent).toMatch(/ติดตัวแรงก์ B/);
     expect(section.textContent).not.toContain('Common');
 
     fireEvent.click(within(skills).getByLabelText(/สายตาเหยี่ยว/));
     fireEvent.click(within(section).getByLabelText(/สมุดจด/));
-    fireEvent.click(within(section).getByRole('button', { name: 'ยืนยันของติดตัว' }));
+    fireEvent.click(within(section).getByRole('button', { name: 'ถัดไป: ตรวจทาน' }));
 
-    const kept = await within(section).findByRole('list', { name: 'ของติดตัวที่เลือก' });
-    expect(kept.textContent).toMatch(/สายตาเหยี่ยว · Rank B · กดใช้/);
-    expect(kept.textContent).toMatch(/สมุดจด · Rank B · ติดตัว/);
+    // ISK-215: [ถัดไป: ตรวจทาน] saves the pick and opens the review, which lists what is kept
+    const kept = await screen.findByRole('region', { name: 'ตัวละครของคุณ' });
+    expect(kept.textContent).toMatch(/สกิลที่เลือก: สายตาเหยี่ยว · กดใช้ · แรงก์ B/);
+    expect(kept.textContent).toMatch(/สมุดจด/);
     const [call] = callsTo(fetchMock, 'POST', '/api/game/character/loot/choose');
     expect(JSON.parse(String(call![1]?.body))).toEqual({ skillIds: ['s2'], itemIds: ['i2'] });
   });
@@ -185,10 +189,14 @@ describe('Character loot step (GEN-048)', () => {
     const fetchMock = loggedIn({ 'GET /api/game/character/loot': () => loot(offerView()) });
 
     const section = await openLoot();
-    fireEvent.click(await within(section).findByLabelText(/อ่านสีหน้า/));
-    fireEvent.click(within(section).getByRole('button', { name: 'ยืนยันของติดตัว' }));
-
-    expect((await within(section).findByRole('alert')).textContent).toContain('กรุณาเลือกไอเท็ม 1 อย่าง');
+    const skill = (await within(section).findByLabelText(/อ่านสีหน้า/)) as HTMLInputElement;
+    fireEvent.click(skill);
+    // ISK-215: the next button (which saves) is off and says what is missing, so nothing can be sent
+    expect(skill.checked).toBe(true);
+    const next = within(section).getByRole('button', { name: 'ถัดไป: ตรวจทาน' }) as HTMLButtonElement;
+    expect(next.disabled).toBe(true);
+    expect(within(section).getByText('เลือกไอเท็ม 1 อย่างก่อน')).toBeTruthy();
+    fireEvent.click(next);
     expect(callsTo(fetchMock, 'POST', '/api/game/character/loot/choose')).toHaveLength(0);
   });
 
@@ -205,9 +213,12 @@ describe('Character loot step (GEN-048)', () => {
     const section = await openLoot();
     fireEvent.click(await within(section).findByLabelText(/อ่านสีหน้า/));
     fireEvent.click(within(section).getByLabelText(/เสื้อหนัง/));
-    fireEvent.click(within(section).getByRole('button', { name: 'ยืนยันของติดตัว' }));
+    fireEvent.click(within(section).getByRole('button', { name: 'ถัดไป: ตรวจทาน' }));
 
     expect((await within(section).findByRole('alert')).textContent).toContain('skill ที่เลือกไม่อยู่ในตัวเลือก');
+    // the step stays: the picks are still marked and the review did not open
+    expect(within(section).getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked)).toHaveLength(2);
+    expect(screen.queryByText('ตรวจทานก่อนเข้าโลก')).toBeNull();
   });
 
   it('C5: an AI error shows the message and a retry button; the old set stays and the retry works', async () => {
@@ -223,7 +234,7 @@ describe('Character loot step (GEN-048)', () => {
     });
 
     const section = await openLoot();
-    fireEvent.click(await within(section).findByRole('button', { name: 'สุ่มใหม่' }));
+    fireEvent.click(await within(section).findByRole('button', { name: 'ขอชุดใหม่ (ไม่จำกัด)' }));
 
     expect((await within(section).findByRole('alert')).textContent).toContain('AI วิเคราะห์บุคลิกไม่สำเร็จ');
     expect(within(section).getByText(/จุดแข็ง: ช่างสังเกต/)).toBeTruthy();
@@ -242,12 +253,12 @@ describe('Character loot step (GEN-048)', () => {
 
     const section = await openLoot();
     fireEvent.click(await within(section).findByLabelText(/อ่านสีหน้า/));
-    fireEvent.click(within(section).getByRole('button', { name: 'สุ่มใหม่' }));
+    fireEvent.click(within(section).getByRole('button', { name: 'ขอชุดใหม่ (ไม่จำกัด)' }));
 
     expect(await within(section).findByLabelText(/ชุดสอง-อ่านสีหน้า/)).toBeTruthy();
     expect(within(section).queryByLabelText(/^อ่านสีหน้า/)).toBeNull();
     expect(within(section).getAllByRole('radio').every((r) => !(r as HTMLInputElement).checked)).toBe(true);
-    expect(within(section).getByText(/สุ่มใหม่ได้ไม่จำกัด/)).toBeTruthy();
+    expect(within(section).getByRole('button', { name: 'ขอชุดใหม่ (ไม่จำกัด)' })).toBeTruthy();
   });
 
   it('C7: the reroll button is disabled while a request is in flight and when the quota is used up', async () => {
@@ -261,13 +272,13 @@ describe('Character loot step (GEN-048)', () => {
     });
 
     const section = await openLoot();
-    const reroll = (await within(section).findByRole('button', { name: 'สุ่มใหม่' })) as HTMLButtonElement;
+    const reroll = (await within(section).findByRole('button', { name: 'ขอชุดใหม่ (ไม่จำกัด)' })) as HTMLButtonElement;
     fireEvent.click(reroll);
     expect(reroll.disabled).toBe(true);
 
     release();
-    expect(await within(section).findByText(/สุ่มใหม่ครบ 3 ครั้งแล้ว/)).toBeTruthy();
-    expect((within(section).getByRole('button', { name: 'สุ่มใหม่' }) as HTMLButtonElement).disabled).toBe(true);
+    const spent = (await within(section).findByRole('button', { name: 'ขอชุดใหม่ (เหลือ 0 ครั้ง)' })) as HTMLButtonElement;
+    expect(spent.disabled).toBe(true);
   });
 
   it('Q-081: before the start a kept set can be changed: reroll, then a new choice replaces it', async () => {
@@ -286,10 +297,14 @@ describe('Character loot step (GEN-048)', () => {
     fireEvent.click(await within(section).findByLabelText(/ใหม่-อ่านสีหน้า/));
     expect(within(section).getByRole('list', { name: 'ของติดตัวที่เลือก' }).textContent).toContain('เสื้อหนัง');
     fireEvent.click(within(section).getByLabelText(/ใหม่-สมุดจด/));
-    fireEvent.click(within(section).getByRole('button', { name: 'ยืนยันของติดตัว' }));
+    fireEvent.click(within(section).getByRole('button', { name: 'ถัดไป: ตรวจทาน' }));
 
-    await within(section).findByText(/ไอเท็ม: ใหม่-สมุดจด/);
-    expect(within(section).queryByRole('radio')).toBeNull();
+    // the review opens with the new set (the old one is replaced)
+    const review = await screen.findByRole('region', { name: 'ตัวละครของคุณ' });
+    expect(review.textContent).toContain('ใหม่-สมุดจด');
+    expect(review.textContent).toContain('ใหม่-อ่านสีหน้า');
+    expect(review.textContent).not.toContain('เสื้อหนัง');
+    expect(screen.queryByRole('radio', { name: /ใหม่-สมุดจด/ })).toBeNull();
     const [call] = callsTo(fetchMock, 'POST', '/api/game/character/loot/choose');
     expect(JSON.parse(String(call![1]?.body))).toEqual({ skillIds: ['ใหม่-s1'], itemIds: ['ใหม่-i2'] });
   });
@@ -341,7 +356,7 @@ describe('Character loot step (GEN-048)', () => {
 
     expect((await within(section).findByRole('alert')).textContent).toContain('ของติดตัวชุดเดิม (Common) ใช้ไม่ได้แล้ว กรุณาเลือกใหม่ก่อนเกมเริ่ม');
     fireEvent.click(within(section).getByRole('button', { name: 'ให้ AI วิเคราะห์บุคลิก' }));
-    expect(await within(section).findByRole('radiogroup', { name: 'เลือก skill 1 อย่าง' })).toBeTruthy();
+    expect(await within(section).findByRole('radiogroup', { name: 'สกิล' })).toBeTruthy();
     expect(callsTo(fetchMock, 'POST', '/api/game/character/loot')).toHaveLength(1);
   });
 

@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { migrationsFolder } from '../src/db/client.ts';
-import { makeTempDir } from './helpers.ts';
+import { makeTempDir, withoutPin } from './helpers.ts';
 
 interface Journal {
   entries: { idx: number; tag: string }[];
@@ -46,7 +46,7 @@ describe('migration late_join (ISK-015 C16)', () => {
     sqlite.prepare("insert into game (id, invite_code, name, started_at, created_at) values ('g1', 'ABC123', 'เกม', 5, 1)").run();
     sqlite.prepare("insert into member (id, game_id, name, name_key, pin_hash, role, created_at) values ('m1', 'g1', 'm1', 'm1', 'x', 'player', 1)").run();
     sqlite.prepare("insert into game_phase (game_id, state, updated_at) values ('g1', '{\"day\":4}', 9)").run();
-    const before = { members: sqlite.prepare('select * from member').all(), phase: sqlite.prepare('select * from game_phase').all() };
+    const before = { members: withoutPin(sqlite.prepare('select * from member').all()), phase: sqlite.prepare('select * from game_phase').all() };
 
     migrate(drizzle(sqlite), { migrationsFolder });
     // toMatchObject: later migrations may add columns (ISK-017 ready_at); every old value must stay.

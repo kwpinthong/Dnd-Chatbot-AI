@@ -135,11 +135,11 @@ describe('C4 game_closed while playing', () => {
     expect(dialog.textContent).toContain('ทดสอบระบบ');
     expect(screen.queryByLabelText(/^พิมพ์สิ่งที่จะทำ/)).toBeNull();
     // only the way to the summary: no close button, Escape does nothing
-    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['ไปหน้าสรุป']);
+    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['ไปหน้าสรุปเกม']);
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.getByRole('alertdialog', { name: 'เกมถูกปิดโดยผู้ดูแล' })).toBeTruthy();
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'ไปหน้าสรุป' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'ไปหน้าสรุปเกม' }));
     expect(await screen.findByRole('region', { name: `สรุปเกม ${CLOSED_LOG.game.name}` })).toBeTruthy();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
@@ -172,7 +172,7 @@ describe('C5 closed in the lobby or on the character page (no summary)', () => {
     let closed = false;
     server(() => (closed ? closedLobby : lobbyGame));
     render(<Lobby apiBaseUrl="" token="tok-abc" onSessionLost={() => {}} pollMs={50} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'สร้างตัวละคร' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ตัวละครของฉัน' }));
     expect(await screen.findByLabelText('ชื่อจริง')).toBeTruthy();
     closed = true;
     const dialog = await modal();
@@ -217,7 +217,7 @@ describe('C6 opening a closed game again (the event was missed)', () => {
     render(<App apiBaseUrl="" />);
     const dialog = await modal();
     expect(dialog.textContent).toContain('ทดสอบระบบ');
-    expect(within(dialog).getByRole('button', { name: 'ไปหน้าสรุป' })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'ไปหน้าสรุปเกม' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'เข้าห้องเล่น' })).toBeNull();
   });
 });

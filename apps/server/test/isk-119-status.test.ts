@@ -3,14 +3,14 @@ import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { buildGameAssets, readRawDataSets } from '../src/assets/load.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { gameStatus } from '../src/db/schema.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { curseOf } from '../src/statuses/curses.ts';
 import { makeTempDir } from './helpers.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, type Call, type Table } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, type Call, type Table } from './visibility-fixture.ts';
 
 /** ISK-119: the Status data set (status.json) is what a player sees; edits reach a running game at once. */
 
@@ -59,7 +59,7 @@ describe('ISK-119 on the server', { timeout: 60_000 }, () => {
 
   async function boot(): Promise<{ t: Table; gameId: string; token: string }> {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: (line) => lines.push(line), rng: null },
     );
     call = caller(server);

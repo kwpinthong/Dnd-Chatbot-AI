@@ -1,6 +1,5 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { E2E_CREATE_CODE } from '../playwright.config.ts';
 
 const OUT = 'docs/evidence/shots/ISK-191';
 const TOKEN_KEY = 'isekai.sessionToken';
@@ -8,14 +7,12 @@ const TOKEN_KEY = 'isekai.sessionToken';
 /** Create a game (as isk-169) and open the character page from the lobby. */
 async function openCharacterPage(page: Page, name: string) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'สร้างเกม', exact: true }).click();
-  await page.getByLabel('Create code').fill(E2E_CREATE_CODE);
+  await page.getByRole('button', { name: 'สร้างเกมใหม่', exact: true }).click();
   await page.getByLabel('ชื่อเกม').fill('e2e game');
   await page.getByLabel('ชื่อผู้เล่นของคุณ').fill(name);
-  await page.getByLabel('PIN ของคุณ').fill('1234');
-  await page.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }).click();
+  await page.locator('[data-design=create-aside]').getByRole('button', { name: 'สร้างเกม', exact: true }).click();
   await expect(page.getByRole('region', { name: 'ห้องรอ' })).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: /สร้างตัวละคร/ }).click();
+  await page.getByRole('button', { name: 'ตัวละครของฉัน' }).click();
   await expect(page.getByLabel('ชื่อจริง')).toBeVisible();
 }
 
@@ -31,12 +28,39 @@ test('ISK-191_C9_random_personality_journey', async ({ page }) => {
   expect(text.length).toBeGreaterThan(0);
   expect([...text].length).toBeLessThanOrEqual(483);
   await page.getByRole('button', { name: 'ถัดไป: ของติดตัว' }).click();
-  await expect(page.getByRole('region', { name: 'ขั้นของติดตัว' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('region', { name: 'ของติดตัว' })).toBeVisible({ timeout: 15_000 });
 
   const token = await page.evaluate((key) => localStorage.getItem(key), TOKEN_KEY);
   const answer = await page.request.get('/api/game/character', { headers: { authorization: `Bearer ${token}` } });
   expect(answer.ok()).toBe(true);
   expect((await answer.json()).character.personality).toBe(text);
+});
+
+// ISK-214_C8: lobby -> create character -> step 1 with sex + age -> next (step 2) -> back to step 1 (also after a reload): sex + age are still picked.
+test('ISK-214_C8_sex_age_journey', async ({ page }) => {
+  await openCharacterPage(page, 'e2e-sexage');
+  await page.getByLabel('ชื่อจริง', { exact: true }).fill('ลิน');
+  await page.getByRole('textbox', { name: 'บุคลิก', exact: true }).fill('ช่างสังเกต พูดน้อย');
+  await page.getByRole('radiogroup', { name: 'รูปตัวละคร' }).getByRole('radio').nth(2).click();
+  await page.getByRole('group', { name: 'เพศ', exact: true }).getByRole('button', { name: 'หญิง', exact: true }).click();
+  await page.getByRole('group', { name: 'อายุ', exact: true }).getByRole('button', { name: 'ผู้ใหญ่', exact: true }).click();
+  await page.getByRole('button', { name: 'ถัดไป: ของติดตัว' }).click();
+  await expect(page.getByRole('region', { name: 'ของติดตัว' })).toBeVisible({ timeout: 15_000 });
+
+  const step1 = async () => {
+    await page.getByRole('navigation', { name: 'ขั้นตอนสร้างตัวละคร' }).getByRole('button', { name: /ตัวตน/ }).click();
+    await expect(page.getByLabel('ชื่อจริง', { exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'เพศ', exact: true }).getByRole('button', { name: 'หญิง', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('group', { name: 'เพศ', exact: true }).getByRole('button', { name: 'ชาย', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('group', { name: 'อายุ', exact: true }).getByRole('button', { name: 'ผู้ใหญ่', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  };
+  await step1();
+
+  // after a reload the page asks the server: the saved character brings sex + age back
+  await page.reload();
+  await page.getByRole('button', { name: 'ตัวละครของฉัน' }).click();
+  await expect(page.getByRole('region', { name: 'ของติดตัว' })).toBeVisible({ timeout: 15_000 });
+  await step1();
 });
 
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);

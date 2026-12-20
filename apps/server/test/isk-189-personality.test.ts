@@ -5,10 +5,10 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DATA_SETS, DEFAULT_ASSETS_DIR } from '../src/assets/load.ts';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { caller, CLOCK, CREATE_CODE, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, type Call } from './visibility-fixture.ts';
 
 // ISK-189: GET /api/personality-options + the Personality_Options game data set.
 const ADMIN_CODE = 'ทดสอบ-บุคลิก-189';
@@ -27,7 +27,7 @@ describe('ISK-189 personality options route + data set', { timeout: 120_000 }, (
   });
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dataDir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
     call = caller(server);

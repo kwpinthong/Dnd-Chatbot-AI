@@ -6,7 +6,7 @@ import type { AiCallRequest, AiProvider } from '../src/ai/provider.ts';
 import { mockReply } from '../src/ai/providers/mock.ts';
 import { loadGameAssets } from '../src/assets/load.ts';
 import type { VoiceAsset } from '../src/assets/voice.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { estimateTokens, STYLE_BLOCK_TOKENS } from '../src/gm/context.ts';
 import { cannedGmAnswer } from '../src/gm/mock-gm.ts';
 import { styleBlock } from '../src/gm/tone.ts';
@@ -15,7 +15,7 @@ import { startServer, type RunningServer } from '../src/server.ts';
 import { moveCharacter } from '../src/visibility/store.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, startedTable, type Call, type Table } from './visibility-fixture.ts';
+import { caller, CLOCK, startedTable, type Call, type Table } from './visibility-fixture.ts';
 
 // GEN-195: the Voice's forbidden phrases + bad→good pairs in the stable (cached) start of every narration and
 // dialogue prompt, right after the tone block, within a token budget.
@@ -102,7 +102,7 @@ describe('style block (GEN-195), in the prompts', { timeout: 90_000 }, () => {
       },
     };
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiProvider: provider, aiLog: () => {}, rng: null },
     );
     call = caller(server);

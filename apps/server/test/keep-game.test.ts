@@ -86,7 +86,7 @@ describe('GEN-112 the game is kept', { timeout: 120_000 }, () => {
     expect(again.lastRoom()!.you.action).toEqual({ text: 'แอบตามพ่อค้า', visibility: 'secret', rest: false });
   });
 
-  it('C2 + C3 + C4: the owner logs out and everyone leaves: the game, its members and the owner stay, and the owner comes back with name + PIN', async () => {
+  it('C2 + C3 + C4: the owner logs out and everyone leaves: the game, its members and the owner stay, and the owner comes back with the room code + name', async () => {
     const t = await fourPlayerTable(server!);
     const [owner, b] = t.seats;
     expect((await call()('POST', '/api/logout', { token: owner.token })).status).toBe(204);
@@ -99,7 +99,7 @@ describe('GEN-112 the game is kept', { timeout: 120_000 }, () => {
     // C4: everyone out, a restart (a day later in real time); the game can still be entered.
     await call()('POST', '/api/logout', { token: b.token });
     await restart();
-    const back = await call()('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'นก', pin: '1234' } });
+    const back = await call()('POST', '/api/join', { body: { inviteCode: t.inviteCode, name: 'นก' } });
     expect(back.status, JSON.stringify(back.body)).toBe(200);
 
     // C3: same game, same member (ISK-017: no owner rights any more).
@@ -108,10 +108,12 @@ describe('GEN-112 the game is kept', { timeout: 120_000 }, () => {
     expect(view).toMatchObject({ status: 'started', you: { memberId: owner.memberId } });
   });
 
-  it('C6 (ISK-017): a player cannot delete a game, not even its creator (404); it stays', async () => {
+  it('C6 (ISK-017 + ISK-233): a started game cannot be deleted, not even by its creator (409 game_started); it stays', async () => {
     const t = await fourPlayerTable(server!, 'เกมที่จะลบ');
     const [creator, b] = t.seats;
-    expect((await call()('DELETE', '/api/game', { token: creator.token, body: { confirmName: 'เกมที่จะลบ' } })).status).toBe(404);
+    const refused = await call()('DELETE', '/api/game', { token: creator.token, body: { confirmName: 'เกมที่จะลบ' } });
+    expect(refused.status).toBe(409);
+    expect((refused.body as { code: string }).code).toBe('game_started');
     expect((await call()('GET', '/api/game', { token: b.token })).status).toBe(200);
     expect(server!.db.prepare('select count(*) as n from game').get()).toEqual({ n: 1 });
   });

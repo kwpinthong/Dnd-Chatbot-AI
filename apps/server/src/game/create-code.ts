@@ -4,23 +4,12 @@ import type { Clock } from '../auth/join.ts';
 const MINUTE = 60_000;
 
 /**
- * 10 wrong create codes within 10 minutes block game creation for 10 minutes, for everyone.
- * Server-wide on purpose: the create code is one secret for the whole server, and a per-IP count
- * behind Railway's proxy would trust a forwarded-for header the client can set. The cost is that
- * someone guessing can hold up game creation for the group; nothing else is affected.
+ * 10 wrong codes within 10 minutes block that key for 10 minutes. ISK-244: games need no create code any more;
+ * only the admin code (per client IP, Q-170) is checked this way. Counts live in memory: a restart clears them.
  */
 export const CREATE_CODE_LIMIT = { maxFailures: 10, windowMs: 10 * MINUTE, lockMs: 10 * MINUTE } as const;
 
 export type CreateCodeCheck = { kind: 'ok' } | { kind: 'disabled' } | { kind: 'wrong' } | { kind: 'blocked'; retryAt: number };
-
-/**
- * Checks create codes against CREATE_CODE_HASH (scrypt, compared with timingSafeEqual).
- * Counts live in memory: one process, one replica; a restart clears them.
- */
-export function createCodeChecker(hash: string | undefined, now: Clock) {
-  const keyed = createKeyedCodeChecker(hash, now);
-  return (code: string): Promise<CreateCodeCheck> => keyed(code, 'server');
-}
 
 /** What `createKeyedCodeChecker`'s `onLock` gets: the key that just got locked, and until when. */
 export type CodeLockListener = (key: string, until: number) => void;
