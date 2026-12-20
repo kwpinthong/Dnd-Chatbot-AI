@@ -1,0 +1,38 @@
+[
+  {
+    "cls": "lobby__av lobby__av--letter",
+    "w": 52,
+    "h": 52,
+    "bw": "2px",
+    "bs": "solid",
+    "bc": "rgb(184, 147, 92)",
+    "face": false
+  },
+  {
+    "cls": "lobby__av lobby__av--letter",
+    "w": 52,
+    "h": 52,
+    "bw": "2px",
+    "bs": "solid",
+    "bc": "rgb(184, 147, 92)",
+    "face": false
+  },
+  {
+    "cls": "lobby__av lobby__av--letter",
+    "w": 52,
+    "h": 52,
+    "bw": "2px",
+    "bs": "solid",
+    "bc": "rgb(184, 147, 92)",
+    "face": false
+  },
+  {
+    "cls": "lobby__av lobby__av--letter",
+    "w": 52,
+    "h": 52,
+    "bw": "2px",
+    "bs": "solid",
+    "bc": "rgb(184, 147, 92)",
+    "face": false
+  }
+]

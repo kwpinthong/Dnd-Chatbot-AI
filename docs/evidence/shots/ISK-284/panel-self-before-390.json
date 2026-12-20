@@ -1,0 +1,13 @@
+[
+  {
+    "cls": "chat-avatar chat-avatar--md chat-avatar--plain",
+    "parent": "chat-row chat-row--left",
+    "w": 36,
+    "h": 36,
+    "bw": "2px",
+    "bs": "solid",
+    "bc": "rgba(0, 0, 0, 0)",
+    "face": false,
+    "visible": true
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "ornament": "rgb(184, 147, 92)",
+  "rows": [
+    {
+      "face": true,
+      "src": "http://localhost:5175/src/assets/avatars/v2/avatar-01.webp",
+      "text": "",
+      "w": "2px",
+      "s": "solid",
+      "c": "rgb(184, 147, 92)",
+      "bg": "none",
+      "kids": 0
+    },
+    {
+      "face": false,
+      "src": "",
+      "text": "ม",
+      "w": "2px",
+      "s": "solid",
+      "c": "rgb(184, 147, 92)",
+      "bg": "none",
+      "kids": 0
+    },
+    {
+      "face": false,
+      "src": "",
+      "text": "ต",
+      "w": "2px",
+      "s": "solid",
+      "c": "rgb(184, 147, 92)",
+      "bg": "none",
+      "kids": 0
+    },
+    {
+      "face": false,
+      "src": "",
+      "text": "เ",
+      "w": "2px",
+      "s": "solid",
+      "c": "rgb(184, 147, 92)",
+      "bg": "none",
+      "kids": 0
+    }
+  ]
+}
