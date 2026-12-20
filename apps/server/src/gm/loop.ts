@@ -128,6 +128,8 @@ export interface AiGmDeps {
 }
 
 const STUCK_MESSAGE = 'AI GM ติดขัด สรุปผลเทิร์นนี้ไม่ได้ action ทุกอันยังอยู่ กด "ลองใหม่" ได้';
+/** ISK-277: the AI refused the request (HTTP 400): retrying gives the same answer; the admin page shows the reason. */
+const REJECTED_MESSAGE = 'AI GM ติดขัด: AI ปฏิเสธคำขอของเทิร์นนี้ (400) กดลองใหม่ซ้ำจะได้ผลเดิม ให้ผู้ดูแลเว็บดูเหตุผลที่หน้า admin › การใช้ AI ของเกมนี้ action ทุกอันยังอยู่';
 const BUDGET_PLAYER_MESSAGE = 'AI GM ติดขัด: AI ของเกมนี้ใช้ครบงบของเดือนแล้ว รอเจ้าของเกมจัดการ action ทุกอันยังอยู่';
 const NOT_READY_PLAYER_MESSAGE = 'AI GM ติดขัด: ยังเรียก AI ไม่ได้ รอเจ้าของเกมจัดการ action ทุกอันยังอยู่';
 
@@ -188,6 +190,10 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
   function stuckFrom(error: AiServiceError): ResolverStuck {
     if (error.code === 'budget_reached') return { code: 'budget_reached', message: BUDGET_PLAYER_MESSAGE, ownerMessage: error.message };
     if (error.code === 'ai_not_ready') return { code: 'ai_not_ready', message: NOT_READY_PLAYER_MESSAGE, ownerMessage: error.message };
+    // ISK-277: the AI answered HTTP 400 (detail from ISK-275): the same request gets the same answer, so say so.
+    if (error.code === 'ai_unavailable' && error.detail?.startsWith('provider_error: http 400 ')) {
+      return { code: 'stuck', message: REJECTED_MESSAGE, ownerMessage: REJECTED_MESSAGE };
+    }
     return { code: 'stuck', message: STUCK_MESSAGE, ownerMessage: STUCK_MESSAGE };
   }
   const stuck = (why: string, gameId: string): never => {

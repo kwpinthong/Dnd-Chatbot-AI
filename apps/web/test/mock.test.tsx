@@ -156,6 +156,13 @@ describe('C2 every scenario shows its state', () => {
     await waitFor(() => expect(screen.queryByText('AI GM ติดขัด')).toBeNull());
   });
 
+  it('ISK-277_C6_stuck_rejected', async () => {
+    playRoom('stuck-rejected');
+    const retry = (await screen.findByRole('button', { name: 'ลองใหม่' })) as HTMLButtonElement;
+    expect(screen.getByText('AI GM ติดขัด: AI ปฏิเสธคำขอของเทิร์นนี้ (400) กดลองใหม่ซ้ำจะได้ผลเดิม ให้ผู้ดูแลเว็บดูเหตุผลที่หน้า admin › การใช้ AI ของเกมนี้ action ทุกอันยังอยู่')).toBeTruthy();
+    expect(retry.disabled).toBe(false);
+  });
+
   it('single: the room is in Single mode', async () => {
     playRoom('single');
     expect(await screen.findByText(/เล่นคนเดียว/)).toBeTruthy();

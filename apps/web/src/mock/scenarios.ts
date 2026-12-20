@@ -75,6 +75,13 @@ export interface MockScenario {
 const ok = (body: unknown): MockReply => ({ status: 200, body });
 
 const ROOM_STATES = F.RoomState.map((s) => RoomState.parse(s));
+
+/** ISK-277: the 'stuck' room, with the message the server sends when the AI answers HTTP 400. */
+const REJECTED_MESSAGE = 'AI GM ติดขัด: AI ปฏิเสธคำขอของเทิร์นนี้ (400) กดลองใหม่ซ้ำจะได้ผลเดิม ให้ผู้ดูแลเว็บดูเหตุผลที่หน้า admin › การใช้ AI ของเกมนี้ action ทุกอันยังอยู่';
+function rejectedState(): RoomState {
+  const stuck = ROOM_STATES.find((s) => s.gmStatus)!;
+  return { ...stuck, gmStatus: { ...stuck.gmStatus!, message: REJECTED_MESSAGE } };
+}
 const ENTRIES = F.RoomEntry.map((e) => RoomEntry.parse(e));
 // The fixture says 3 sent while nobody has (GEN-131): the counter must start from the real number.
 const BASE_ROOM: RoomState = { ...ROOM_STATES[0]!, submittedCount: 0 };
@@ -1376,6 +1383,7 @@ export const SCENARIOS: readonly MockScenario[] = [
       { afterMs: 3000, op: 'nextTurn' },
     ]),
   },
+  { id: 'stuck-rejected', title: 'AI GM ติดขัด (AI ปฏิเสธ 400)', note: 'ข้อความบอกว่าซ้ำแล้วได้ผลเดิม ปุ่มลองใหม่ยังอยู่', session: 'player', screens: ['play-lock'], http: {}, room: room(rejectedState()) },
   { id: 'stuck', title: 'AI GM ติดขัด', note: 'กดลองใหม่ได้', session: 'player', screens: ['play-lock'], http: {}, room: room(ROOM_STATES.find((s) => s.gmStatus)!) },
   {
     id: 'late-npc',
