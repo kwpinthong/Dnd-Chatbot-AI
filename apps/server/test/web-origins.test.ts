@@ -3,10 +3,9 @@ import { loadConfig } from '../src/config.ts';
 import type { RunningServer } from '../src/server.ts';
 import { startServer } from '../src/server.ts';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { makeTempDir } from './helpers.ts';
 import { openRoom, type RoomClient } from './room-client.ts';
-import { CREATE_CODE, startedTable } from './visibility-fixture.ts';
+import { startedTable } from './visibility-fixture.ts';
 
 // GEN-133: two dev browsers on different origins (localhost and 127.0.0.1) can play on one dev server.
 const A = 'http://localhost:5173';
@@ -42,7 +41,7 @@ describe('GEN-133 several WEB_ORIGIN origins', { timeout: 60_000 }, () => {
     const tmp = makeTempDir();
     cleanup = tmp.cleanup;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, webOrigins: [A, B], createCodeHash: await hashPin(CREATE_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, webOrigins: [A, B] },
       { ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: null },
     );
     const t = await startedTable(server, false);

@@ -1,5 +1,4 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { E2E_CREATE_CODE } from '../playwright.config.ts';
 
 // ISK-159: a real game for the map journeys, made through the server's own HTTP routes (the Mock AI answers the loot
 // and the GM), so the tests start in the play room. The web page then enters with the token like a returning player.
@@ -37,16 +36,14 @@ async function giveCharacter(seat: Seat, name: string, avatarId: string) {
 /** A started online game. `humanGm`: the creator is the GM and the players A, B join; else A creates and B joins. */
 export async function startGame(humanGm: boolean, players: 2 | 3 = 2): Promise<{ gm?: Seat; a: Seat; b: Seat; c?: Seat }> {
   const created = await call<{ token: string; member: { id: string }; game: { inviteCode: string } }>('POST', '/api/games', null, {
-    createCode: E2E_CREATE_CODE,
     gameName: 'เกมทดสอบแมพ',
     mode: 'online',
     humanGm,
     name: humanGm ? 'จีเอ็ม' : 'นก',
-    pin: '1234',
   });
   const owner: Seat = { token: created.token, memberId: created.member.id, name: humanGm ? 'จีเอ็ม' : 'นก' };
   const join = async (name: string): Promise<Seat> => {
-    const j = await call<{ token: string; member: { id: string } }>('POST', '/api/join', null, { inviteCode: created.game.inviteCode, name, pin: '1111' });
+    const j = await call<{ token: string; member: { id: string } }>('POST', '/api/join', null, { inviteCode: created.game.inviteCode, name });
     return { token: j.token, memberId: j.member.id, name };
   };
   const a = humanGm ? await join('นก') : owner;
@@ -60,6 +57,8 @@ export async function startGame(humanGm: boolean, players: 2 | 3 = 2): Promise<{
     seats.push(c);
   }
   for (const s of seats) await call('POST', '/api/game/ready', s.token, { ready: true });
+  // ISK-232: the room's owner (the creator) starts the game once everyone is ready.
+  await call('POST', '/api/game/start', owner.token);
   return { ...(humanGm ? { gm: owner } : {}), a, b, ...(seats[2] ? { c: seats[2] } : {}) };
 }
 
@@ -89,7 +88,8 @@ export async function intoRoom(page: Page): Promise<void> {
   if (await enter.waitFor({ timeout: 10_000 }).then(() => true, () => false)) await enter.click();
   await page.getByRole('region', { name: 'ห้องเล่น' }).waitFor({ timeout: 20_000 });
   // the first time in: the "your starting place" dialog
-  const start = page.getByRole('button', { name: 'เริ่มเล่น' });
+  // ISK-217: the button says the day the game is on ("เริ่มวันที่ N"), or "เริ่มเล่น" when the day is not known
+  const start = page.getByRole('button', { name: /^เริ่ม(วันที่ \d+|เล่น)$/ });
   if (await start.waitFor({ timeout: 3_000 }).then(() => true, () => false)) await start.click();
 }
 

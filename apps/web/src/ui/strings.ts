@@ -1,7 +1,13 @@
 // Thai text of the base components (GEN-087). Public / Secret show as เปิดเผย / ลับ, English only as the tooltip.
 export const uiText = {
   /** ISK-169: the player menu in the app header. */
-  shell: { leave: 'ออกจากเกม' },
+  // ISK-260: the leave button of the header + the line on the home page after leaving (ISK-261 reuses these words).
+  shell: {
+    leave: 'ออกจากห้อง',
+    leaveHint: 'ที่นั่งยังอยู่ กลับมาได้จากเกมของฉัน',
+    left: 'ออกจากห้องแล้ว ที่นั่งยังอยู่ กลับมาได้จากเกมของฉัน',
+    openMyGames: 'ดูในเกมของฉัน',
+  },
   loading: 'กำลังดำเนินการ…',
   skeleton: 'กำลังโหลด…',
   visibility: {
@@ -230,7 +236,7 @@ export const playerMemoryText = {
 export const gameClosedText = {
   title: 'เกมถูกปิดโดยผู้ดูแล',
   reason: (reason: string) => `เหตุผล: ${reason}`,
-  toSummary: 'ไปหน้าสรุป',
+  toSummary: 'ไปหน้าสรุปเกม',
   home: 'กลับหน้าแรก',
   closedEarly: 'ปิดก่อนกำหนด',
   byOwner: 'ปิดโดยผู้ดูแล',
@@ -378,6 +384,14 @@ export const playText = {
     menu: 'เมนู',
     history: 'ประวัติ',
     gameList: 'รายการเกม',
+    /** ISK-261: leaving from the Play page (the words of the app header's button are `uiText.shell`); the question when the box holds an unsent text. */
+    leave: {
+      label: uiText.shell.leave,
+      hint: uiText.shell.leaveHint,
+      title: 'ออกจากห้อง?',
+      text: 'ข้อความที่พิมพ์ไว้ยังไม่ได้ส่ง ออกแล้วจะหาย',
+      stay: 'อยู่ต่อ',
+    },
     members: 'ผู้เล่นในห้อง',
     you: '(คุณ)',
     online: 'ออนไลน์',
@@ -661,6 +675,13 @@ export const toneText = {
 // ISK-019: every setting is fixed at creation; the scenario step is the Human GM's.
 export const createGameText = {
   cancel: 'ยกเลิก',
+  // ISK-209 (E2)
+  lead: (days: number) => `เกมใช้เวลา ${days} วันในโลก ตั้งค่าแล้วแก้ไม่ได้หลังสร้างเกม`,
+  keepStyle: 'เก็บสไตล์ของฉันจากเกมนี้ ให้ AI เล่าเรื่องแบบที่ชอบ',
+  more: 'ตัวเลือกเพิ่ม',
+  ready: 'ตั้งค่าครบแล้ว พร้อมสร้างเกม',
+  noName: 'ยังไม่ตั้งชื่อเกม',
+  defaultTone: 'โทนเริ่มต้นของ server',
   scenarioOpen: 'แก้ scenario',
   scenarioDone: 'กลับไปฟอร์ม',
   scenarioDefault: 'ใช้ค่ามาตรฐาน',
@@ -689,17 +710,19 @@ export const myGamesText = {
     playing: (day: number) => `กำลังเล่น วันที่ ${day}`,
     ended: 'จบแล้ว',
     closed: gameClosedText.byOwner,
-    expired: 'session หมดอายุ ใส่ PIN เพื่อกลับเข้าเกม',
+    expired: 'session หมดอายุ กดเข้าใหม่เพื่อกลับเข้าเกม',
     kicked: 'ถูกเชิญออกจากเกมนี้',
     gone: 'หาเกมไม่พบ',
     offline: 'ต่อไม่ได้',
   },
   enter: 'เข้าเกม',
+  /** ISK-259: the expired row's one-press join with its own code + name. */
+  rejoin: 'เข้าใหม่',
   summary: 'ดูสรุป',
   retry: 'ลองใหม่',
   remove: 'เอาออกจากรายการ',
-  removed: (name: string) => `เอา ${name} ออกจากรายการในเครื่องนี้แล้ว เกมยังอยู่ ไม่ได้ถูกลบ เข้าใหม่ได้ด้วยโค้ดเกม ชื่อ และ PIN เดิม`,
-  rejoinLead: 'session ของเกมนี้หมดอายุ ใส่ PIN เดิมเพื่อกลับเข้าเกม',
+  removed: (name: string) => `เอา ${name} ออกจากรายการในเครื่องนี้แล้ว เกมยังอยู่ ไม่ได้ถูกลบ เข้าใหม่ได้ด้วยโค้ดเกมและชื่อเดิม`,
+  rejoinLead: 'session ของเกมนี้หมดอายุ กดเข้าร่วมด้วยโค้ดเกมและชื่อเดิมเพื่อกลับเข้าเกม',
 } as const;
 
 // ISK-019: a lobby with no host; the server starts the game once every player is ready.
@@ -718,6 +741,45 @@ export const lobbyText = {
   loadFailed: 'โหลดห้องรอไม่ได้',
   loading: 'กำลังโหลดห้องรอ…',
   reload: 'ลองใหม่',
+  // ISK-210 (UI-E4)
+  subtitle: 'ห้องรอ · เริ่มได้เมื่อทุกคนพร้อม',
+  players: (count: number, max: number) => `ผู้เล่น ${count}/${max}`,
+  owner: '· เจ้าของห้อง',
+  you: '(คุณ)',
+  memberReady: 'สร้างตัวละครแล้ว',
+  memberNoCharacter: 'ยังสร้างตัวละครไม่เสร็จ',
+  memberGm: 'GM (ไม่มีตัวละคร)',
+  waitMark: 'รอ',
+  start: 'เริ่มผจญภัย',
+  starting: 'กำลังเริ่ม…',
+  /** The line beside a start button that cannot be pressed yet. */
+  waitCharacter: (names: string, n: number) => `รอ${names}สร้างตัวละครอีก ${n} คน`,
+  waitReady: (names: string) => `รอ${names}กดพร้อม`,
+  startReady: 'ทุกคนพร้อมแล้ว กดเริ่มได้เลย',
+  codeLabel: 'รหัสห้อง',
+  copy: 'คัดลอกโค้ด',
+  copied: (code: string) => `คัดลอกโค้ด ${code} แล้ว`,
+  copyFailed: 'คัดลอกไม่ได้ เลือกโค้ดแล้วคัดลอกเอง',
+  lockedTitle: 'ตั้งค่าที่ล็อกแล้ว',
+  lengthLine: 'ความยาว',
+  days: (n: number) => `${n} วันในโลก`,
+  modeLine: 'โหมด',
+  memoryLine: 'ความทรงจำจากเกมก่อน',
+  myCharacter: 'ตัวละครของฉัน',
+  deleteTitle: 'ลบเกมนี้',
+  deleteHint: 'ผู้เล่นทุกคนจะออกจากห้อง กู้คืนไม่ได้',
+  deleteButton: 'ลบเกม',
+  deleteAsk: (name: string) => `ลบเกม ${name}?`,
+  deleteCancel: 'ยกเลิก',
+  deleting: 'กำลังลบ…',
+  deleteStarted: 'เกมเริ่มแล้ว ลบไม่ได้',
+  roomDeleted: 'ห้องนี้ถูกลบแล้ว',
+  roomDeletedHint: 'เจ้าของห้องลบเกมนี้แล้ว ผู้เล่นทุกคนออกจากห้อง',
+  home: 'กลับหน้าแรก',
+  refresh: 'รีเฟรช',
+  scenarioLine: 'ฉาก',
+  scenarioEdit: 'แก้ฉาก',
+  scenarioNote: 'เฉพาะ GM ผู้เล่นไม่เห็นเนื้อหา',
 } as const;
 
 // ISK-016: joining a game that already started.
@@ -768,4 +830,102 @@ export const personalityRollText = {
   askBody: 'ช่องบุคลิกมีข้อความที่คุณพิมพ์หรือแก้ไว้ การสุ่มจะแทนที่ข้อความนั้น',
   replace: 'แทนเลย',
   keep: 'เก็บของเดิม',
+} as const;
+
+/** ISK-216 (UI-E7): the line under the kept item on the review step; the skill is picked on its own, so this never says the item gives it. */
+export const reviewGearText = {
+  skillPicked: (name: string, trigger: string | null, rank: string | null) => ['สกิลที่เลือก: ' + name, trigger, rank ? `แรงก์ ${rank}` : null].filter(Boolean).join(' · '),
+};
+
+/** ISK-215: the words of character step 2 (UI-E6): the offer as two groups of cards, the reroll, the next button that also saves. */
+export const lootText = {
+  region: 'ของติดตัว',
+  title: 'ของติดตัวจากโลกเดิม',
+  lead: 'AI เลือกมาจากตัวตนของเจ้า เลือกได้ 1 ชิ้น',
+  skills: 'สกิล',
+  items: 'ไอเท็ม',
+  skill: 'สกิล',
+  item: 'ไอเท็ม',
+  rank: 'แรงก์',
+  daily: (n: number) => `วันละ ${n} ครั้ง`,
+  old: 'ของเดิม',
+  picked: 'เลือกแล้ว',
+  tap: 'แตะเพื่อเลือก',
+  reroll: (left: string) => `ขอชุดใหม่ (${left})`,
+  left: (n: number) => `เหลือ ${n} ครั้ง`,
+  unlimited: 'ไม่จำกัด',
+  back: 'ย้อนกลับ',
+  next: 'ถัดไป: ตรวจทาน',
+  saving: 'กำลังบันทึก…',
+  needKept: 'เลือกความสามารถและของติดตัวให้ครบก่อน',
+  needBoth: 'เลือกสกิลและไอเท็มอย่างละ 1 อย่างก่อน',
+  needSkill: 'เลือกสกิล 1 อย่างก่อน',
+  needItem: 'เลือกไอเท็ม 1 อย่างก่อน',
+  analysing: 'AI กำลังวิเคราะห์บุคลิกของเจ้า…',
+  analysingText: 'รอสักครู่ แล้วจะเสนอสกิลและไอเท็มที่เข้ากับเจ้า',
+  analysingShort: 'กำลังวิเคราะห์…',
+  loading: 'กำลังโหลดของติดตัว…',
+  keptList: 'ของติดตัวที่เลือก',
+  keptNow: 'ของติดตัวตอนนี้ (ใช้ชุดนี้ต่อจนกว่าจะยืนยันชุดใหม่)',
+  change: 'เปลี่ยนของติดตัว',
+  started: 'เกมเริ่มแล้ว เปลี่ยนของติดตัวไม่ได้',
+  ask: 'ให้ AI วิเคราะห์บุคลิก',
+  noMore: 'ยังไม่ได้เลือกของติดตัว และเลือกไม่ได้แล้ว',
+  needNewTitle: 'ต้องเลือกใหม่',
+  needNew: 'ของติดตัวชุดเดิม (Common) ใช้ไม่ได้แล้ว กรุณาเลือกใหม่ก่อนเกมเริ่ม',
+  emptyTitle: 'ยังไม่มีของติดตัว',
+  emptyText: 'AI จะอ่านบุคลิก (ไม่มีใครเห็น) แล้วเสนอจุดแข็ง จุดอ่อน skill และไอเท็ม Rank B ที่เข้ากับบุคลิก',
+} as const;
+
+/** ISK-137 / ISK-207: the home page (UI-E1): players never see the server's own status text; only a wait bar or the failure with a retry. */
+export const homeText = {
+  checking: 'กำลังตรวจสอบ server…',
+  restoring: 'กำลังเข้าเกม…',
+  down: 'ต่อไม่ได้ ตอนนี้ติดต่อ server ไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่',
+  lead: 'ถูกอัญเชิญไปต่างโลกพร้อมเพื่อน AI เล่าเรื่องและคุมเกม การตัดสินใจทุกครั้งเปลี่ยนกรรมของเจ้า',
+  create: 'สร้างเกมใหม่',
+  admin: 'ผู้ดูแลระบบ',
+  join: {
+    title: 'เข้าร่วมห้อง',
+    code: 'โค้ดเกม',
+    name: 'ชื่อที่เพื่อนจะเห็น',
+    namePlaceholder: 'เช่น ไค',
+    more: 'ตัวเลือกเพิ่ม',
+    submit: 'เข้าร่วม',
+  },
+  /** The 'เล่นต่อ' box: the two games played last on this device. */
+  resume: {
+    title: 'เล่นต่อ',
+    all: 'ดูเกมทั้งหมด',
+    meta: {
+      playing: (day: number, players: number) => `วันที่ ${day} · ${players} ผู้เล่น`,
+      players: (players: number) => `${players} ผู้เล่น`,
+    },
+    chip: {
+      playing: 'กำลังเล่น',
+      lobby: 'กำลังเตรียมตัว',
+      setup: 'กำลังเตรียมตัว',
+      ended: 'จบแล้ว',
+      expired: 'เข้าใหม่ได้',
+      kicked: 'ถูกเชิญออก',
+      gone: 'หาเกมไม่พบ',
+      offline: 'ต่อไม่ได้',
+    },
+  },
+} as const;
+
+/** ISK-218: "สไตล์ของฉัน" (UI-E9). `how` is checked against learning/style.ts: the AI gets the 3 most used enabled items (toneLine), not all of them. */
+export const myStyleText = {
+  title: 'สไตล์ของฉัน',
+  subtitle: 'AI จำวิธีเล่าเรื่องที่เจ้าชอบจากเกมก่อนๆ ปิดหรือลบได้ทุกข้อ',
+  needCode: 'ใส่รหัสผู้เล่นเพื่อดูสไตล์',
+  needCodeHint: 'ใช้รหัสเดียวกับที่ใส่ตอนเข้าเกม',
+  list: (n: number) => `สิ่งที่ AI จำได้ ${n} ข้อ`,
+  games: (n: number) => `จาก ${n} เกม`,
+  remove: (label: string) => `ลบ ${label}`,
+  how: { title: 'AI ใช้ข้อมูลนี้อย่างไร', text: 'ข้อที่เปิดไว้จะถูกส่งให้ผู้เล่าเรื่องตอนเริ่มเกมใหม่ เพื่อนในห้องไม่เห็นรายการนี้ (ส่งสูงสุด 3 ข้อที่ใช้บ่อยสุด)' },
+  all: { title: 'ลบทั้งหมด', text: 'AI จะเริ่มเรียนรู้ใหม่ตั้งแต่เกมหน้า', button: 'ลบความจำทั้งหมด' },
+  code: { label: 'รหัสผู้เล่น', hint: 'รหัสที่ใช้ตอนเข้าเกม ไม่ถูกเก็บในเครื่องนี้', submit: 'ดูสไตล์', loading: 'กำลังดู…', missing: 'ใส่รหัสผู้เล่น' },
+  empty: { title: 'ยังไม่มีสไตล์ที่เก็บ', text: 'จะมีเมื่อเกมที่เข้าร่วมด้วยรหัสนี้จบลง' },
+  confirm: { title: 'ลบความจำสไตล์ทั้งหมด?', text: 'สไตล์ทุกเกมของรหัสนี้จะถูกลบจริง ย้อนกลับไม่ได้', yes: 'ลบเลย', no: 'ยกเลิก' },
 } as const;

@@ -299,7 +299,8 @@ main.stage .chat-list {
   gap: 13px;
   min-height: 100%;
   margin: 0;
-  padding: 14px 5px 15px;
+  /* ISK-266: room for the notes bar that floats over the foot of the feed (--dock-notes-h is set by the action bar) */
+  padding: 14px 5px calc(15px + var(--dock-notes-h, 0px));
   list-style: none;
 }
 

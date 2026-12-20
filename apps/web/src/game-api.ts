@@ -17,6 +17,8 @@ import {
   OriginResponse,
   PlayerStyleResponse,
   type PlayerStyleRequest,
+  type PlayerStyleItemRequest,
+  type PlayerStyleItemDeleteRequest,
   type GameMemorySetting,
   type InventoryView,
   type MemorySourceGame,
@@ -34,12 +36,13 @@ import {
   CreateGameRequest,
 } from '@isekai/protocol';
 import { fetchGameLog } from './history-api.ts';
-import { apiUrl, fetchWithTimeout } from './session.ts';
+import { apiUrl, fetchWithTimeout, forgetSession } from './session.ts';
+import { lobbyText } from './ui/strings.ts';
 
 const UNREACHABLE = 'ติดต่อ server ไม่ได้ ลองใหม่อีกครั้ง';
 
+/** ISK-244: no create code and no scenario (a new game always starts with the default; the GM edits it later). */
 export interface CreateGameInput {
-  createCode: string;
   gameName: string;
   mode: 'online' | 'single';
   humanGm: boolean;
@@ -47,22 +50,17 @@ export interface CreateGameInput {
   /** GEN-177: absent = the server default tone. */
   tone?: GameTone;
   name: string;
-  pin: string;
   /** GEN-082 / GEN-083: the creator's player code and the memory toggle (absent = off). */
   playerCode?: string;
   /** GEN-201: the creator's opt-out tick (absent = keep). */
   noStyle?: boolean;
   memory?: GameMemorySetting;
-  /** ISK-017 / ISK-019: the Human GM's edited scenario, set once here (absent = the default). */
-  scenario?: Scenario;
 }
 
-/** `scenarioFields`: the refused scenario's messages by its own paths (`timeline.0.title`), for the scenario step. */
+/** `limit` (ISK-244): the 429 `create_limit` message (5 rooms a day per IP), shown under the create button. */
 export type CreateGameResult =
   | { ok: true; member: Member; token: string; game: GameView }
-  | { ok: false; fields: Partial<Record<CreateGameField, string>>; form?: string; scenarioFields?: Record<string, string> };
-
-const FORM_FIELDS = new Set<string>(Object.keys(CreateGameRequest.shape).filter((k) => k !== 'scenario'));
+  | { ok: false; fields: Partial<Record<CreateGameField, string>>; form?: string; limit?: string };
 
 async function send(url: string, init: RequestInit): Promise<{ res: Response; json: unknown } | undefined> {
   try {
@@ -88,14 +86,10 @@ export async function postCreateGame(baseUrl: string, body: CreateGameInput): Pr
   const error = ApiError.safeParse(answer.json);
   if (!error.success) return { ok: false, fields: {}, form: UNREACHABLE };
   switch (error.data.code) {
-    case 'invalid_input': {
-      const fields: Record<string, string> = {};
-      const scenarioFields: Record<string, string> = {};
-      for (const [path, message] of Object.entries(error.data.fields)) (FORM_FIELDS.has(path) ? fields : scenarioFields)[path] = message;
-      return { ok: false, fields, ...(Object.keys(scenarioFields).length > 0 ? { scenarioFields } : {}) };
-    }
-    case 'wrong_create_code':
-      return { ok: false, fields: { createCode: error.data.message } };
+    case 'invalid_input':
+      return { ok: false, fields: error.data.fields };
+    case 'create_limit':
+      return { ok: false, fields: {}, limit: error.data.message };
     default:
       return { ok: false, fields: {}, form: error.data.message };
   }
@@ -107,9 +101,36 @@ export async function postCreateGame(baseUrl: string, body: CreateGameInput): Pr
  */
 export type GameResult =
   | { kind: 'ok'; game: GameView }
-  | { kind: 'session_lost' }
+  | { kind: 'session_lost'; /** ISK-210: 410 game_deleted: the owner deleted the room (not an expired session). */ deleted?: true }
   | { kind: 'blocked'; message: string }
   | { kind: 'error'; message: string };
+
+/** ISK-233: a 410 `game_deleted` = the owner deleted that game; its row leaves this browser's เกมของฉัน. */
+function forgetIfDeleted(token: string, error: ApiError): boolean {
+  if (error.code !== 'game_deleted') return false;
+  forgetSession(token);
+  return true;
+}
+
+/** DELETE /api/game (ISK-233): the room's owner deletes the game before it starts; on success its row is forgotten too. */
+export async function deleteGameCall(baseUrl: string, token: string): Promise<{ kind: 'deleted' } | { kind: 'session_lost' } | { kind: 'error'; message: string }> {
+  try {
+    const res = await fetchWithTimeout(apiUrl(baseUrl, '/api/game'), { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+    if (res.status === 204) {
+      forgetSession(token);
+      return { kind: 'deleted' };
+    }
+    if (res.status === 401) return { kind: 'session_lost' };
+    const error = ApiError.safeParse(await res.json());
+    if (!error.success) return { kind: 'error', message: UNREACHABLE };
+    if (forgetIfDeleted(token, error.data)) return { kind: 'deleted' };
+    // ISK-210: the server's word for a started game is English-ish; the lobby says it in its own words.
+    if (error.data.code === 'game_started') return { kind: 'error', message: lobbyText.deleteStarted };
+    return { kind: 'error', message: error.data.message };
+  } catch {
+    return { kind: 'error', message: UNREACHABLE };
+  }
+}
 
 async function lobbyCall(baseUrl: string, token: string, path: string, init: RequestInit): Promise<GameResult> {
   const answer = await send(apiUrl(baseUrl, path), { ...init, headers: { authorization: `Bearer ${token}`, ...init.headers } });
@@ -121,6 +142,7 @@ async function lobbyCall(baseUrl: string, token: string, path: string, init: Req
   if (answer.res.status === 401) return { kind: 'session_lost' };
   const error = ApiError.safeParse(answer.json);
   if (!error.success) return { kind: 'error', message: UNREACHABLE };
+  if (forgetIfDeleted(token, error.data)) return { kind: 'session_lost', deleted: true };
   if (error.data.code === 'ai_not_ready') return { kind: 'blocked', message: error.data.message };
   return { kind: 'error', message: error.data.message };
 }
@@ -137,10 +159,14 @@ export type MyGameState =
 export async function myGameState(baseUrl: string, token: string): Promise<MyGameState> {
   const answer = await send(apiUrl(baseUrl, '/api/game'), { headers: { authorization: `Bearer ${token}` } });
   if (!answer) return { kind: 'offline' };
-  // 401 = session_expired or any other refused token: the join form asks for the PIN (ISK-021).
+  // 401 = session_expired or any other refused token: เกมของฉัน offers [เข้าใหม่] with the row's code + name (ISK-021, ISK-259).
   if (answer.res.status === 401) return { kind: 'expired' };
   if (answer.res.status === 403) return { kind: 'kicked' };
   if (answer.res.status === 404) return { kind: 'gone' };
+  if (answer.res.status === 410) {
+    const error = ApiError.safeParse(answer.json);
+    if (error.success && forgetIfDeleted(token, error.data)) return { kind: 'gone' };
+  }
   const parsed = GameView.safeParse(answer.json);
   if (!answer.res.ok || !parsed.success) return { kind: 'offline' };
   const game = parsed.data;
@@ -158,6 +184,9 @@ export async function myGameState(baseUrl: string, token: string): Promise<MyGam
 /** POST /api/game/ready (ISK-017): press / release ready; the server starts the game itself once everyone is ready. */
 export const readyCall = (baseUrl: string, token: string, ready: boolean) =>
   lobbyCall(baseUrl, token, '/api/game/ready', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ready }) });
+
+/** POST /api/game/start (ISK-232): the room's owner starts the game; 409 not_ready / 503 ai_not_ready come back as `error` / `blocked`. */
+export const startGameCall = (baseUrl: string, token: string) => lobbyCall(baseUrl, token, '/api/game/start', { method: 'POST' });
 
 /** POST /api/game/rematch-ready (ISK-023): press / take back "เล่นรอบใหม่"; `blocked` = 503 the AI GM is not ready (the press stays). */
 export const rematchReadyCall = (baseUrl: string, token: string, ready: boolean) =>
@@ -281,21 +310,6 @@ export async function memorySourcesCall(baseUrl: string, playerCode: string): Pr
 }
 
 /**
- * ISK-161: the default scenario for the create form's scenario step, from the server (the bundle has none, so the
- * secret place is not in it). The create code goes URI-encoded in `x-create-code` (a GET has no body; codes may be Thai).
- */
-export async function defaultScenarioCall(baseUrl: string, createCode: string): Promise<{ kind: 'ok'; scenario: Scenario } | { kind: 'error'; message: string }> {
-  const answer = await send(apiUrl(baseUrl, '/api/scenario/default'), { method: 'GET', headers: { 'x-create-code': encodeURIComponent(createCode) } });
-  if (!answer) return { kind: 'error', message: UNREACHABLE };
-  if (answer.res.ok) {
-    const parsed = Scenario.safeParse(answer.json);
-    return parsed.success ? { kind: 'ok', scenario: parsed.data } : { kind: 'error', message: UNREACHABLE };
-  }
-  const error = ApiError.safeParse(answer.json);
-  return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
-}
-
-/**
  * GEN-200: "สไตล์ของฉัน" on the GEN-082 routes: look up, delete, or switch keeping off (`optOut`). The code goes in
  * the body only. A 403 says nothing about whether the code exists: the server's "not found" wording stays out.
  */
@@ -318,6 +332,25 @@ export async function playerStyleCall(baseUrl: string, action: 'view' | 'delete'
   if (answer.res.status === 403) return { kind: 'error', message: WRONG_PLAYER_CODE };
   const error = ApiError.safeParse(answer.json);
   if (error.success && error.data.code === 'invalid_input') return { kind: 'error', message: Object.values(error.data.fields).join(' / ') || error.data.message };
+  return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
+}
+
+/** ISK-235: one style item on/off (PUT) or deleted for good (POST); the body carries the verb (the English tag), never the Thai label. */
+export async function playerStyleItemCall(baseUrl: string, op: { kind: 'set'; verb: string; enabled: boolean } | { kind: 'delete'; verb: string }, playerCode: string): Promise<PlayerStyleResult> {
+  const set = op.kind === 'set';
+  const body: PlayerStyleItemRequest | PlayerStyleItemDeleteRequest = set ? { playerCode, verb: op.verb, enabled: op.enabled } : { playerCode, verb: op.verb };
+  const answer = await send(apiUrl(baseUrl, set ? '/api/style/item' : '/api/style/item/delete'), {
+    method: set ? 'PUT' : 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!answer) return { kind: 'error', message: UNREACHABLE };
+  if (answer.res.ok) {
+    const parsed = PlayerStyleResponse.safeParse(answer.json);
+    return parsed.success ? { kind: 'ok', data: parsed.data } : { kind: 'error', message: UNREACHABLE };
+  }
+  if (answer.res.status === 403) return { kind: 'error', message: WRONG_PLAYER_CODE };
+  const error = ApiError.safeParse(answer.json);
   return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
 }
 

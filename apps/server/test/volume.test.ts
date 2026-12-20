@@ -82,7 +82,7 @@ describe('DB on a volume path (DB_PATH) across deploys', { timeout: 30_000 }, ()
   it('keeps members and sessions: the token from the old version still logs in after redeploy', async () => {
     const v1 = await deploy();
     seedGame(v1, 'AB12CD');
-    const joined = await postJoin(v1, { inviteCode: 'AB12CD', name: 'Nok', pin: '1234' });
+    const joined = await postJoin(v1, { inviteCode: 'AB12CD', name: 'Nok' });
     expect(joined.status).toBe(200);
     const { token, member } = JoinResponse.parse(joined.body);
 

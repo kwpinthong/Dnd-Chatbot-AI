@@ -82,19 +82,17 @@ describe('C1 the character steps show where you are and let you go back', () => 
     const loot = await screen.findByRole('region', { name: 'ของติดตัว' });
     // nothing kept yet: the review step is closed, with the reason in words
     expect(button('ถัดไป: ตรวจทาน').disabled).toBe(true);
-    expect(screen.getByText('เลือกความสามารถและของติดตัวให้ครบก่อน')).toBeTruthy();
+    expect(await within(loot).findByText('เลือกสกิลและไอเท็มอย่างละ 1 อย่างก่อน')).toBeTruthy();
     fireEvent.click(await within(loot).findByLabelText(/Glare of Truth/));
     fireEvent.click(within(loot).getByLabelText(/Prism of Truth/));
-    fireEvent.click(within(loot).getByRole('button', { name: 'ยืนยันของติดตัว' }));
-    await within(loot).findByRole('list', { name: 'ของติดตัวที่เลือก' });
-
+    // ISK-215: [ถัดไป: ตรวจทาน] saves the pick and goes on
     fireEvent.click(button('ถัดไป: ตรวจทาน'));
     expect(await screen.findByText('ขั้นที่ 3 / 3')).toBeTruthy();
     const review = screen.getByRole('region', { name: 'ตัวละครของคุณ' });
     expect(review.textContent).toContain('ลิน');
     expect(review.textContent).toContain('Glare of Truth');
     expect(review.textContent).toContain('Prism of Truth');
-    expect(within(review).getByText(/จุดเกิดของคุณจะสุ่มตอนเกมเริ่ม/)).toBeTruthy();
+    expect(within(review).getByText('ยังกลับมาแก้ได้ทุกขั้นจนกว่าเกมจะเริ่ม')).toBeTruthy();
 
     // from the review, the step bar goes straight back to step 1
     fireEvent.click(within(screen.getByRole('navigation', { name: 'ขั้นตอนสร้างตัวละคร' })).getByRole('button', { name: /ตัวตน/ }));
@@ -107,54 +105,48 @@ describe('C1 the character steps show where you are and let you go back', () => 
     character('start-while-creating', { onBack });
     await screen.findByRole('list', { name: 'ของติดตัวที่เลือก' });
     fireEvent.click(button('ถัดไป: ตรวจทาน'));
-    fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันตัวละคร' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันและเข้าสู่โลก' }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('C2 a wrong value is told in Thai at its field and the next button stays off', () => {
-  it('Join: an empty name and a short PIN', () => {
+  it('Join: an empty name', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<JoinForm apiBaseUrl={base('guest')} onJoined={noop} />);
     expect(button('เข้าร่วม').disabled).toBe(true);
 
     type('โค้ดเกม', 'K7Q-2MX');
-    fireEvent.blur(screen.getByLabelText('ชื่อผู้เล่น'));
-    type('PIN', '12');
+    fireEvent.blur(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น'));
 
-    expect(within(fieldOf('ชื่อผู้เล่น')).getByRole('alert').textContent).toBe('กรุณาใส่ชื่อผู้เล่น');
-    expect(within(fieldOf('PIN')).getByRole('alert').textContent).toBe('PIN ต้องเป็นตัวเลข 4-6 หลัก');
+    expect(within(fieldOf('ชื่อที่เพื่อนจะเห็น')).getByRole('alert').textContent).toBe('กรุณาใส่ชื่อผู้เล่น');
     expect(within(fieldOf('โค้ดเกม')).queryByRole('alert')).toBeNull();
     expect(button('เข้าร่วม').disabled).toBe(true);
     fireEvent.click(button('เข้าร่วม'));
     expect(fetchSpy).not.toHaveBeenCalled();
 
-    type('ชื่อผู้เล่น', 'นก');
-    type('PIN', '1234');
+    type('ชื่อที่เพื่อนจะเห็น', 'นก');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(button('เข้าร่วม').disabled).toBe(false);
   });
 
   it('Join: a field is not flagged before the player has left it', () => {
     render(<JoinForm apiBaseUrl={base('guest')} onJoined={noop} />);
-    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('โค้ดเกม'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('โค้ดเกม'), { target: { value: '' } });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('Create game: an empty game name and a short PIN', () => {
+  it('Create game: an empty game name', () => {
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={noop} onBack={noop} />);
-    type('Create code', 'ลับเฉพาะ');
     fireEvent.blur(screen.getByLabelText('ชื่อเกม'));
     type('ชื่อผู้เล่นของคุณ', 'นก');
-    type('PIN ของคุณ', '123');
 
     expect(within(fieldOf('ชื่อเกม')).getByRole('alert').textContent).toBe('กรุณาใส่ชื่อเกม');
-    expect(within(fieldOf('PIN ของคุณ')).getByRole('alert').textContent).toBe('PIN ต้องเป็นตัวเลข 4-6 หลัก');
-    expect(button('สร้างเกมและรับโค้ด').disabled).toBe(true);
+    expect(button('สร้างเกม').disabled).toBe(true);
 
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
-    type('PIN ของคุณ', '1234');
-    expect(button('สร้างเกมและรับโค้ด').disabled).toBe(false);
+    expect(button('สร้างเกม').disabled).toBe(false);
   });
 
   it('Character: an empty real name', async () => {
@@ -182,7 +174,7 @@ describe('C3 waiting for the loot, and the AI failing', () => {
     const loot = await screen.findByRole('region', { name: 'ของติดตัว' });
     fireEvent.click(await within(loot).findByRole('button', { name: 'ให้ AI วิเคราะห์บุคลิก' }));
 
-    expect(await within(loot).findByText('AI กำลังอ่านบุคลิกของคุณ…')).toBeTruthy();
+    expect(await within(loot).findByText(/AI กำลังวิเคราะห์/)).toBeTruthy();
     const busy = loot.querySelector('button[aria-busy="true"]') as HTMLButtonElement;
     expect(busy.disabled).toBe(true);
     fireEvent.click(busy);
@@ -197,7 +189,7 @@ describe('C3 waiting for the loot, and the AI failing', () => {
     fireEvent.click(await within(loot).findByRole('button', { name: 'ให้ AI วิเคราะห์บุคลิก' }));
 
     expect((await within(loot).findByRole('alert')).textContent).toContain('วิเคราะห์ไม่สำเร็จ ลองอีกครั้ง');
-    expect(within(loot).queryByText('AI กำลังอ่านบุคลิกของคุณ…')).toBeNull();
+    expect(within(loot).queryByText(/AI กำลังวิเคราะห์/)).toBeNull();
     fireEvent.click(within(loot).getByRole('button', { name: 'ลองใหม่' }));
     await waitFor(() => expect(lootPosts(fetchSpy)).toHaveLength(2));
     expect((await within(loot).findByRole('alert')).textContent).toContain('วิเคราะห์ไม่สำเร็จ ลองอีกครั้ง');
@@ -219,7 +211,7 @@ describe('C4 once the game has started the character page goes to Play', () => {
   it('the game starts while the character page is open: the lobby swaps it for the play room', { timeout: 15_000 }, async () => {
     mock(0.25); // the start comes 3 s in
     render(<Lobby apiBaseUrl={base('start-while-creating')} token={MOCK_TOKEN} onSessionLost={noop} pollMs={100} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'แก้ตัวละคร' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ตัวละครของฉัน' }));
     expect(await screen.findByRole('region', { name: 'ของติดตัว' })).toBeTruthy();
 
     expect(await screen.findByText('เชื่อมต่อแล้ว', {}, { timeout: 8000 })).toBeTruthy();
@@ -257,7 +249,7 @@ describe('C6 a member who joins shows in the lobby without a reload', () => {
 
     expect(await within(list).findByText('ปลา', {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByText('ผู้เล่น 4/6')).toBeTruthy();
-    expect(within(list).getByText('ปลา').closest('li')!.textContent).toContain('ยังไม่สร้างตัวละคร');
+    expect(within(list).getByText('ปลา').closest('li')!.textContent).toContain('ยังสร้างตัวละครไม่เสร็จ');
   });
 
   it('every timed answer of a scenario passes the contract schema', () => {
@@ -282,33 +274,56 @@ describe('the origin card after the start (4k)', () => {
   it('shows your own start, as a private card, and closes on เริ่มเล่น', async () => {
     const onClose = vi.fn();
     render(<OriginCard apiBaseUrl={base('normal')} token={MOCK_TOKEN} onClose={onClose} />);
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
     expect(await within(card).findByText('ลูกมือล้างจานประจำร้าน')).toBeTruthy();
-    await within(card).findByText('เริ่มด้วย');
+    // ISK-217: the numbers, the title and the conduct word are in the panel beside the card
+    const have = await screen.findByRole('region', { name: 'สิ่งที่เจ้ามีตอนนี้' });
+    await within(have).findByText('เริ่มด้วย');
     expect(card.textContent).toContain('โรงเตี๊ยมและกิลด์นักเดินทาง');
     expect(within(card).getByText('คุณลืมตาขึ้นท่ามกลางกองจานสกปรก…')).toBeTruthy();
     expect(card.textContent).toContain('เห็นคนเดียว');
-    expect(card.textContent).toContain('HP 22/30');
+    expect(have.textContent).toContain('HP 22/30');
     expect(card.textContent).not.toMatch(/หายาก|ลับมาก/);
     // no Karma number, only the word
-    expect(card.textContent).toContain('เป็นกลาง');
-    fireEvent.click(within(card).getByRole('button', { name: 'เริ่มเล่น' }));
+    expect(have.textContent).toContain('เป็นกลาง');
+    fireEvent.click(await within(card).findByRole('button', { name: 'เริ่มวันที่ 3' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('origin-rare: a rare start says so in words, and a story still being written says so', async () => {
     render(<OriginCard apiBaseUrl={base('origin-rare')} token={MOCK_TOKEN} onClose={noop} />);
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
-    expect(await within(card).findByText('หายาก')).toBeTruthy();
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
+    expect(await within(card).findByText('จุดเกิดหายาก · พบ 1 ใน 3')).toBeTruthy();
     expect(within(card).getByText(/AI กำลังเขียนเรื่องการข้ามโลกของคุณ/)).toBeTruthy();
+  });
+
+  it('ISK-264_C7_origin_long_closes_once_per_press_or_esc', async () => {
+    const onClose = vi.fn();
+    render(<OriginCard apiBaseUrl={base('origin-long')} token={MOCK_TOKEN} onClose={onClose} />);
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
+    const have = await screen.findByRole('region', { name: 'สิ่งที่เจ้ามีตอนนี้' });
+    await within(have).findByText('โรคเรื้อรัง');
+    expect(have.textContent).toContain('ต้องรักษาสำเร็จอีก 2 ครั้ง');
+    // the middle is the one scrolling region, the head and the action stay outside it
+    const body = within(card).getByRole('region', { name: 'เรื่องจุดเกิด' });
+    expect(body.getAttribute('tabindex')).toBe('0');
+    expect(body.getAttribute('data-design')).toBe('origin-body');
+    const start = await within(card).findByRole('button', { name: /^เริ่ม(วันที่ \d+|เล่น)$/ });
+    expect(body.contains(start)).toBe(false);
+    expect(body.contains(within(card).getByRole('heading', { name: 'ลูกมือล้างจานประจำร้าน' }))).toBe(false);
+    expect(document.activeElement).toBe(start);
+    fireEvent.click(start);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(card, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it('opens once on the way into the play room, and not again after it was closed', async () => {
     const url = base('normal');
     const { unmount } = render(<Lobby apiBaseUrl={url} token={MOCK_TOKEN} onSessionLost={noop} />);
     fireEvent.click(await screen.findByRole('button', { name: 'เข้าห้องเล่น' }));
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
-    fireEvent.click(await within(card).findByRole('button', { name: 'เริ่มเล่น' }));
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
+    fireEvent.click(await within(card).findByRole('button', { name: 'เริ่มวันที่ 3' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await screen.findByText('เชื่อมต่อแล้ว')).toBeTruthy();
     unmount();
@@ -326,26 +341,27 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     const onJoined = vi.fn();
     render(<JoinForm apiBaseUrl={base('guest')} onJoined={onJoined} />);
     type('โค้ดเกม', 'K7Q-2MX');
-    type('ชื่อผู้เล่น', 'นก');
-    type('PIN', '1234');
+    type('ชื่อที่เพื่อนจะเห็น', 'นก');
+    // ISK-207: the player code and the opt-out are folded under ตัวเลือกเพิ่ม
+    fireEvent.click(button('ตัวเลือกเพิ่ม'));
     type(/รหัสผู้เล่น/, ' PC-7H2K ');
     fireEvent.click(screen.getByLabelText(/ไม่ต้องเก็บสไตล์ของฉัน/));
     fireEvent.click(button('เข้าร่วม'));
 
     await waitFor(() => expect(onJoined).toHaveBeenCalled());
     const body = JSON.parse(String((fetchSpy.mock.calls.at(-1)![1] as RequestInit).body)) as unknown;
-    expect(body).toEqual({ inviteCode: 'K7Q-2MX', name: 'นก', pin: '1234', playerCode: 'PC-7H2K', noStyle: true });
+    expect(body).toEqual({ inviteCode: 'K7Q-2MX', name: 'นก', playerCode: 'PC-7H2K', noStyle: true });
   });
 
   it('Create game (GEN-083): the memory toggle is off by default; it opens once the player code finds ended games and lists them', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
-    type('Create code', 'ลับเฉพาะ');
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
-    type('PIN ของคุณ', '1234');
 
+    // ISK-209: the player code and the memory are folded under ตัวเลือกเพิ่ม
+    fireEvent.click(button('ตัวเลือกเพิ่ม'));
     const toggle = screen.getByRole('switch', { name: 'ความทรงจำจากเกมก่อน' }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     expect(toggle.disabled).toBe(true);
@@ -357,7 +373,7 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     fireEvent.click(toggle);
     expect(screen.getByText('เปิดอยู่')).toBeTruthy();
     // on with no game picked: the form says so and cannot be sent
-    expect(button('สร้างเกมและรับโค้ด').disabled).toBe(true);
+    expect(button('สร้างเกม').disabled).toBe(true);
     const source = (await screen.findByLabelText(/คืนจันทราโลหิต/)) as HTMLInputElement;
     expect(source.closest('label')!.textContent).toContain('คะแนน 8.6');
     expect((screen.getByLabelText(/เมืองไร้คะแนน/) as HTMLInputElement).closest('label')!.textContent).toContain('ยังไม่มีคะแนน');
@@ -371,7 +387,7 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     fireEvent.click(source);
     expect(screen.getByText('ตั้งแล้วแก้ไม่ได้หลังเริ่มเกม')).toBeTruthy();
 
-    fireEvent.click(button('สร้างเกมและรับโค้ด'));
+    fireEvent.click(button('สร้างเกม'));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const post = fetchSpy.mock.calls.find(([input]) => String(input).endsWith('/api/games'))!;
     expect(JSON.parse(String((post[1] as RequestInit).body))).toMatchObject({ playerCode: 'PC-7H2K', memory: { enabled: true, sourceGameIds: ['g-old'] } });
@@ -384,17 +400,17 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     );
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
-    type('Create code', 'ลับเฉพาะ');
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
-    type('PIN ของคุณ', '1234');
+    // ISK-209: the player code and the memory are folded under ตัวเลือกเพิ่ม
+    fireEvent.click(button('ตัวเลือกเพิ่ม'));
     type(/รหัสผู้เล่นของคุณ/, 'PC-NEW');
     fireEvent.click(button('ดูเกมที่ใช้ได้'));
     expect(await screen.findByText('ยังไม่มีเกมที่จบแล้วที่คุณเป็นสมาชิก จึงเปิดความทรงจำไม่ได้')).toBeTruthy();
     const toggle = screen.getByRole('switch', { name: 'ความทรงจำจากเกมก่อน' }) as HTMLInputElement;
     expect(toggle.disabled).toBe(true);
     expect(toggle.getAttribute('aria-describedby')).toBe('memory-why');
-    fireEvent.click(button('สร้างเกมและรับโค้ด'));
+    fireEvent.click(button('สร้างเกม'));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const post = fetchSpy.mock.calls.find(([input]) => String(input).endsWith('/api/games'))!;
     const sent = JSON.parse(String((post[1] as RequestInit).body)) as Record<string, unknown>;
@@ -407,15 +423,16 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl={base('guest')} onCreated={onCreated} onBack={noop} />);
-    type('Create code', 'ลับเฉพาะ');
     type('ชื่อเกม', 'เมืองก่อนอุกกาบาต');
     type('ชื่อผู้เล่นของคุณ', 'นก');
-    type('PIN ของคุณ', '1234');
+    // ISK-209: the player code and the memory are folded under ตัวเลือกเพิ่ม
+    fireEvent.click(button('ตัวเลือกเพิ่ม'));
     type(/รหัสผู้เล่นของคุณ/, ' PC-7H2K ');
-    const tick = screen.getByLabelText(/ไม่ต้องเก็บสไตล์ของฉัน/) as HTMLInputElement;
-    expect(tick.checked).toBe(false);
+    // the keep-style switch is on the page, on by default; turning it off sends noStyle
+    const tick = screen.getByRole('switch', { name: /เก็บสไตล์ของฉันจากเกมนี้/ }) as HTMLInputElement;
+    expect(tick.checked).toBe(true);
     fireEvent.click(tick);
-    fireEvent.click(button('สร้างเกมและรับโค้ด'));
+    fireEvent.click(button('สร้างเกม'));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const post = fetchSpy.mock.calls.find(([input]) => String(input).endsWith('/api/games'))!;
     expect(JSON.parse(String((post[1] as RequestInit).body))).toMatchObject({ playerCode: 'PC-7H2K', noStyle: true });
@@ -423,7 +440,10 @@ describe('the parts that wait for the backend (GEN-082 / GEN-083) follow the con
 
   it('Lobby: says whether the memory is on, and from which game', async () => {
     render(<Lobby apiBaseUrl={base('normal')} token={MOCK_TOKEN} onSessionLost={noop} />);
-    expect(await screen.findByText('ความทรงจำจากเกมก่อน: เปิด (คืนจันทราโลหิต)')).toBeTruthy();
+    // ISK-210: a name and its value in the locked-settings box
+    const locked = await screen.findByRole('region', { name: 'ตั้งค่าที่ล็อกแล้ว' });
+    expect(within(locked).getByText('ความทรงจำจากเกมก่อน')).toBeTruthy();
+    expect(within(locked).getByText('เปิด (คืนจันทราโลหิต)')).toBeTruthy();
     cleanup();
     render(<Lobby apiBaseUrl={base('lobby')} token={MOCK_TOKEN} onSessionLost={noop} />);
     await screen.findByRole('list', { name: 'สมาชิก' });

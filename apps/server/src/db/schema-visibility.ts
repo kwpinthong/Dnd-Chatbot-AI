@@ -39,8 +39,56 @@ export const knownPlace = sqliteTable(
       .references(() => member.id, { onDelete: 'cascade' }),
     locationId: text('location_id').notNull(),
     firstAt: integer('first_at').notNull(),
+    /** ISK-241: how many times the character reached the place (spawn counts as the first); rows from before = 1. */
+    visitCount: integer('visit_count').notNull().default(1),
   },
   (t) => [primaryKey({ columns: [t.memberId, t.locationId] })],
+);
+
+/**
+ * ISK-241: the last place and time one player saw one NPC (the place the NPC stood at then, not where it is now).
+ * `place_id` is the raw presence location id, like `known_place.location_id`.
+ */
+export const npcSighting = sqliteTable(
+  'npc_sighting',
+  {
+    gameId: text('game_id')
+      .notNull()
+      .references(() => game.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'cascade' }),
+    npcId: text('npc_id').notNull(),
+    placeId: text('place_id').notNull(),
+    day: integer('day').notNull(),
+    phase: text('phase').notNull(),
+    at: integer('at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.memberId, t.npcId] })],
+);
+
+/**
+ * ISK-241: the last place and time one player met another player there (never the other's place now). An Astral
+ * Spirit is never recorded: it is at no place.
+ */
+export const playerSighting = sqliteTable(
+  'player_sighting',
+  {
+    gameId: text('game_id')
+      .notNull()
+      .references(() => game.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'cascade' }),
+    otherMemberId: text('other_member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'cascade' }),
+    placeId: text('place_id').notNull(),
+    day: integer('day').notNull(),
+    phase: text('phase').notNull(),
+    at: integer('at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.memberId, t.otherMemberId] })],
 );
 
 /**

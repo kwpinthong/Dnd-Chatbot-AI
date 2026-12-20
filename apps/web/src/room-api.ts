@@ -56,6 +56,8 @@ export interface LobbyListener {
   ready(memberId: string, ready: boolean): void;
   /** Everyone is ready but the AI GM is not, so the game did not start (`reason`: Thai). */
   startBlocked(reason: string): void;
+  /** ISK-210 (ISK-233): the owner deleted the room. */
+  roomDeleted?(): void;
 }
 
 /**
@@ -81,6 +83,10 @@ export function connectLobby(baseUrl: string, token: string, listener: LobbyList
       const message = parsed.data;
       if (message.type === 'lobby_ready') listener.ready(message.memberId, message.ready);
       else if (message.type === 'lobby_start_blocked') listener.startBlocked(message.reason);
+      else if (message.type === 'room_deleted') {
+        stopped = true;
+        listener.roomDeleted?.();
+      }
       // A refusal (bad session, closed game) is for GET /api/game to tell; this socket just stops.
       else if (message.type === 'error' || message.type === 'game_closed') stopped = true;
     };

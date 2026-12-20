@@ -15,6 +15,15 @@ export const gameClose = sqliteTable('game_close', {
 });
 
 /**
+ * ISK-233: the sessions of a game its owner deleted before the start, kept by token hash only (never the token),
+ * so an old token gets 410 `game_deleted` instead of 401. No foreign key: the rows outlive the deleted game.
+ */
+export const deletedGameSession = sqliteTable('deleted_game_session', {
+  tokenHash: text('token_hash').primaryKey(),
+  deletedAt: integer('deleted_at').notNull(),
+});
+
+/**
  * ISK-018: the server owner's other changes to a game, one row each: `kick` (with the member) or `invite_code`
  * (a new code; the code itself is never stored here). No foreign key, like `game_close`.
  */

@@ -32,7 +32,7 @@ afterEach(() => {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
 function fill() {
-  for (const [label, value] of [['โค้ดเกม', 'K7Q2MX'], ['ชื่อผู้เล่น', 'ปลา'], ['PIN', '1234']] as const) {
+  for (const [label, value] of [['โค้ดเกม', 'K7Q2MX'], ['ชื่อที่เพื่อนจะเห็น', 'ปลา']] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
@@ -52,7 +52,7 @@ const lobby = (scenario: string, url = base(scenario)) => render(<Lobby apiBaseU
 async function toSpawnStep() {
   await screen.findByRole('list', { name: 'ของติดตัวที่เลือก' });
   fireEvent.click(button('ถัดไป: ตรวจทาน'));
-  fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันตัวละคร' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'ยืนยันและเข้าสู่โลก' }));
   return screen.findByRole('button', { name: 'เข้าเมือง' });
 }
 
@@ -191,11 +191,11 @@ describe('C2-C5 / C8 the newcomer prepares before Play', () => {
     await banner();
     fireEvent.click(await toSpawnStep());
 
-    const card = await screen.findByRole('dialog', { name: 'จุดเกิดของคุณ' });
+    const card = await screen.findByRole('dialog', { name: 'ลูกมือล้างจานประจำร้าน' });
     const story = await within(card).findByText(/คุณลืมตาขึ้นท่ามกลางกองจานสกปรก/);
     expect(story.textContent).toContain('เรื่องราวก่อนคุณมาถึง: สามวันก่อน หอนาฬิกากลางเมืองหยุดเดิน');
     expect(fetchSpy.mock.calls.filter(([u, init]) => String(u).endsWith('/api/game/spawn') && init?.method === 'POST')).toHaveLength(1);
-    fireEvent.click(within(card).getByRole('button', { name: 'เริ่มเล่น' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'เริ่มวันที่ 4' }));
     expect(await screen.findByText('เชื่อมต่อแล้ว')).toBeTruthy();
     expect(screen.queryByText(/คุณกำลังเข้าร่วมเกมที่เริ่มไปแล้ว/)).toBeNull();
   });
@@ -236,7 +236,7 @@ describe('C10 the seat was given back', () => {
     render(<App apiBaseUrl={base('late-join-expired')} />);
     await banner();
     expect(await screen.findByText('หมดเวลาเตรียมตัว กรุณาเข้าร่วมใหม่', {}, { timeout: 8000 })).toBeTruthy();
-    expect(screen.getByLabelText('PIN')).toBeTruthy();
+    expect(screen.getByLabelText('โค้ดเกม')).toBeTruthy();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 });

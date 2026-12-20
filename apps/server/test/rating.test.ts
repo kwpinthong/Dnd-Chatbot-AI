@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ensurePhaseState, recordAction, savePhaseState } from '../src/room/store.ts';
 import type { RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE, startedTable, startTestServer, type Seat, type Table } from './visibility-fixture.ts';
+import { CLOCK, startedTable, startTestServer, type Seat, type Table } from './visibility-fixture.ts';
 
 /**
  * GEN-078: after the game ended every member gives one score 1–10 (+ an optional comment) and a 👍 on the
@@ -147,7 +147,7 @@ describe('GEN-078 rating + 👍 after the end', { timeout: 60_000 }, () => {
 
   it('C4: a game still in the lobby refuses too', async () => {
     const call = (await endedTable()).call;
-    const created = await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'เกมใหม่', mode: 'online', humanGm: false, name: 'คนใหม่', pin: '1234' } });
+    const created = await call('POST', '/api/games', { body: { gameName: 'เกมใหม่', mode: 'online', humanGm: false, name: 'คนใหม่' } });
     const token = (created.body as { token: string }).token;
     expect((await call('PUT', RATING, { token, body: { score: 9 } })).status).toBe(409);
     expect(ratingRows()).toEqual([]);

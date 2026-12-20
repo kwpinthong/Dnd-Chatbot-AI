@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import type { RunningServer } from '../src/server.ts';
 import { seedChosenLoot, withLooks } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CREATE_CODE, DARIN, LIN, MEKHA, readyAll, type Call, type Seat } from './visibility-fixture.ts';
+import { caller, DARIN, LIN, MEKHA, readyAll, type Call, type Seat } from './visibility-fixture.ts';
 
 /** GEN-037: a started online game with four players, the size of the C1 table. */
 
@@ -20,13 +20,13 @@ export interface FourTable {
 export async function fourPlayerTable(server: RunningServer, gameName = 'เมืองก่อนอุกกาบาต'): Promise<FourTable> {
   const call = caller(server);
   const created = await call('POST', '/api/games', {
-    body: { createCode: CREATE_CODE, gameName, mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+    body: { gameName, mode: 'online', humanGm: false, name: 'นก' },
   });
-  expect(created.status, JSON.stringify(created.body)).toBe(200);
+  expect(created.status, JSON.stringify(created.body)).toBe(201);
   const game = CreateGameResponse.parse(created.body);
 
   async function postJoin(name: string) {
-    const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name, pin: '1111' } });
+    const res = await call('POST', '/api/join', { body: { inviteCode: game.game.inviteCode, name } });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const joined = JoinResponse.parse(res.body);
     return { token: joined.token, memberId: joined.member.id };

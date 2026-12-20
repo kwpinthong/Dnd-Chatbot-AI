@@ -66,7 +66,8 @@ export interface PresenceNow {
  * (Q-092); with no such row anywhere now, at its scenario place. A row that puts it elsewhere now keeps it away.
  */
 export function npcsPresentAt(world: GmWorld, assets: GameAssets, placeId: string, now: PresenceNow): GmWorld['npcs'] {
-  const schedule = assets.npcSchedule ?? [];
+  // ISK-239: the game's own schedule (its scenario's rows), else the sheet's.
+  const schedule = world.schedule ?? assets.npcSchedule ?? [];
   const placeName = world.places.find((p) => p.id === placeId)?.name;
   const karmas = now.karmas.length > 0 ? now.karmas : [0];
   const locations = [...new Set(schedule.map((r) => r.location))];
@@ -230,6 +231,9 @@ export function npcPrompt(db: DbOrTx, assets: GameAssets, world: GmWorld, npcs: 
       here: here.has(n.id),
       lingering: here.has(n.id) && lingering.has(n.id),
       persona,
+      ...(n.occupation ? { occupation: n.occupation } : {}),
+      ...(n.faction ? { faction: n.faction } : {}),
+      ...(n.skills?.length ? { skills: n.skills } : {}),
       ...(here.has(n.id) ? { form } : {}),
       bonds: members.flatMap((m) => {
         const player = world.players.get(m);

@@ -4,13 +4,13 @@ import { ADMIN_SESSION_TTL_MS } from '../src/admin/session.ts';
 import { SYSTEM_USAGE_ID } from '../src/admin/style-review.ts';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { createUsageStore, type UsageRecord } from '../src/ai/core/usage.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { CREATE_CODE_LIMIT } from '../src/game/create-code.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { approveHeldTurn } from './gm-console-client.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, startedTable, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, DARIN, LIN, MEKHA, startedTable, type Call } from './visibility-fixture.ts';
 
 // GEN-061: the server owner's AI usage dashboard (Q-058: the server owner only, not game owners or GMs).
 
@@ -43,8 +43,7 @@ describe('AI usage dashboard (GEN-061)', { timeout: 60_000 }, () => {
         host: '127.0.0.1',
         port: 0,
         dbPath: `${dataDir}/isekai.sqlite`,
-        createCodeHash: await hashPin(CREATE_CODE),
-        ...(withAdmin ? { adminCodeHash: await hashPin(ADMIN_CODE) } : {}),
+        ...(withAdmin ? { adminCodeHash: await hashSecret(ADMIN_CODE) } : {}),
       },
       { now: () => clock, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_GAME_MONTHLY_USD: '1' }), aiLog: (line) => logLines.push(line) },
     );
@@ -61,9 +60,9 @@ describe('AI usage dashboard (GEN-061)', { timeout: 60_000 }, () => {
   /** A game with only its owner (no AI call yet). */
   async function newGame(gameName = 'เกมทดสอบ') {
     const res = await call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName, mode: 'online', humanGm: false, name: 'เจ้าของเกม', pin: '1234' },
+      body: { gameName, mode: 'online', humanGm: false, name: 'เจ้าของเกม' },
     });
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
     const created = CreateGameResponse.parse(res.body);
     return { gameId: created.game.id, ownerToken: created.token };
   }

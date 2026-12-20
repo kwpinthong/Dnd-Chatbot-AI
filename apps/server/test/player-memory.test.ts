@@ -10,7 +10,7 @@ import { loadAiConfig } from '../src/ai/config.ts';
 import { migrationsFolder } from '../src/db/client.ts';
 import type { AiCallRequest, AiCallResult, AiProvider } from '../src/ai/provider.ts';
 import { mockReply } from '../src/ai/providers/mock.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { estimateTokens, type DialogueContext, type JournalContext, type NarrationContext } from '../src/gm/context.ts';
 import { cannedGmAnswer, contextOf } from '../src/gm/mock-gm.ts';
 import { fitTopics } from '../src/gm/player-memory.ts';
@@ -18,9 +18,9 @@ import type { NpcChatContext } from '../src/npc-chat/prompt.ts';
 import { ensurePhaseState, insertEntry, savePhaseState } from '../src/room/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { moveCharacter, presenceOf } from '../src/visibility/store.ts';
-import { makeTempDir } from './helpers.ts';
+import { makeTempDir, UNDO_ISK_259 } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { CLOCK, CREATE_CODE, DARIN, LIN, MEKHA, startedTable, type Seat, type Table } from './visibility-fixture.ts';
+import { CLOCK, DARIN, LIN, MEKHA, startedTable, type Seat, type Table } from './visibility-fixture.ts';
 
 type Handler = (req: AiCallRequest) => AiCallResult | undefined | Promise<AiCallResult | undefined>;
 
@@ -78,7 +78,7 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
     provider.use(handler);
     logs.length = 0;
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock', AI_MAX_RETRIES: '0', AI_RETRY_DELAY_MS: '0' }), aiLog: (line) => logs.push(line), rng: null, aiProvider: provider },
     );
   }
@@ -502,8 +502,13 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
     // ISK-120's uploaded images.
     sqlite.exec('drop table image_asset');
     // ISK-153's known places.
+    sqlite.exec('drop table npc_sighting');
+    sqlite.exec('drop table player_sighting');
     sqlite.exec('drop table known_place');
     sqlite.exec('drop table player_style_item_pref');
+    sqlite.exec('drop table deleted_game_session');
+    // ISK-259 dropped the PIN: its columns and table come back so its migration runs again.
+    for (const statement of UNDO_ISK_259) sqlite.exec(statement);
     const journal =JSON.parse(readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')) as { entries: { tag: string; when: number }[] };
     const memoryWhen = journal.entries.find((e) => e.tag.endsWith('_player_memory'))!.when;
     const last = sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(memoryWhen);

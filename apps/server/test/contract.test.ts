@@ -4,7 +4,7 @@ import { SeededRng } from '@isekai/rules';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { providerFor } from '../src/ai/registry.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { runStyleEval } from '../src/eval/style-eval.ts';
 import { playerKeyOf } from '../src/learning/style.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
@@ -13,7 +13,7 @@ import { ASTRAL_PLANE, moveCharacter, presenceOf, setPlayerBond } from '../src/v
 import { heldTurn } from './gm-console-client.ts';
 import { makeTempDir, seedChosenLoot } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { caller, CLOCK, CREATE_CODE, DARIN, LIN, startedTable, type Call } from './visibility-fixture.ts';
+import { caller, CLOCK, DARIN, LIN, startedTable, type Call } from './visibility-fixture.ts';
 
 /**
  * GEN-099 C3 + C6: every endpoint / socket event the contract marks `ready` is called on a real server (mock
@@ -40,7 +40,7 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
   beforeEach(async () => {
     ({ dir: dataDir, cleanup } = makeTempDir());
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, rng: new SeededRng(99) },
     );
   });
@@ -108,24 +108,24 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
 
     // --- Lobby of a game with a Human GM: every route before the start ---
     await hit(call, 'GET /health');
-    // ISK-161: the create form's default scenario, behind the create code.
-    await hit(call, 'GET /api/scenario/default');
-    await hit(call, 'GET /api/scenario/default', { headers: { 'x-create-code': encodeURIComponent(CREATE_CODE) } });
-    // ISK-017: every setting (the scenario too) is given here once; a broken scenario is a 400 naming its field.
+    // ISK-017: every setting is given here once; a wrong one is a 400 naming its field. ISK-244: no create code, no scenario.
     await hit(call, 'POST /api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'เกมเสีย', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234', scenario: { hello: 1 } },
+      body: { gameName: '', mode: 'online', humanGm: true, name: 'จีเอ็ม' },
     });
     const created = await hit(call, 'POST /api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'เกมสัญญา', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234', tone: 'B', npcDialogue: 'high', scenario: defaultScenario() },
+      body: { gameName: 'เกมสัญญา', mode: 'online', humanGm: true, name: 'จีเอ็ม', tone: 'B', npcDialogue: 'high' },
     });
     const lobby = CreateGameResponse.parse(created.body);
     const gm = lobby.token;
-    const joinAs = async (name: string) => JoinResponse.parse((await hit(call, 'POST /api/join', { body: { inviteCode: lobby.game.inviteCode, name, pin: '1111' } })).body);
+    const joinAs = async (name: string) => JoinResponse.parse((await hit(call, 'POST /api/join', { body: { inviteCode: lobby.game.inviteCode, name } })).body);
     const p1 = await joinAs('พี');
     const p2 = await joinAs('คิว');
     await hit(call, 'GET /api/me', { token: p1.token });
     await hit(call, 'GET /api/game', { token: gm });
     await hit(call, 'GET /api/game/scenario', { token: gm });
+    // ISK-245: a wrong scenario is a 400 ApiError; a right one is saved (200, GameScenarioResponse).
+    await hit(call, 'PUT /api/game/scenario', { token: gm, body: { scenario: { ...defaultScenario(), npcs: [] } } });
+    await hit(call, 'PUT /api/game/scenario', { token: gm, body: { scenario: defaultScenario() } });
     await hit(call, 'GET /api/game/character', { token: p1.token });
     await hit(call, 'GET /api/appearance-options');
     await hit(call, 'GET /api/personality-options');
@@ -148,12 +148,15 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     }
     await watch.waitFor((m) => m.type === 'lobby_ready');
     await hit(call, 'POST /api/game/ready', { token: p2.token, body: { ready: true } });
+    // ISK-232: only the room's owner (the GM who made it) starts it; a player gets 403 not_owner.
+    await hit(call, 'POST /api/game/start', { token: p1.token });
+    await hit(call, 'POST /api/game/start', { token: gm });
     await hit(call, 'GET /api/game/origin', { token: p1.token });
     await hit(call, 'GET /api/game/origin', { token: gm });
 
     // ISK-015: a newcomer joins a started game (its own table, so the turns below never wait for them) and spawns.
     const lateTable = await startedTable(server!, false);
-    const late = JoinResponse.parse((await hit(call, 'POST /api/join', { body: { inviteCode: lateTable.inviteCode, name: 'มาสาย', pin: '1111' } })).body);
+    const late = JoinResponse.parse((await hit(call, 'POST /api/join', { body: { inviteCode: lateTable.inviteCode, name: 'มาสาย' } })).body);
     await hit(call, 'POST /api/game/character', { token: late.token, body: { ...DARIN, name: 'อรุณ' } });
     seedChosenLoot(server!.db, late.member.id);
     await hit(call, 'POST /api/game/spawn', { token: late.token });
@@ -424,14 +427,14 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
 
     // --- ISK-017: everyone ready while the AI GM is not: 503 + lobby_start_blocked to the lobby (same database) ---
     const solo = CreateGameResponse.parse(
-      (await call('POST', '/api/games', { body: { createCode: CREATE_CODE, gameName: 'รอ AI', mode: 'single', humanGm: false, name: 'โซโล่', pin: '1234' } })).body,
+      (await call('POST', '/api/games', { body: { gameName: 'รอ AI', mode: 'single', humanGm: false, name: 'โซโล่' } })).body,
     );
     server!.db.prepare('insert into character (member_id, created_at) values (?, ?)').run(solo.member.id, CLOCK);
     seedChosenLoot(server!.db, solo.member.id);
     await Promise.all(sockets.splice(0).map((s) => s.close()));
     await server!.close();
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'anthropic' }), aiLog: () => {}, rng: new SeededRng(99) },
     );
     const noAi = caller(server);
@@ -442,6 +445,11 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
       await new Promise((r) => setTimeout(r, 25));
     }
     await waiting.waitFor((m) => m.type === 'lobby_start_blocked');
+
+    // --- ISK-233: the owner deletes the lobby game: 204 + room_deleted to the lobby socket; the old token = 410 ---
+    await hit(noAi, 'DELETE /api/game', { token: solo.token });
+    await waiting.waitFor((m) => m.type === 'room_deleted');
+    await hit(noAi, 'GET /api/game', { token: solo.token });
 
     // --- Socket frames: each passes the schema the contract names for its `type` ---
     const schemaOf = new Map(READY_SERVER_EVENTS.map((i) => [i.type, i.schema]));

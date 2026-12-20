@@ -43,6 +43,8 @@ const gameView: In<typeof p.GameView> = {
   status: 'lobby',
   startedAt: null,
   you: { memberId: ME, role: 'player' },
+  ownerMemberId: ME,
+  youAreOwner: true,
   members: [
     { id: ME, name: 'นก', role: 'player', ready: true, hasCharacter: true },
     { id: 'm-bell', name: 'เบล', role: 'player', ready: false, hasCharacter: true },
@@ -296,6 +298,7 @@ const revealPlayer: In<typeof p.GameRevealPlayer> = {
   characterName: 'ลิน',
   karma: 24,
   karmaTier: 'ผู้มีจิตใจเอื้อเฟื้อ',
+  karmaDelta: 19,
   outcome: 'survived',
   spawn: 'ลูกมือล้างจานประจำร้าน',
   companions: ['โนอา'],
@@ -304,7 +307,7 @@ const revealPlayer: In<typeof p.GameRevealPlayer> = {
   finalTitle: 'ผู้ใจบุญ',
   epilogue: 'ลินยืนดูแสงรุ่งอรุณคืนสู่เมือง',
 };
-const reveal: In<typeof p.GameReveal> = { path: 'good', players: [revealPlayer] };
+const reveal: In<typeof p.GameReveal> = { path: 'good', totalTurns: 182, players: [revealPlayer] };
 const playerTimeline: In<typeof p.GameTimelineResponse> = {
   view: 'player',
   at: { day: 3, phase: 'SOLARION' },
@@ -344,7 +347,7 @@ const correction: In<typeof p.AdminCorrection> = {
   libraryCandidate: true,
   createdAt: '2026-11-23T09:30:00.000Z',
 };
-const rating: In<typeof p.GameRatingView> = { mine: { score: 9, comment: 'สนุกมาก' }, myVotes: { '2-HESPERION-1-7': 'up' }, canVote: true, average: 8.6, raters: 3, members: 4 };
+const rating: In<typeof p.GameRatingView> = { mine: { score: 9, comment: 'สนุกมาก' }, myVotes: { '2-HESPERION-1-7': 'up' }, canVote: true, average: 8.6, raters: 3, members: 4, editableUntil: '2026-11-23T12:00:00.000Z' };
 const learningSource = { sourceGameId: 'g-old', sourceGameName: 'คืนจันทราโลหิต', sourceScore: 8.6, status: 'active', createdAt: 1_795_200_000_000 } as const;
 const scheduleRow = { npc: 'โนอา', location: 'น้ำพุกลางเมือง', periods: ['SOLARION', 'HESPERION'], weathers: [], condition: '', note: 'ช่วงบ่าย-ค่ำ' };
 const gameDataSummary: In<typeof p.GameDataSetSummary> = {
@@ -414,22 +417,63 @@ const adminGameRow = {
   aiUsd: 0.42,
 } as const;
 
+/** ISK-239: the 33 Ability rows of apps/server/assets/ability.json as GET /api/game/scenario lists them (name, category, rank). */
+const SKILL_OPTIONS_FIXTURE = [
+  { name: 'The First Light', category: 'Buff', rank: 'SS' },
+  { name: 'ORDO TENEBRIS', category: 'Mind-Control', rank: 'SS' },
+  { name: 'I AM UNTOUCHED', category: 'Buff', rank: 'SS' },
+  { name: 'Grace of Dawn', category: 'Buff', rank: 'S' },
+  { name: 'Sanctuary Aegis', category: 'Defensive', rank: 'S' },
+  { name: 'Smite of Purgation', category: 'Offensive', rank: 'A' },
+  { name: 'Aegis of Faith', category: 'Defensive', rank: 'A' },
+  { name: 'Voice of Conscience', category: 'Mind-Control', rank: 'A' },
+  { name: 'Blessing of Hearth', category: 'Buff', rank: 'B' },
+  { name: 'Glare of Truth', category: 'Debuff', rank: 'B' },
+  { name: 'Plea of Mercy', category: 'Mind-Control', rank: 'B' },
+  { name: 'Luminous Strike', category: 'Offensive', rank: 'B' },
+  { name: 'Ward of Light', category: 'Defensive', rank: 'B' },
+  { name: 'Puppeteer’s Crown', category: 'Mind-Control', rank: 'S' },
+  { name: 'Abyssal Miasma', category: 'Debuff', rank: 'S' },
+  { name: 'Whisper of Temptation', category: 'Mind-Control', rank: 'A' },
+  { name: 'Venom of Despair', category: 'Debuff', rank: 'A' },
+  { name: 'Soul Siphon', category: 'Offensive', rank: 'A' },
+  { name: 'Feast of Malice', category: 'Buff', rank: 'B' },
+  { name: 'Mark of Paranoia', category: 'Debuff', rank: 'B' },
+  { name: 'Shadow Suggestion', category: 'Mind-Control', rank: 'B' },
+  { name: 'Backstab of Greed', category: 'Offensive', rank: 'B' },
+  { name: 'Scapegoat Veil', category: 'Defensive', rank: 'B' },
+  { name: 'Absolute Zero Law', category: 'Defensive', rank: 'S' },
+  { name: 'Observer’s Transcendence', category: 'Buff', rank: 'S' },
+  { name: 'Mirror of Equilibrium', category: 'Defensive', rank: 'A' },
+  { name: 'Detached Mind', category: 'Buff', rank: 'A' },
+  { name: 'Severance Strike', category: 'Offensive', rank: 'A' },
+  { name: 'Clear Horizon', category: 'Buff', rank: 'B' },
+  { name: 'Stasis Anchor', category: 'Debuff', rank: 'B' },
+  { name: 'Rational Paradox', category: 'Mind-Control', rank: 'B' },
+  { name: 'Calculated Blow', category: 'Offensive', rank: 'B' },
+  { name: 'Neutral Guard', category: 'Defensive', rank: 'B' },
+];
+
+/** ISK-242: a map place with nothing remembered (fog / faint / GM): the card fields stay empty. */
+const nothingSeen = { visits: null, description: null, nowNote: null, npcsSeen: [], travelCost: null };
+
 export const CONTRACT_FIXTURES: Fixtures = {
   HealthResponse: [{ ok: true, db: 'connected' }],
   ApiError: [
-    { code: 'invalid_input', message: 'กรอกไม่ครบ', fields: { pin: 'PIN ต้องเป็นตัวเลข 4-6 หลัก' } },
-    { code: 'locked', message: 'ล็อกชั่วคราว ลองใหม่เวลา 14:32', retryAt: '2026-11-22T07:32:00.000Z' },
+    { code: 'invalid_input', message: 'กรอกไม่ครบ', fields: { name: 'กรุณาใส่ชื่อผู้เล่น' } },
     { code: 'cannot_start', message: 'ยังเริ่มไม่ได้', reasons: ['ยังไม่สร้างตัวละคร: ต้น'] },
     { code: 'join_closed_day', message: 'เกมเลยวันที่ 9 แล้ว รับคนเพิ่มไม่ได้' },
-    { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยชื่อและ PIN เดิม' },
+    { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยโค้ดห้องและชื่อเดิม' },
+    { code: 'game_deleted', message: 'เจ้าของห้องลบเกมนี้แล้ว' },
+    { code: 'create_limit', message: 'สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้', retryAt: '2026-12-14T17:00:00.000Z' },
   ],
-  JoinRequest: [{ inviteCode: 'K7Q-2MX', name: 'นก', pin: '1234' }],
+  JoinRequest: [{ inviteCode: 'K7Q-2MX', name: 'นก' }],
   JoinResponse: [{ token: 't0k3n', expiresAt: '2026-12-22T00:00:00.000Z', created: true, member }],
   JoinStyleFields: [{ playerCode: 'nok-2026', noStyle: false }],
   MeResponse: [{ member }],
-  CreateGameRequest: [{ createCode: 'ลับเฉพาะ', gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, npcDialogue: 'low', tone: 'B', name: 'นก', pin: '1234' },
-    { createCode: 'ลับเฉพาะ', gameName: 'เมืองก่อนอุกกาบาต', mode: 'single', humanGm: false, name: 'นก', pin: '1234', playerCode: 'nok-2026', noStyle: true, memory: { enabled: true, sourceGameIds: ['g-old'] } },
-    { createCode: 'ลับเฉพาะ', gameName: 'เมืองของ GM', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234', scenario: defaultScenario() },
+  CreateGameRequest: [{ gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, npcDialogue: 'low', tone: 'B', name: 'นก' },
+    { gameName: 'เมืองก่อนอุกกาบาต', mode: 'single', humanGm: false, name: 'นก', playerCode: 'nok-2026', noStyle: true, memory: { enabled: true, sourceGameIds: ['g-old'] } },
+    { gameName: 'เมืองของ GM', mode: 'online', humanGm: true, name: 'จีเอ็ม' },
   ],
   CreateGameResponse: [{ token: 't0k3n', expiresAt: '2026-12-22T00:00:00.000Z', member, game: gameView }],
   GameMemorySetting: [{ enabled: true, sourceGameIds: ['g-old'] }, { enabled: false }],
@@ -439,7 +483,8 @@ export const CONTRACT_FIXTURES: Fixtures = {
   GameView: [gameView, { ...gameView, status: 'started', startedAt: '2026-11-22T12:00:00.000Z', startBlockers: [], memory: { enabled: true, sources: [{ id: 'g-old', name: 'คืนจันทราโลหิต' }] } }],
   GameMemoryView: [{ enabled: false, sources: [] }],
   Scenario: [defaultScenario()],
-  GameScenarioResponse: [{ scenario: defaultScenario(), locked: false }],
+  GameScenarioResponse: [{ scenario: defaultScenario(), locked: false, skillOptions: SKILL_OPTIONS_FIXTURE }],
+  GameScenarioSaveRequest: [{ scenario: defaultScenario() }],
   CharacterRequest: [
     {
       name: 'ลิน',
@@ -574,12 +619,27 @@ export const CONTRACT_FIXTURES: Fixtures = {
       timeOfDay: 'day',
       you: { placeId: 'fountain' },
       places: [
-        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null },
-        { id: 'inn', tier: 'clear', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', zone: 'โซนใจกลางเมือง', travel: { id: 'โรงเตี๊ยมและกิลด์นักเดินทาง', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', tags: ['safe'], note: null, action: 'go' } },
-        { id: 'temple', tier: 'faint', name: 'โบสถ์', zone: 'โซนใจกลางเมือง', travel: { id: 'โบสถ์', name: 'โบสถ์', tags: [], note: null, action: 'go' } },
-        { id: 'forest', tier: 'fog', name: null, zone: null, travel: null },
+        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null, ...nothingSeen, visits: 3, description: 'ลานกว้างกลางเมือง', nowNote: 'เช้า (แดดจ้า): คึกคักที่สุด' },
+        { id: 'inn', tier: 'clear', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', zone: 'โซนใจกลางเมือง', travel: { id: 'โรงเตี๊ยมและกิลด์นักเดินทาง', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', tags: ['safe'], note: null, action: 'go' }, ...nothingSeen, visits: 1, description: 'ที่พักและจุดรับงานของนักเดินทาง', nowNote: 'เช้า–บ่าย: ศูนย์รวมรับงานและฝึกฝน', travelCost: { turns: 0, stamina: 1 } },
+        {
+          id: 'market',
+          tier: 'clear',
+          name: 'ย่านการค้า-ตลาดมืด',
+          zone: 'โซนการค้าทิศตะวันตก',
+          travel: { id: 'ย่านการค้า-ตลาดมืด', name: 'ย่านการค้า-ตลาดมืด', tags: [], note: null, action: 'go' },
+          visits: 2,
+          description: 'ย่านค้าขายที่คึกคักทั้งวัน ด้านหลังมีตรอกมืด',
+          nowNote: 'เช้า–บ่าย (แดดจ้า): ตลาดเปิดคึกคัก',
+          npcsSeen: [{ id: 'rosa', name: 'นายหญิงโรซา' }],
+          // The mock assumes negative karma: the black market is open to the player at night.
+          travelCost: { turns: 1, stamina: 3 },
+        },
+        { id: 'barracks', tier: 'clear', name: 'ค่ายทหารป้องกันเมือง', zone: 'โซนการค้าทิศตะวันตก', travel: null, ...nothingSeen, visits: 1, description: 'ค่ายของทหารยามประจำเมือง', nowNote: 'เช้า–บ่าย: ฝึกซ้อม' },
+        { id: 'temple', tier: 'faint', name: 'โบสถ์', zone: 'โซนใจกลางเมือง', travel: { id: 'โบสถ์', name: 'โบสถ์', tags: [], note: null, action: 'go' }, ...nothingSeen },
+        { id: 'forest', tier: 'fog', name: null, zone: null, travel: null, ...nothingSeen },
       ],
       people: [{ ref: 'p-red', name: null, avatarId: 'avatar-05', placeId: 'fountain' }],
+      lastSeen: [{ ref: 'p-may', name: 'เมย์', avatarId: 'avatar-09', placeId: 'barracks', day: 3, phase: 'SOLARION' }],
       viewer: 'player',
       viewingAs: null,
     },
@@ -587,8 +647,9 @@ export const CONTRACT_FIXTURES: Fixtures = {
       phase: 'NOCTHERION',
       timeOfDay: 'night',
       you: null,
-      places: [{ id: 'fountain', tier: 'fog', name: null, zone: null, travel: null }],
+      places: [{ id: 'fountain', tier: 'fog', name: null, zone: null, travel: null, ...nothingSeen }],
       people: [],
+      lastSeen: [],
       viewer: 'player',
       viewingAs: null,
     },
@@ -597,10 +658,11 @@ export const CONTRACT_FIXTURES: Fixtures = {
       timeOfDay: 'day',
       you: null,
       places: [
-        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null },
-        { id: 'astral-rift', tier: 'clear', name: 'มิติพิศวง (The Astral Rift)', zone: 'รูทลับ 1%', travel: null },
+        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null, ...nothingSeen, description: 'ลานกว้างกลางเมือง', nowNote: 'เช้า (แดดจ้า): คึกคักที่สุด' },
+        { id: 'astral-rift', tier: 'clear', name: 'มิติพิศวง (The Astral Rift)', zone: 'รูทลับ 1%', travel: null, ...nothingSeen, description: 'ช่องว่างระหว่างมิติ', nowNote: null },
       ],
       people: [{ ref: 'p-red', name: 'ดาริน', avatarId: 'avatar-05', placeId: 'fountain' }],
+      lastSeen: [],
       viewer: 'gm',
       viewingAs: null,
     },
@@ -608,8 +670,9 @@ export const CONTRACT_FIXTURES: Fixtures = {
       phase: 'HESPERION',
       timeOfDay: 'night',
       you: { placeId: 'fountain' },
-      places: [{ id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null }],
+      places: [{ id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null, ...nothingSeen, visits: 1, description: 'ลานกว้างกลางเมือง', nowNote: 'ค่ำ: จุดนัดพบลับ' }],
       people: [],
+      lastSeen: [],
       viewer: 'gm',
       viewingAs: { memberId: ME, name: 'ลิน' },
     },
@@ -647,7 +710,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
   GameRatingRequest: [{ score: 9, comment: 'สนุกมาก' }, { score: 7 }],
   GameRatingResponse: [
     { rating },
-    { rating: { mine: null, myVotes: {}, canVote: true, average: null, raters: 0, members: 4 } },
+    { rating: { mine: null, myVotes: {}, canVote: true, average: null, raters: 0, members: 4, editableUntil: '2026-11-23T12:00:00.000Z' } },
     // GEN-171: a 👎, and the Human GM's view (rates, never votes).
     { rating: { ...rating, myVotes: { '2-HESPERION-1-7': 'down' } } },
     { rating: { ...rating, myVotes: {}, canVote: false } },
@@ -685,6 +748,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
   GameClosedEvent: [{ type: 'game_closed', reason: 'ทดสอบระบบ', hasSummary: true }, { type: 'game_closed', reason: null, hasSummary: false }],
   LobbyReadyEvent: [{ type: 'lobby_ready', memberId: 'm-bell', ready: true }, { type: 'lobby_ready', memberId: 'm-bell', ready: false }],
   LobbyStartBlockedEvent: [{ type: 'lobby_start_blocked', reason: 'ยังไม่ได้ตั้งค่า AI' }],
+  RoomDeletedEvent: [{ type: 'room_deleted' }],
   RematchReadyEvent: [{ type: 'rematch_ready', memberId: 'm-bell', ready: true }, { type: 'rematch_ready', memberId: 'm-bell', ready: false }],
   RematchStartedEvent: [{ type: 'rematch_started', gameId: 'g-round-2' }],
   AdminGamesResponse: [{ games: [adminGameRow, { ...adminGameRow, id: 'g-lobby', name: 'ห้องรอ', phase: 'lobby', day: null, period: null, playerCount: 2, lastActionAt: null, aiUsd: 0 }] }, { games: [] }],
@@ -1004,8 +1068,8 @@ export const CONTRACT_FIXTURES: Fixtures = {
   NpcChatRequest: [{ npc: 'r-merchant', text: 'วันนี้ตลาดคึกคักไหม' }, { npc: 'r-merchant', text: 'ขอดาบเล่มนั้นได้ไหม', whisper: true }],
   NpcChatStatus: [{ perPeriod: 5, left: 3 }, { perPeriod: 5, left: 0 }],
   NpcChatResponse: [
-    { reply: 'คึกคักสิ พ่อค้าจากแดนเหนือเพิ่งมาถึง', suggestion: null, status: { perPeriod: 5, left: 4 } },
-    { reply: 'ของดีแบบนี้ไม่ได้ให้กันง่ายๆ หรอกนะ', suggestion: 'ลองต่อรองซื้อดาบเป็น action ของเทิร์นนี้', status: { perPeriod: 5, left: 0 } },
+    { reply: 'คึกคักสิ พ่อค้าจากแดนเหนือเพิ่งมาถึง', suggestion: null, status: { perPeriod: 5, left: 4 }, entrySeq: 12 },
+    { reply: 'ของดีแบบนี้ไม่ได้ให้กันง่ายๆ หรอกนะ', suggestion: 'ลองต่อรองซื้อดาบเป็น action ของเทิร์นนี้', status: { perPeriod: 5, left: 0 }, entrySeq: 31 },
   ],
   // ISK-010: Report & Feedback
   FeedbackInput: [{ type: 'bug', text: 'ปุ่มส่งค้าง', page: 'play', userAgent: 'Mozilla/5.0' }, { type: 'idea', text: 'อยากให้มีแผนที่', page: 'lobby' }],

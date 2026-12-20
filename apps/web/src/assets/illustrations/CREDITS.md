@@ -14,4 +14,8 @@
 
 - `place-<id>-<ช่วง>.webp` 12 ที่: ชุด Core จาก Nok (2026-12-13, `isekai-chronicles-ui-v01`) ในชุดไม่มีไฟล์ license แนบมา แทนภาพเดิม ช่วงที่ Core ไม่มีอบแสงจากภาพช่วงอื่นของ Core ที่เดียวกัน
 - `place-temple-<ช่วง>.webp`: Nok สร้างเองบนบัญชี Scenario 2026-12-13 (GPT Image 2.5 Sunburst, ref = ภาพเดิม + ฉากชุด Core) solarion `asset_NGYd5PLF5J45TXXzLSVW5NPj`, noctherion `asset_aqVaghUjUDdEby94MYwFYcmo`, hesperion `asset_MjUyYW7Jv8QqySE2SJJqLWSB`, eosoria `asset_tHsAAiSs44cHnf8Q2MAP5o8b`
-- ภาพอื่นในโฟลเดอร์นี้ (map-city-*, home-keyart, hero-char, weather-*): แหล่งเดิมตามตารางข้างบน ปรับสีให้เข้ากับ Core
+- ภาพอื่นในโฟลเดอร์นี้ (map-city-*, hero-char, weather-*): แหล่งเดิมตามตารางข้างบน ปรับสีให้เข้ากับ Core
+
+## 2026-12-15 หน้าแรก E1 (ISK-207)
+
+- `home-keyart.webp`: แทนด้วยไฟล์เดียวกับบอร์ด `docs/design/ui-v1/html/img/keyart.webp` (ภาพ keyart ที่ปรับสี Core แล้ว ตัวละครยืนขวา) ที่มาและสิทธิ์ตามแถว `home-keyart.webp` ข้างบน

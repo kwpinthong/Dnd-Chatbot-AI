@@ -1,5 +1,5 @@
 import { PLAYER_TEXT_MAX, playerTextLength, type ActionVisibility, type CharacterView, type InventoryEntry, type PlaceActionId, type RoomState } from '@isekai/protocol';
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
 import { lockDetail, lockTitle, secretQuota, sentHow } from '../../screen-models.ts';
 import { Button, playText, uiText } from '../../ui/index.ts';
 import { limitPlayerText, prefillAction, type QuickWord } from './chat-model.ts';
@@ -61,6 +61,33 @@ export function TextCount({ text, cut }: { text: string; cut: boolean }) {
       {cut && text !== '' && <span> {t.textLimit.cut(PLAYER_TEXT_MAX)}</span>}
     </p>
   );
+}
+
+/**
+ * ISK-266: the notes bar floats over the foot of the feed (and the phone's skill row), so the feed keeps that much room at its end.
+ * Sets `--dock-notes-h` (px the bar covers of the feed, 0 when empty) on the frame (`.v3` / `.v3m`); no ResizeObserver = not set.
+ */
+function useNotesGap(notes: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = notes.current;
+    const frame = el?.closest<HTMLElement>('.v3, .v3m');
+    if (!el || !frame || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const feed = frame.querySelector('.chat-scroll');
+      const bar = el.getBoundingClientRect();
+      const covered = feed && bar.height > 0 ? Math.max(0, feed.getBoundingClientRect().bottom - bar.top) : 0;
+      frame.style.setProperty('--dock-notes-h', `${Math.round(covered)}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+      frame.style.removeProperty('--dock-notes-h');
+    };
+  }, [notes]);
 }
 
 /** The AI GM could not finish the turn: why, and [ลองใหม่] when it helps. */
@@ -150,6 +177,8 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
   const menuBtn = useRef<HTMLButtonElement>(null);
   const skillBtn = useRef<HTMLButtonElement>(null);
   const menuBox = useRef<HTMLDivElement>(null);
+  const notes = useRef<HTMLDivElement>(null);
+  useNotesGap(notes);
 
   // the [ประเภท] menu closes on a press outside it
   useEffect(() => {
@@ -286,7 +315,7 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
           </div>
           <form className="dock-form" onSubmit={submit} aria-label={t.action.form}>
             {/* GmStatus, the sent action (+ [แก้ไข]) and a problem: they float over the feed, so the dock keeps its height */}
-            <div className="chat-bar__notes">
+            <div className="chat-bar__notes" ref={notes}>
               <GmStatus room={room} onRetry={onRetry} />
               {sent && !draft.editing && !lock && (
                 <div className="chat-bar__sent">

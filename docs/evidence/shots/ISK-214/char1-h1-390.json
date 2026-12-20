@@ -1,0 +1,36 @@
+{
+  "h1": {
+    "fontSize": "28px",
+    "fontFamily": "Georgia, Trirong, \"Noto Serif Thai\", serif",
+    "color": "rgb(243, 234, 216)",
+    "token": "rgb(243, 234, 216)",
+    "tokenDisplay": "Georgia, \"Noto Serif Thai\", \"Trirong\", serif"
+  },
+  "sibling": {
+    "fontSize": "28px",
+    "fontFamily": "Georgia, Trirong, \"Noto Serif Thai\", serif",
+    "color": "rgb(243, 234, 216)"
+  },
+  "order": {
+    "stepper": 20,
+    "heading": 66,
+    "me": 120.390625,
+    "avatars": 627.53125,
+    "looks": 967.53125,
+    "edit": 1124.53125
+  },
+  "next": {
+    "atTop": {
+      "x": 16,
+      "y": 788,
+      "width": 358,
+      "height": 44
+    },
+    "atBottom": {
+      "x": 16,
+      "y": 686.125,
+      "width": 358,
+      "height": 44
+    }
+  }
+}

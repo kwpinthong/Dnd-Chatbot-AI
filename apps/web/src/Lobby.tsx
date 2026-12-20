@@ -1,27 +1,76 @@
-import { AVATAR_PRESETS, formatInviteCode, type CharacterView, type GameMember, type GameView, type Member } from '@isekai/protocol';
+import { AVATAR_PRESETS, formatInviteCode, SCENARIO_DAYS, type CharacterView, type GameMember, type GameView, type Member } from '@isekai/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { CharacterScreen } from './CharacterScreen.tsx';
-import { GameClosedModal, type GameClosure } from './GameClosed.tsx';
+import { GameClosedModal, RoomDeletedModal, type GameClosure } from './GameClosed.tsx';
 import { GameSummaryPage } from './GameHistory.tsx';
-import { characterCall, getGame, readyCall } from './game-api.ts';
+import { characterCall, deleteGameCall, getGame, readyCall, startGameCall, type GameResult } from './game-api.ts';
 import { loadLateJoin } from './late-join.ts';
 import { LateJoinSetup } from './LateJoinSetup.tsx';
-import { Avatar } from './play/chat/Bubbles.tsx';
+import { avatarArt } from './play/ring-art.ts';
 import { connectLobby } from './room-api.ts';
 import { lobbyText, npcDialogueText, toneText } from './ui/strings.ts';
 import { OriginCard } from './OriginCard.tsx';
 import { PlayRoom } from './PlayRoom.tsx';
-import { rememberSession } from './session.ts';
-import { ScenarioViewer } from './ScenarioEditor.tsx';
+import { forgetSession, rememberSession } from './session.ts';
+import { GameScenarioEditor } from './ScenarioEditor.tsx';
+import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
-import { Button, ErrorState, Panel, Skeleton, Toast } from './ui/index.ts';
+import { Button, ErrorState, Panel, Skeleton } from './ui/index.ts';
 import './pregame.css';
 
 const modeLabel = { online: 'Online', single: 'เล่นคนเดียว' } as const;
 
 function memberStatus(m: GameMember): string {
-  if (m.role === 'gm') return 'GM (ไม่มีตัวละคร)';
-  return m.hasCharacter ? 'สร้างตัวละครแล้ว' : 'ยังไม่สร้างตัวละคร';
+  if (m.role === 'gm') return lobbyText.memberGm;
+  return m.hasCharacter ? lobbyText.memberReady : lobbyText.memberNoCharacter;
+}
+
+/** ISK-210: "ต้น", "ต้นและเมย์", "ต้น, เมย์ และอีก 2 คน": who the start is waiting for. */
+function nameList(members: GameMember[]): string {
+  const names = members.map((m) => m.name);
+  if (names.length <= 2) return names.join('และ');
+  return `${names[0]}, ${names[1]} และอีก ${names.length - 2} คน`;
+}
+
+/** ISK-210: why the owner cannot start yet (null = every player has a character and is ready). */
+function startReason(game: GameView): string | null {
+  const players = game.members.filter((m) => m.role === 'player');
+  if (players.length < game.players.min) return lobbyText.needPlayer;
+  const noCharacter = players.filter((m) => !m.hasCharacter);
+  if (noCharacter.length > 0) return lobbyText.waitCharacter(nameList(noCharacter), noCharacter.length);
+  const notReady = players.filter((m) => !m.ready);
+  if (notReady.length > 0) return lobbyText.waitReady(nameList(notReady));
+  return null;
+}
+
+const copyIcon = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 9h11v11H9z M5 15V4h11" />
+  </svg>
+);
+const peopleIcon = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21c0-4 3-6 7-6s7 2 7 6 M16 3.5a4 4 0 0 1 0 7.5 M22 21c0-3-1.5-5-4-5.7" />
+  </svg>
+);
+const trashIcon = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </svg>
+);
+
+/** ISK-210: the 52 px face of a row: our own picture (ISK-007), else the first letter of the name (GameView has no picture of the others). */
+function Face({ name, avatarId, alt }: { name: string; avatarId?: string | null; alt?: string | undefined }) {
+  const [broken, setBroken] = useState(false);
+  const art = broken ? null : avatarArt(avatarId);
+  if (!art) {
+    return (
+      <span className="lobby__av lobby__av--letter" aria-hidden="true">
+        {[...name][0] ?? '?'}
+      </span>
+    );
+  }
+  return <img className="lobby__av" src={art.src} srcSet={art.srcSet} alt={alt ?? ''} width={52} height={52} onError={() => setBroken(true)} />;
 }
 
 /** Whether this member has closed their origin card on this device (shown once, on the way into Play). */
@@ -66,6 +115,7 @@ export function Lobby({
   onPlayingChange,
   onGameList,
   onLeave,
+  onLeaveRoom,
   onEnterRound,
   enter = false,
   pollMs = 3000,
@@ -80,6 +130,8 @@ export function Lobby({
   onGameList?: () => void;
   /** ISK-002: out of a closed game, to the home page's game list. */
   onLeave?: () => void;
+  /** ISK-260: [ออกจากห้อง] by hand (to the home page + "the seat is still there"); ISK-261: passed on to the play room (its door beside the gear, first item of its menu). */
+  onLeaveRoom?: () => void;
   /** ISK-024: the end page of a closed game opens the next round (its member + token). */
   onEnterRound?: (member: Member, token: string) => void;
   /** ISK-022: opened from เกมของฉัน: a started `initial` game goes straight on, as [เข้าห้องเล่น] does. */
@@ -93,6 +145,16 @@ export function Lobby({
   const [blocked, setBlocked] = useState<string>();
   const sending = useRef(false);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string>();
+  /** ISK-210: the owner's start is on its way / the server's reason it did not start (409 not_ready). */
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string>();
+  /** ISK-210: the delete asks first; `deleteError` is in the dialog (409 game_started). */
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string>();
+  /** ISK-210 (ISK-233): the owner deleted this room (ws room_deleted or 410 game_deleted). */
+  const [deleted, setDeleted] = useState(false);
   const [scenarioOpen, setScenarioOpen] = useState(false);
   /** Character creation opens over the lobby; going back reloads the lobby. */
   const [characterOpen, setCharacterOpen] = useState(false);
@@ -117,6 +179,50 @@ export function Lobby({
     return () => onPlayingChange?.(false);
   }, [playing]);
 
+  // ISK-210: the "copied" toast leaves by itself.
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 5000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  /** A lost session: the owner's delete (410 game_deleted) has its own page, anything else goes to the app. */
+  function lost(result: Extract<GameResult, { kind: 'session_lost' }>) {
+    if (result.deleted) setDeleted(true);
+    else onSessionLost();
+  }
+
+  /** ISK-210: the owner's [เริ่มผจญภัย] (POST /api/game/start); on success the game is started and we go into the room. */
+  async function startGame() {
+    if (sending.current) return;
+    sending.current = true;
+    actions.current++;
+    setStarting(true);
+    setStartError(undefined);
+    setBlocked(undefined);
+    const result = await startGameCall(apiBaseUrl, token);
+    sending.current = false;
+    setStarting(false);
+    if (result.kind === 'session_lost') return lost(result);
+    if (result.kind === 'blocked') return setBlocked(result.message);
+    if (result.kind === 'error') return setStartError(result.message);
+    setGame(result.game);
+    if (result.game.status === 'started') play(result.game);
+  }
+
+  /** ISK-210: [ลบเกม] confirmed (DELETE /api/game): home, and the game leaves เกมของฉัน (the call forgets its session). */
+  async function deleteGame() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(undefined);
+    const result = await deleteGameCall(apiBaseUrl, token);
+    setDeleting(false);
+    if (result.kind === 'session_lost') return onSessionLost();
+    if (result.kind === 'error') return setDeleteError(result.message);
+    setDeleteOpen(false);
+    onLeave?.();
+  }
+
   /** A reload, or the ready button (`ready`): not optimistic, the shown state is what the server answered. */
   async function run(ready?: boolean) {
     if (sending.current) return;
@@ -126,7 +232,7 @@ export function Lobby({
     const result = ready === undefined ? await getGame(apiBaseUrl, token) : await readyCall(apiBaseUrl, token, ready);
     sending.current = false;
     setBusy(false);
-    if (result.kind === 'session_lost') return onSessionLost();
+    if (result.kind === 'session_lost') return lost(result);
     if (result.kind === 'blocked') {
       setError(undefined);
       return setBlocked(result.message);
@@ -142,7 +248,7 @@ export function Lobby({
     let cancelled = false;
     void getGame(apiBaseUrl, token).then((result) => {
       if (cancelled) return;
-      if (result.kind === 'session_lost') onSessionLost();
+      if (result.kind === 'session_lost') lost(result);
       else if (result.kind !== 'ok') setError(result.message);
       else setGame(result.game);
     });
@@ -153,7 +259,7 @@ export function Lobby({
   }, [apiBaseUrl, token]);
 
   // The lobby and the setup pages (character, loot) keep asking, so a start or a close shows without a reload.
-  const asking = Boolean(game) && !roomOpen && !closed;
+  const asking = Boolean(game) && !roomOpen && !closed && !deleted;
   useEffect(() => {
     if (!asking) return;
     let stopped = false;
@@ -163,7 +269,7 @@ export function Lobby({
       const before = actions.current;
       void getGame(apiBaseUrl, token).then((result) => {
         if (stopped || before !== actions.current) return;
-        if (result.kind === 'session_lost') onSessionLost();
+        if (result.kind === 'session_lost') lost(result);
         // A failed poll keeps what is shown; the next one tries again.
         else if (result.kind === 'ok') setGame(result.game);
       });
@@ -184,6 +290,10 @@ export function Lobby({
         setGame((g) => g && { ...g, members: g.members.map((m) => (m.id === memberId ? { ...m, ready } : m)) });
       },
       startBlocked: setBlocked,
+      roomDeleted() {
+        forgetSession(token);
+        setDeleted(true);
+      },
     });
     return () => socket.close();
   }, [apiBaseUrl, token, inLobby]);
@@ -210,7 +320,7 @@ export function Lobby({
     }
   }, []);
 
-  // ISK-022: every entry refreshes this game's row in เกมของฉัน (its name and code, for a later rejoin with the PIN).
+  // ISK-022: every entry refreshes this game's row in เกมของฉัน (its name and code, for a later rejoin with that code + name).
   useEffect(() => {
     if (!game) return;
     const name = game.members.find((m) => m.id === game.you.memberId)?.name;
@@ -246,6 +356,9 @@ export function Lobby({
     if (summaryOpen) return <GameSummaryPage apiBaseUrl={apiBaseUrl} token={token} onBack={() => onLeave?.()} {...(onEnterRound ? { onEnterRound } : {})} />;
     return <GameClosedModal closed={closed} onSummary={() => setSummaryOpen(true)} onHome={() => onLeave?.()} />;
   }
+
+  // ISK-210 (ISK-233): the owner deleted the room: only the modal, then home.
+  if (deleted) return <RoomDeletedModal onHome={() => onLeave?.()} />;
 
   // ISK-016: a player of a started game who has not spawned yet prepares first; no lobby, no Play until then.
   const ownRow = game?.members.find((m) => m.id === game.you.memberId);
@@ -315,6 +428,7 @@ export function Lobby({
           }}
           onClosed={setClosedEvent}
           {...(onEnterRound ? { onEnterRound } : {})}
+          {...(onLeaveRoom ? { onLeaveRoom } : {})}
         />
       </>
     );
@@ -333,117 +447,90 @@ export function Lobby({
   }
 
   const lobby = game.status === 'lobby';
-  // Only the Human GM reads the scenario (Q-028); it was set at creation, nobody edits it here.
+  // Only the Human GM reads and edits the scenario (Q-028); ISK-245: editable until the game starts.
   const gmOfGame = game.humanGm && game.you.role === 'gm';
 
   if (scenarioOpen) {
-    return <ScenarioViewer apiBaseUrl={apiBaseUrl} token={token} onClose={() => setScenarioOpen(false)} onSessionLost={onSessionLost} />;
+    return <GameScenarioEditor apiBaseUrl={apiBaseUrl} token={token} onClose={() => setScenarioOpen(false)} onSessionLost={onSessionLost} />;
   }
   const you = game.members.find((m) => m.id === game.you.memberId);
   const code = formatInviteCode(game.inviteCode);
+  /** ISK-210: the room's owner starts the game (ISK-232); a Single game still starts by itself on [พร้อม]. */
+  const ownerStarts = game.youAreOwner === true && game.mode !== 'single';
+  const reason = startReason(game);
+  const ownerWhy = startError ?? blocked ?? reason ?? lobbyText.startReady;
+  const toneLabel = game.tone ? label(toneText.tones, game.tone) : undefined;
 
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(code);
+      setCopyError(undefined);
       setCopied(true);
     } catch {
-      setError('คัดลอกไม่ได้ เลือกโค้ดแล้วคัดลอกเอง');
+      setCopied(false);
+      setCopyError(lobbyText.copyFailed);
     }
   }
 
   return (
-    <div className="pregame">
+    <>
       <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="lobby" />
-      <Panel title="ห้องรอ" className="pregame__panel lobby">
-        <h2 className="pregame__title">
-          {game.name} · {modeLabel[game.mode]} · {game.humanGm ? 'GM คน' : 'AI GM'}
-        </h2>
-
-        <div className="invite">
-          <span className="invite__label">โค้ดเกม</span>
-          <strong className="invite__code">{code}</strong>
-          <Button onClick={() => void copyCode()}>คัดลอก</Button>
-        </div>
-        {copied && (
-          <Toast tone="success" onClose={() => setCopied(false)}>
-            คัดลอกโค้ด {code} แล้ว ส่งให้เพื่อนได้เลย
-          </Toast>
-        )}
-
-        {!lobby && <p role="status">เกมเริ่มแล้ว โหมดและสมาชิกล็อกแล้ว</p>}
-        {!lobby && you && (
-          <div className="pregame__actions">
-            <Button variant="primary" onClick={() => play(game)}>
-              เข้าห้องเล่น
-            </Button>
+      <div className="pregame lobby" role="region" aria-label="ห้องรอ" data-design="page">
+        <section className="lobby__main" data-design="lobby-main">
+          <div className="lobby__head">
+            <h1 className="lobby__title">{game.name}</h1>
+            <p className="lobby__subtitle">{lobby ? lobbyText.subtitle : 'เกมเริ่มแล้ว โหมดและสมาชิกล็อกแล้ว'}</p>
           </div>
-        )}
-        <ul className="lobby__settings" aria-label="ตั้งค่าเกม">
-          <li>
-            {lobbyText.npcLine}: {label(npcDialogueText.levels, game.npcDialogue ?? 'normal')}
-          </li>
-          {game.tone && (
-            <li>
-              {lobbyText.toneLine}: {label(toneText.tones, game.tone)}
-            </li>
+          {!lobby && you && (
+            <div className="lobby__actions">
+              <Button variant="primary" onClick={() => play(game)}>
+                เข้าห้องเล่น
+              </Button>
+            </div>
           )}
-          {game.memory && (
-            <li>ความทรงจำจากเกมก่อน: {game.memory.enabled ? `เปิด (${game.memory.sources.map((s) => s.name).join(', ')})` : 'ปิด'}</li>
-          )}
-        </ul>
-        <small className="pregame__note">{lobbyText.settingsLocked}</small>
-        {gmOfGame && (
-          <p className="lobby__row">
-            <span>Scenario</span>
-            <Button onClick={() => setScenarioOpen(true)}>ดู scenario</Button>
-            <small>เฉพาะ GM ผู้เล่นไม่เห็นเนื้อหา</small>
-          </p>
-        )}
 
-        <div className="lobby__members">
-          <p className="lobby__count">
-            ผู้เล่น {game.players.count}/{game.players.max}
-          </p>
-          <ul aria-label="สมาชิก" className="members">
-            {game.members.map((m) => (
-              <li key={m.id} className="members__row">
-                <span className="members__mark" aria-hidden="true">
-                  {m.ready ? '●' : '○'}
+          <div className="lobby__panel">
+            <h2 className="lobby__h2">{lobbyText.players(game.players.count, game.players.max)}</h2>
+            <ul aria-label="สมาชิก" className="members">
+              {game.members.map((m) => {
+                const mine_ = m.id === game.you.memberId;
+                return (
+                  <li key={m.id} className="members__row">
+                    {/* ISK-007: only our own face is drawn; others get the letter placeholder. */}
+                    {mine_ && mine ? <Face name={mine.name} avatarId={mine.avatarId} alt={AVATAR_PRESETS.find((p) => p.id === mine.avatarId)?.alt} /> : <Face name={m.name} />}
+                    <div className="members__who">
+                      <div>
+                        <strong className="members__name">{m.name}</strong>
+                        {m.id === game.ownerMemberId && <span className="help"> {lobbyText.owner}</span>}
+                        {mine_ && <span className="help members__tag"> {lobbyText.you}</span>}
+                      </div>
+                      <div className="help members__status">{memberStatus(m)}</div>
+                    </div>
+                    {m.role === 'player' && <span className={`chip members__chip ${m.ready ? 'chip--ok' : 'chip--warn'}`}>{m.ready ? lobbyText.readyMark : lobbyText.waitMark}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {lobby && (
+            <div className="lobby__actions">
+              {ownerStarts && (
+                <>
+                  <Button variant="ornate" disabled={reason !== null || starting} loading={starting} loadingText={lobbyText.starting} aria-describedby="lobby-why" onClick={() => void startGame()}>
+                    {lobbyText.start}
+                  </Button>
+                  <span className={`help lobby__why${startError || blocked ? ' lobby__why--alert' : ''}`} id="lobby-why" {...(startError || blocked ? { role: 'alert' } : {})}>
+                    {ownerWhy}
+                  </span>
+                </>
+              )}
+              {!ownerStarts && (
+                <span className="help lobby__why" id="lobby-why" role="status">
+                  {readyLine(game)}
                 </span>
-                {/* ISK-007: only our own face is drawn; others get the letter placeholder. */}
-                {m.id === game.you.memberId && mine ? (
-                  <Avatar name={mine.name} avatarId={mine.avatarId} own alt={AVATAR_PRESETS.find((p) => p.id === mine.avatarId)?.alt} />
-                ) : (
-                  <Avatar name={m.name} />
-                )}
-                <span className="members__name">{m.name}</span>
-                <span className="members__status">{memberStatus(m)}</span>
-                {m.ready && <span className="members__tag members__ready">{lobbyText.readyMark}</span>}
-                {m.id === game.you.memberId && <span className="members__tag">(คุณ)</span>}
-              </li>
-            ))}
-          </ul>
-          {lobby && <small className="lobby__live">รายชื่ออัปเดตเองเมื่อมีคนเข้า สร้างตัวละครเสร็จ หรือกดพร้อม</small>}
-        </div>
-
-        {lobby && (
-          <div className="lobby__start">
-            <p role="status">{readyLine(game)}</p>
-            {game.startBlockers.length > 0 && (
-              <div>
-                <p>ยังเริ่มเกมไม่ได้:</p>
-                <ul aria-label="เหตุผลที่ยังเริ่มไม่ได้">
-                  {game.startBlockers.map((reason) => (
-                    <li key={reason}>{reason}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {you?.role === 'player' && (
-              <div className="pregame__actions">
-                <Button variant={you.hasCharacter ? 'secondary' : 'primary'} onClick={() => setCharacterOpen(true)}>
-                  {you.hasCharacter ? 'แก้ตัวละคร' : 'สร้างตัวละคร'}
-                </Button>
+              )}
+              {you?.role === 'player' && (
                 <Button
                   variant={you.ready ? 'secondary' : 'primary'}
                   className="lobby__ready"
@@ -454,31 +541,129 @@ export function Lobby({
                 >
                   {you.ready ? lobbyText.unready : lobbyText.ready}
                 </Button>
-              </div>
-            )}
-          </div>
-        )}
-        {lobby && blocked && (
-          <div role="alert" className="lobby__blocked">
-            <p>{blocked}</p>
-            {you?.role === 'player' && (
-              <Button variant="primary" disabled={busy} onClick={() => void run(true)}>
-                {lobbyText.retry}
+              )}
+            </div>
+          )}
+          {lobby && blocked && !ownerStarts && (
+            <div role="alert" className="lobby__blocked">
+              <p>{blocked}</p>
+              {you?.role === 'player' && (
+                <Button variant="primary" disabled={busy} onClick={() => void run(true)}>
+                  {lobbyText.retry}
+                </Button>
+              )}
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="field-error">
+              {error}
+            </p>
+          )}
+        </section>
+
+        <aside className="lobby__aside" data-design="lobby-aside" aria-label="ข้อมูลห้อง">
+          <div className="lobby__code">
+            <span className="lobby__lbl">{lobbyText.codeLabel}</span>
+            <strong className="invite__code num">{code}</strong>
+            <div className="lobby__code-row">
+              <Button className="lobby__copy" onClick={() => void copyCode()}>
+                {copyIcon}
+                {lobbyText.copy}
               </Button>
+              <Button className="lobby__copy lobby__refresh" disabled={busy} onClick={() => void run()}>
+                {lobbyText.refresh}
+              </Button>
+            </div>
+            {copyError && (
+              <p role="alert" className="field-error lobby__copy-error">
+                {copyError}
+              </p>
             )}
           </div>
-        )}
-        <div className="lobby__foot">
-          <Button disabled={busy} onClick={() => void run()}>
-            รีเฟรช
-          </Button>
+
+          <section className="lobby__panel lobby__settings" aria-labelledby="lobby-locked">
+            <h2 className="lobby__h2" id="lobby-locked">
+              {lobbyText.lockedTitle}
+            </h2>
+            <dl className="lobby__facts">
+              {toneLabel && (
+                <>
+                  <dt>{lobbyText.toneLine}</dt>
+                  <dd>{toneLabel}</dd>
+                </>
+              )}
+              <dt>{lobbyText.npcLine}</dt>
+              <dd>{label(npcDialogueText.levels, game.npcDialogue ?? 'normal')}</dd>
+              <dt>{lobbyText.lengthLine}</dt>
+              <dd>{lobbyText.days(SCENARIO_DAYS)}</dd>
+              {(game.mode === 'single' || game.humanGm) && (
+                <>
+              <dt>{lobbyText.modeLine}</dt>
+              <dd>
+                {modeLabel[game.mode]} · {game.humanGm ? 'GM คน' : 'AI GM'}
+              </dd>
+                </>
+              )}
+              {game.memory && (
+                <>
+                  <dt>{lobbyText.memoryLine}</dt>
+                  <dd>{game.memory.enabled ? `เปิด (${game.memory.sources.map((s) => s.name).join(', ')})` : 'ปิด'}</dd>
+                </>
+              )}
+            </dl>
+            {gmOfGame && (
+              <p className="lobby__row">
+                <span>{lobbyText.scenarioLine}</span>
+                <Button onClick={() => setScenarioOpen(true)}>{lobbyText.scenarioEdit}</Button>
+                <small>{lobbyText.scenarioNote}</small>
+              </p>
+            )}
+          </section>
+
+          {lobby && you?.role === 'player' && (
+            <Button className="lobby__mine" onClick={() => setCharacterOpen(true)}>
+              {peopleIcon}
+              {lobbyText.myCharacter}
+            </Button>
+          )}
+
+          {lobby && game.youAreOwner === true && (
+            <div className="lobby__panel lobby__danger">
+              <strong>{lobbyText.deleteTitle}</strong>
+              <p className="help">{lobbyText.deleteHint}</p>
+              <Button variant="danger" className="lobby__delete" onClick={() => setDeleteOpen(true)}>
+                {trashIcon}
+                {lobbyText.deleteButton}
+              </Button>
+            </div>
+          )}
+        </aside>
+      </div>
+      {copied && (
+        <div className="lobby__toast" role="status" aria-live="polite">
+          {copyIcon}
+          <span>{lobbyText.copied(code)}</span>
         </div>
-        {error && (
-          <p role="alert" className="field-error">
-            {error}
-          </p>
-        )}
-      </Panel>
-    </div>
+      )}
+      {deleteOpen && (
+        <ConfirmDialog
+          framed
+          solidDanger
+          title={lobbyText.deleteAsk(game.name)}
+          confirmLabel={lobbyText.deleteButton}
+          cancelLabel={lobbyText.deleteCancel}
+          busy={deleting}
+          busyLabel={lobbyText.deleting}
+          error={deleteError ?? null}
+          onConfirm={() => void deleteGame()}
+          onCancel={() => {
+            setDeleteOpen(false);
+            setDeleteError(undefined);
+          }}
+        >
+          {lobbyText.deleteHint}
+        </ConfirmDialog>
+      )}
+    </>
   );
 }

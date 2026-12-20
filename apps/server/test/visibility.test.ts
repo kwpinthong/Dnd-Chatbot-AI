@@ -220,10 +220,10 @@ describe('visibility layer: who sees what (GEN-050)', { timeout: 60_000 }, () =>
 
   it('before the start nobody is placed: no place, nobody around', async () => {
     server = await startTestServer(dataDir);
-    const { caller, CREATE_CODE, LIN } = await import('./visibility-fixture.ts');
+    const { caller, LIN } = await import('./visibility-fixture.ts');
     const call = caller(server);
     const created = await call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'เกม', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+      body: { gameName: 'เกม', mode: 'online', humanGm: false, name: 'นก' },
     });
     const token = (created.body as { token: string }).token;
     await call('POST', '/api/game/character', { token, body: LIN });

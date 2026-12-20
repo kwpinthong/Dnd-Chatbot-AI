@@ -2,7 +2,9 @@ import type { ActionVisibility, Phase } from '@isekai/protocol';
 import { ACTION_TAGS, karmaBand, type CrossPlayerState, type PeriodWeather, type TagContext, type Turn } from '@isekai/rules';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { GameAssets } from '../assets/load.ts';
+import type { NpcScheduleRecord } from '../assets/model.ts';
 import type { NpcSpeech, VoiceForm } from '../assets/voice.ts';
+import { effectiveSchedule } from '../travel/rules.ts';
 import type { PromptBlock } from '../ai/provider.ts';
 import { sheetNpcFor } from '../companions/sheet.ts';
 import { itemsInGame, skillsInGame } from '../crossplayer/items.ts';
@@ -89,7 +91,9 @@ export interface GmWorld {
   players: Map<string, GmPlayer>;
   byRef: Map<string, GmPlayer>;
   /** `names`: every name the NPC_Schedule tab may call it by (real name, other names, the sheet's aliases). */
-  npcs: { id: string; name: string; alias: string; rank: string; locationId: string; names: string[] }[];
+  npcs: { id: string; name: string; alias: string; rank: string; locationId: string; names: string[]; occupation?: string; faction?: string; skills?: string[] }[];
+  /** ISK-239: the schedule this game reads (its scenario's own rows, else the sheet's); left out = the sheet's NPC_Schedule. */
+  schedule?: readonly NpcScheduleRecord[] | undefined;
   places: { id: string; name: string; safety: string; tags: string[] }[];
   /** Who knows whose real name (GEN-050 / GEN-067), by viewer. */
   knownNames: (viewerMemberId: string) => ReadonlySet<string>;
@@ -119,6 +123,10 @@ export function loadWorld(db: DbOrTx, gameId: string, assets: GameAssets): GmWor
     rank: n.rank,
     locationId: n.locationId,
     names: [...new Set([n.name, ...(n.otherNames ?? []), ...(sheetNpcFor(assets, n)?.record.aliases ?? [])])],
+    // ISK-239: what the GM wrote of the NPC; a field left empty stays out of the context.
+    ...(n.occupation ? { occupation: n.occupation } : {}),
+    ...(n.faction ? { faction: n.faction } : {}),
+    ...(n.skills?.length ? { skills: [...n.skills] } : {}),
   }));
   const places = (scenario?.locations ?? []).map((l) => ({ id: l.id, name: l.name, safety: l.safety, tags: [...(assets.location(l.name)?.tags ?? [])] }));
   const names = [
@@ -133,6 +141,7 @@ export function loadWorld(db: DbOrTx, gameId: string, assets: GameAssets): GmWor
     players,
     byRef: new Map([...players.values()].map((p) => [p.ref, p])),
     npcs,
+    schedule: scenario ? effectiveSchedule(scenario, assets.npcSchedule) : undefined,
     places,
     knownNames: (viewer) => {
       let set = known.get(viewer);
@@ -380,6 +389,10 @@ export interface NarrationContext {
     here: boolean;
     lingering: boolean;
     persona: string | null;
+    /** ISK-239: the GM's own notes on the NPC (omitted when empty): what it does, which side it is on, the Ability names it has. */
+    occupation?: string;
+    faction?: string;
+    skills?: string[];
     form?: VoiceForm | null | undefined;
     voice?: Omit<NpcSpeech, 'neverWords'>;
     bonds: { player: string; affinity: number; met: boolean; memories?: string[] }[];

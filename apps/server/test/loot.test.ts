@@ -1,19 +1,17 @@
 import { ApiError, CreateGameResponse, JoinResponse, LOOT_SCOPES, LootResponse, type LootOption, type LootView } from '@isekai/protocol';
 import { STATUS_SCOPES } from '@isekai/rules';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest, AiCallResult, AiProvider } from '../src/ai/provider.ts';
 import { createMockProvider, mockReply, type MockProvider } from '../src/ai/providers/mock.ts';
 import { loadGameAssets } from '../src/assets/load.ts';
 import { abilitySource, itemSource } from '../src/assets/tags.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { crossPlayerState } from '../src/crossplayer/phase.ts';
 import { tagContexts } from '../src/crossplayer/tags.ts';
 import { LOOT_AI_FAILED } from '../src/game/loot.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir, withLooks } from './helpers.ts';
 
-const CREATE_CODE = 'ลับเฉพาะ-2026';
 const assets = loadGameAssets();
 
 /** The personality names the character, so the prompt check (Q-045) has something to catch. */
@@ -107,17 +105,12 @@ const legacyOffer = {
 type Step = AiCallResult | ((req: AiCallRequest) => AiCallResult);
 
 describe('character loot from the Asset sheet: Rank B skills / items (GEN-048, GEN-073)', { timeout: 60_000 }, () => {
-  let createCodeHash = '';
   let dataDir = '';
   let cleanup = () => {};
   let server: RunningServer | undefined;
   let mock: MockProvider;
   let aiReady = true;
   const clock = Date.UTC(2026, 10, 22, 12, 0, 0);
-
-  beforeAll(async () => {
-    createCodeHash = await hashPin(CREATE_CODE);
-  });
 
   beforeEach(() => {
     ({ dir: dataDir, cleanup } = makeTempDir());
@@ -141,7 +134,7 @@ describe('character loot from the Asset sheet: Rank B skills / items (GEN-048, G
       estimateTokens: (text) => mock.estimateTokens(text),
     };
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
       { now: () => clock, ai: config, aiProvider: provider, aiLog: () => {} },
     );
     return server;
@@ -150,7 +143,7 @@ describe('character loot from the Asset sheet: Rank B skills / items (GEN-048, G
   /** A server with the default Mock (AI_PROVIDER=mock, no script). */
   async function startDefaultMock() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite`, createCodeHash },
+      { host: '127.0.0.1', port: 0, dbPath: `${dataDir}/isekai.sqlite` },
       { now: () => clock, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {} },
     );
   }
@@ -170,9 +163,9 @@ describe('character loot from the Asset sheet: Rank B skills / items (GEN-048, G
 
   async function createGame(patch: Record<string, unknown> = {}) {
     const res = await call('POST', '/api/games', {
-      body: { createCode: CREATE_CODE, gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: OWNER_NAME, pin: '1234', ...patch },
+      body: { gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: false, name: OWNER_NAME, ...patch },
     });
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
     return CreateGameResponse.parse(res.body);
   }
 
@@ -530,7 +523,7 @@ describe('character loot from the Asset sheet: Rank B skills / items (GEN-048, G
     const offer = lootOf(await rollLoot(me.token)).offer!;
     lootOf(await choose(me.token, { skillIds: [offer.skills[0]!.id], itemIds: [offer.items[0]!.id] }));
 
-    const joined = await call('POST', '/api/join', { body: { inviteCode: me.game.inviteCode, name: 'เบล', pin: '1111' } });
+    const joined = await call('POST', '/api/join', { body: { inviteCode: me.game.inviteCode, name: 'เบล' } });
     expect(joined.status, JSON.stringify(joined.body)).toBe(200);
     const bel = JoinResponse.parse(joined.body);
     const belCharacter = withLooks({ name: 'เบลล่า', appearance: 'ชายร่างสูงถือไม้เท้า', personality: 'ใจร้อน ชอบเสี่ยง' });

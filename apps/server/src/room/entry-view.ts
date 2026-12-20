@@ -36,7 +36,7 @@ function actorOf(db: DbOrTx, memberId: string, viewer: { id: string; role: strin
   const c = db.select().from(character).where(eq(character.memberId, memberId)).get();
   if (!c) return { actor: { name: '', avatarId: null } };
   // ISK-007: the avatar is public (like OtherCharacterView.avatarId), the name is not.
-  return { actor: { name: viewer.role === 'gm' || namesVisibleTo(db, viewer.id).has(memberId) ? c.name : titleOf(c), avatarId: c.avatarId } };
+  return { actor: { name: viewer.role === 'gm' || viewer.id === memberId || namesVisibleTo(db, viewer.id).has(memberId) ? c.name : titleOf(c), avatarId: c.avatarId } };
 }
 
 /**

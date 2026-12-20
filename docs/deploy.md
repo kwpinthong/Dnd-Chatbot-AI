@@ -30,9 +30,9 @@ server เสิร์ฟ `apps/web/dist` ผ่าน `apps/server/src/web-stat
 | `BACKUP_S3_REGION` / `BACKUP_S3_PATH_STYLE` | ไม่ต้องตั้ง (ค่าเริ่ม `auto` / `0`) | ดูข้อ 6.5 |
 | `LEARNING_AUTO_EXTRACT_HOURS` | ไม่ต้องตั้ง (ค่าเริ่ม 24) | เกมที่จบแล้วเกินกี่ชั่วโมงและยังไม่ได้สกัดความรู้ server สกัดเอง (Q-364 ตรวจตอน start + ทุกชั่วโมง) / `0` = ปิด / ค่าผิด = server ไม่ start และ log ชื่อตัวแปร |
 | `RAILPACK_NODE_VERSION` | `26` | ให้ Railpack ใช้ Node 26 ตรงกับ `engines.node` |
-| `CREATE_CODE` | รหัสสร้างเกมแบบข้อความตรงๆ ยาวอย่างน้อย 8 ตัวอักษร ตั้งเป็น **Sealed variable** ของ Railway | ต้องมีถึงจะสร้างเกมได้ (Q-021) ไม่ต้องรันคำสั่ง hash server hash เองตอน start ไม่มีค่านี้ (และไม่มี `CREATE_CODE_HASH`) = หน้าสร้างเกมตอบ "server นี้ยังไม่ได้ตั้งรหัสสร้างเกม (CREATE_CODE)" / สั้นกว่า 8 = server ไม่ start (log บอกชื่อตัวแปร ไม่พิมพ์ค่า) |
+| `CREATE_CODE` / `CREATE_CODE_HASH` | **ไม่ต้องตั้ง** (ลบได้) | ISK-244: ใครก็สร้างห้องได้โดยไม่ต้องใช้ create code server ไม่อ่านสองค่านี้แล้ว ตั้งค้างไว้ก็ start ได้ปกติ (ไม่ log ค่า) ดูข้อ 1.2 |
 | `ADMIN_PASSWORD` | รหัส admin ของเจ้าของ server แบบข้อความตรงๆ ยาวอย่างน้อย 8 ตัวอักษร ตั้งเป็น **Sealed variable** ของ Railway | เปิดหน้า AI usage dashboard ที่ `/admin` (GEN-061, Q-058) ไม่มีค่านี้ (และไม่มี `ADMIN_CODE_HASH`) = ไม่มีใครเปิด dashboard ได้ / สั้นกว่า 8 = server ไม่ start |
-| `CREATE_CODE_HASH` / `ADMIN_CODE_HASH` | (ทางเลือกแบบเดิม) hash `scrypt$...` ไม่ใช่ตัว code ทำตามข้อ 1.2 / 1.3 | ยังใช้ได้เหมือนเดิม ถ้าตั้งทั้งค่าตรงและ hash server ใช้ค่าตรง และ log เตือน 1 บรรทัด (ไม่พิมพ์รหัส) / ค่าที่ไม่ใช่ hash = server ไม่ start |
+| `ADMIN_CODE_HASH` | (ทางเลือกแบบเดิม) hash `scrypt$...` ไม่ใช่ตัว code ทำตามข้อ 1.3 | ยังใช้ได้เหมือนเดิม ถ้าตั้งทั้งค่าตรงและ hash server ใช้ค่าตรง และ log เตือน 1 บรรทัด (ไม่พิมพ์รหัส) / ค่าที่ไม่ใช่ hash = server ไม่ start |
 | `ANTHROPIC_API_KEY` | API key ของ Anthropic (secret) | AI GM (GEN-038) ไม่มีค่านี้ server ยัง start ได้ แต่สร้างเกมและเริ่มเกมไม่ได้ ตอบเหตุผลเป็นภาษาไทย (Q-075) ค่าอื่นของ AI (`AI_PROVIDER`, `AI_MODEL`, เพดาน `AI_GAME_MONTHLY_USD`) ดู `apps/server/server.env.example` |
 | `PORT` | Railway ใส่เอง | ห้ามตั้งเอง |
 | `HOST` | ไม่ต้องตั้ง | production ใช้ `0.0.0.0` เป็นค่าเริ่ม |
@@ -48,26 +48,24 @@ server เสิร์ฟ `apps/web/dist` ผ่าน `apps/server/src/web-stat
    - **Build**: Builder = Railpack (ไม่ใช้ Docker), **Custom Build Command** = `pnpm --filter "@isekai/web..." run build && pnpm --filter "@isekai/server..." run typecheck` (build web ก่อน ไม่งั้นไม่มี `apps/web/dist`), **Watch Paths** = `apps/server/**`, `apps/web/**`, `packages/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.railway/**`
    - **Deploy**: **Custom Start Command** = `node apps/server/src/index.ts`, **Pre-deploy Command** เว้นว่าง (ดูหมายเหตุ migration ข้อ 2), **Healthcheck Path** = `/health`, **Healthcheck Timeout** = `60`, **Restart Policy** = On Failure, **Max Retries** = `10`, **Replicas** = `1`
 4. **Volume**: ใช้ volume เดิม **Mount Path** = `/data` (service ใหม่: ใน canvas กด **+ / Create → Volume** เลือก service นี้) ห้ามเปลี่ยน mount path และ `DB_PATH`
-5. **Variables** ของ service: `NODE_ENV=production`, `DB_PATH=/data/isekai.sqlite`, `BACKUP_DIR=/data/backups`, `RAILPACK_NODE_VERSION=26`, `CREATE_CODE=<รหัสสร้างเกม ข้อ 1.2>` และ `ADMIN_PASSWORD=<รหัส admin ข้อ 1.3>` (ทั้งคู่ตั้งเป็น Sealed variable) ไม่ต้องตั้ง `WEB_ORIGIN`
+5. **Variables** ของ service: `NODE_ENV=production`, `DB_PATH=/data/isekai.sqlite`, `BACKUP_DIR=/data/backups`, `RAILPACK_NODE_VERSION=26` และ `ADMIN_PASSWORD=<รหัส admin ข้อ 1.3>` (ตั้งเป็น Sealed variable) ไม่ต้องตั้ง `WEB_ORIGIN` และไม่ต้องตั้ง `CREATE_CODE` (ISK-244)
 6. **Settings → Networking**: ใช้ domain `isekaiserver-production` ที่มีอยู่ (เป็น domain สำรองตลอด) แล้วย้าย `isekaiweb-production` มาตามข้อ 1.4
 7. deploy แล้วรอ deployment ขึ้น **Active** (healthcheck `/health` ผ่าน) แล้วทำ checklist ข้อ 4 ที่ domain `isekaiserver-production` ก่อนย้าย domain
 
 ทางเลือกแทนข้อ 3-5: ติดตั้ง Railway CLI, `railway login`, `railway link` แล้วรัน `railway config plan` ที่ root ของ repo ตรวจว่าแผนตรงกับข้างบน จากนั้น `railway config apply` (ต้องติดตั้ง package `railway` ใน repo ก่อน ซึ่งยังไม่ได้เพิ่ม)
 
-### 1.2 Create code (สร้างเกม, GEN-025)
-create code คือรหัสระดับ server ที่ต้องใส่ตอนสร้างเกม (Q-021) แยกจากโค้ดเกม (invite code) ที่ระบบออกให้แต่ละเกม server รับเป็นข้อความตรงๆ ใน `CREATE_CODE` (ยาวอย่างน้อย 8 ตัวอักษร) แล้ว hash (scrypt) เองตอน start ไม่เก็บ / ไม่ log ตัวรหัส
-1. Railway → Variables → New Variable ชื่อ `CREATE_CODE` ใส่รหัสที่ตั้งเอง แล้วกด **Seal** (Sealed variable = ซ่อนค่าหลังบันทึก ดูย้อนหลังไม่ได้)
-2. บอก create code กับคนที่ให้สร้างเกมได้ทางช่องทางส่วนตัว ห้ามใส่ใน repo หรือแชทกลุ่ม
-3. เปลี่ยน code: แก้ค่า `CREATE_CODE` (Railway redeploy เอง) เกมที่สร้างไว้แล้วไม่กระทบ
-4. ทางเลือกแบบเดิม: ตั้ง `CREATE_CODE_HASH` แทน โดยรัน `pnpm --silent --filter @isekai/server run create-code:hash` พิมพ์รหัส กด Enter ตามด้วย Ctrl+D (PowerShell / cmd: Ctrl+Z แล้ว Enter) แล้วคัดลอกบรรทัด `scrypt$...` ทั้งบรรทัด ถ้าตั้งทั้งสองอย่าง server ใช้ `CREATE_CODE`
-5. ใส่ create code ผิด 10 ครั้งใน 10 นาที (นับรวมทั้ง server) = สร้างเกมไม่ได้ 10 นาที ตัวนับอยู่ใน memory รีสตาร์ทแล้วหาย
+### 1.2 สร้างห้อง (ไม่มี create code แล้ว, ISK-244)
+ใครก็สร้างห้องได้จากหน้าเว็บโดยไม่ต้องใส่ create code (เดิม Q-021 / GEN-025) แต่ไม่เกิน 5 ห้องต่อวันต่อ IP (วันตามเวลา Asia/Bangkok เริ่ม 00:00) ห้องที่ 6 ได้ข้อความ "สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้" งบ AI รายเดือนต่อเกม (`AI_GAME_MONTHLY_USD`) คงเดิม
+1. IP คือที่อยู่ที่ proxy ของ Railway (1 hop) ต่อท้ายใน `X-Forwarded-For` ค่าที่ client เขียนมาเองไม่มีผล
+2. ตัวนับอยู่ใน memory รีสตาร์ท / deploy แล้วเริ่มนับใหม่ · สร้างไม่สำเร็จ (กรอกผิด) ไม่นับ
+3. `CREATE_CODE` / `CREATE_CODE_HASH` ใน Variables ไม่ใช้แล้ว ลบออกได้ (ตั้งค้างไว้ server ก็ start ได้ ไม่อ่าน ไม่ log ค่า) และไม่มีคำสั่ง `create-code:hash` แล้ว
 
 ### 1.3 Admin code (AI usage dashboard, GEN-061)
-admin code คือรหัสของเจ้าของ server คนเดียว (Q-058) ใช้เปิดหน้า `/admin` ที่ดู token และค่าใช้จ่ายของ AI GM ทุกเกม (ไม่มี narration ชื่อ หรือ action) server รับเป็นข้อความตรงๆ ใน `ADMIN_PASSWORD` (ยาวอย่างน้อย 8 ตัวอักษร) แล้ว hash เองตอน start ตั้งให้ต่างจาก create code
+admin code คือรหัสของเจ้าของ server คนเดียว (Q-058) ใช้เปิดหน้า `/admin` ที่ดู token และค่าใช้จ่ายของ AI GM ทุกเกม (ไม่มี narration ชื่อ หรือ action) server รับเป็นข้อความตรงๆ ใน `ADMIN_PASSWORD` (ยาวอย่างน้อย 8 ตัวอักษร) แล้ว hash เองตอน start
 1. Railway → Variables → New Variable ชื่อ `ADMIN_PASSWORD` ใส่รหัส admin แล้วกด **Seal** (Sealed variable)
 2. ทางเลือกแบบเดิม: ตั้ง `ADMIN_CODE_HASH` แทน โดยรัน `pnpm --silent --filter @isekai/server run admin-code:hash` พิมพ์ admin code กด Enter ตามด้วย Ctrl+D (PowerShell / cmd: Ctrl+Z แล้ว Enter) แล้วใส่บรรทัด `scrypt$...` ถ้าตั้งทั้งสองอย่าง server ใช้ `ADMIN_PASSWORD`
 3. เปิด `https://<domain>/admin` ใส่ admin code → ได้ admin token อายุ 12 ชั่วโมง (เก็บใน localStorage ของ browser ปิด tab แล้วเปิดใหม่ยังอยู่) server เก็บแค่ SHA-256 ของ token ในตาราง admin_session จึงไม่หลุดตอน restart / deploy · เปลี่ยน ADMIN_PASSWORD แล้ว restart = session เก่าหลุดหมด · กดออกจากระบบ = ลบ session นั้น
-4. ใส่ผิด 10 ครั้งใน 10 นาที = เปิดไม่ได้ 10 นาที (นับรวมทั้ง server เหมือน create code)
+4. ใส่ผิด 10 ครั้งใน 10 นาที = เปิดไม่ได้ 10 นาที (นับแยกต่อ IP, Q-170)
 
 **ย้ายจาก GEN-041a:** ถ้า Railway ยังมี `BOOTSTRAP_INVITE_CODE` ให้ลบ `BOOTSTRAP_INVITE_CODE` ออกจาก Variables (server ไม่อ่านค่านี้แล้ว เกมที่เคยสร้างจากค่านี้ยังอยู่และยัง join ได้ด้วยโค้ดเดิม แต่ไม่มีเจ้าของเกม จึงเตะ / ออกโค้ดใหม่ / เริ่มเกมไม่ได้ ให้สร้างเกมใหม่ผ่านหน้าเว็บแทน) และถ้ายังมี `WEB_ORIGIN` เดิมก็ลบได้
 
@@ -105,7 +103,7 @@ admin code คือรหัสของเจ้าของ server คนเ�
 |---|---|---|
 | C1 | มือถือปิด Wi-Fi (4G) เปิด `<url>` / `curl -s <url>/health` | หน้าเกมเปิดและแสดง `Server: ต่อได้ (database connected)` / ได้ `{"ok":true,"db":"connected"}` |
 | C2 | `curl -sI http://<host>/health` (host = ชื่อ domain ข้างบน) | ได้ `301` (หรือ 308) และ `location: https://...` / เปิดแบบ http ใน browser แล้ว URL เปลี่ยนเป็น https |
-| C3 | ที่ `<url>` กด "สร้างเกมใหม่" ใส่ create code (ข้อ 1.2), ชื่อเกม, ชื่อ, PIN 4-6 หลัก → สร้าง แล้วกด reload / อีกเครื่องกรอกโค้ดเกมที่ได้ + ชื่อ + PIN → เข้าร่วม | เห็นห้องรอ `เข้าเกมแล้ว: <ชื่อ>` พร้อมโค้ดเกม ทั้งก่อนและหลัง reload / อีกเครื่องเห็นชื่อตัวเองในรายชื่อผู้เล่น (WebSocket ผ่านโดยไม่ตั้ง `WEB_ORIGIN`) |
+| C3 | ที่ `<url>` กด "สร้างเกมใหม่" ใส่ชื่อเกม (ไม่มี create code, ข้อ 1.2), ชื่อ, PIN 4-6 หลัก → สร้าง แล้วกด reload / อีกเครื่องกรอกโค้ดเกมที่ได้ + ชื่อ + PIN → เข้าร่วม | เห็นห้องรอ `เข้าเกมแล้ว: <ชื่อ>` พร้อมโค้ดเกม ทั้งก่อนและหลัง reload / อีกเครื่องเห็นชื่อตัวเองในรายชื่อผู้เล่น (WebSocket ผ่านโดยไม่ตั้ง `WEB_ORIGIN`) |
 | C4 | ในเครื่อง: `pnpm test` (มี `repo-secrets.test.ts`) และ `git ls-files \| grep -iE '(^\|/)\.env$\|\.sqlite'` | test ผ่าน / grep ไม่มีผล / Railway token ไม่เคยถูกสร้างหรือใส่ใน repo |
 | C5 | หลัง C3 (มี member + session แล้ว) push commit ใหม่ที่แตะ `apps/server` หรือ `apps/web` (หรือ Redeploy) → รอ Active → ดู Deploy Logs → reload `<url>` | log ของ deploy ถัดไป `migrations applied: 0` / ยัง login อยู่ ชื่อเดิม |
 | C6 | Deployments → deployment ที่ Active → ⋮ → **Restart** แล้ว reload `<url>` / Settings → Deploy ยังเป็น Restart Policy On Failure | กลับมา Active เองไม่ต้องกดอะไรอีก ยัง login อยู่ log `migrations applied: 0` |

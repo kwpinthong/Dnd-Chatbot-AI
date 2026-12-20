@@ -2,7 +2,7 @@ import type { EntryVote, GameRatingView } from '@isekai/protocol';
 import { PERIODS as PERIOD_ORDER, restorePhaseState } from '@isekai/rules';
 import { and, eq } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client.ts';
-import { gamePhase, gameRating, phaseAction, responseVote } from '../db/schema.ts';
+import { gameClose, gameEnding, gamePhase, gameRating, phaseAction, responseVote } from '../db/schema.ts';
 import { activeMembers, type MemberRow } from '../game/service.ts';
 import { voteFlags } from '../room/vote.ts';
 
@@ -24,6 +24,27 @@ export function gameEnded(db: DbOrTx, gameId: string): boolean {
   if (!stored) return false;
   const { status } = restorePhaseState(JSON.parse(stored.state));
   return status === 'finale' || status === 'game_over';
+}
+
+/** ISK-240: how long after the end of the game a score can still be changed. */
+export const RATING_EDIT_MS = 24 * 3_600_000;
+
+/**
+ * ISK-240: the time the game ended: the owner's close (`closedAt`), else the ending decided with the last turn
+ * (`game_ending.created_at`), else the last write of the phase row (a game that ended before GEN-059).
+ */
+export function endedAtOf(db: DbOrTx, gameId: string): number | null {
+  const closed = db.select({ at: gameClose.closedAt }).from(gameClose).where(eq(gameClose.gameId, gameId)).get();
+  if (closed) return closed.at;
+  const ending = db.select({ at: gameEnding.createdAt }).from(gameEnding).where(eq(gameEnding.gameId, gameId)).get();
+  if (ending) return ending.at;
+  return db.select({ at: gamePhase.updatedAt }).from(gamePhase).where(eq(gamePhase.gameId, gameId)).get()?.at ?? null;
+}
+
+/** ISK-240: epoch ms after which the score is locked; null = the end time is unknown (nothing locks). */
+export function ratingEditableUntil(db: DbOrTx, gameId: string): number | null {
+  const endedAt = endedAtOf(db, gameId);
+  return endedAt === null ? null : endedAt + RATING_EDIT_MS;
 }
 
 /**
@@ -94,7 +115,9 @@ export function ratingViewFor(db: DbOrTx, me: MemberRow): GameRatingView {
     .filter((r) => members.has(r.memberId));
   const mine = ratings.find((r) => r.memberId === me.id);
   const average = ratings.length === 0 ? null : ratings.reduce((sum, r) => sum + r.score, 0) / ratings.length;
+  const until = ratingEditableUntil(db, me.gameId);
   return {
+    ...(until === null ? {} : { editableUntil: new Date(until).toISOString() }),
     mine: mine ? { score: mine.score, comment: mine.comment } : null,
     myVotes: myRulingVotes(db, me),
     canVote: me.role === 'player',

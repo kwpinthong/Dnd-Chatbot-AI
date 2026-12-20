@@ -153,19 +153,19 @@ describe('Character creation step 1 (GEN-047)', () => {
     });
 
     render(<App apiBaseUrl="" />);
-    await openCharacter(/สร้างตัวละคร/);
+    await openCharacter(/ตัวละครของฉัน/);
     await screen.findByLabelText('ชื่อจริง');
     fill();
     save();
 
     const card = await review();
-    expect(within(card).getByText('HP 100/100')).toBeTruthy();
-    expect(within(card).getByText('Stamina 30/30')).toBeTruthy();
-    expect(within(card).getByText('ฉายา: คนแปลกหน้า')).toBeTruthy();
+    expect(within(card).getByText('100/100')).toBeTruthy();
+    expect(within(card).getByText('30/30')).toBeTruthy();
     // GEN-067 (Q-091): your own Karma word only, never a number.
-    expect(within(card).getByText('ความประพฤติ: เป็นกลางสุดๆ')).toBeTruthy();
+    expect(within(within(card).getByText('กรรม').parentElement as HTMLElement).getByText('เป็นกลางสุดๆ')).toBeTruthy();
     expect(within(card).getByText('ลิน')).toBeTruthy();
-    expect(card.textContent).not.toMatch(/karma|กรรม|ชื่อเสียง|reputation/i);
+    expect(card.textContent).not.toMatch(/karma|ชื่อเสียง|reputation/i);
+    expect((within(card).getByText('กรรม').parentElement as HTMLElement).textContent).not.toMatch(/\d/);
     const [call] = callsTo(fetchMock, 'POST', '/api/game/character');
     expect(JSON.parse(String(call![1]?.body))).toEqual(sent());
     expect(new Headers(call![1]?.headers).get('authorization')).toBe('Bearer tok-abc');
@@ -175,7 +175,7 @@ describe('Character creation step 1 (GEN-047)', () => {
     const fetchMock = loggedIn(view(), { 'GET /api/game/character': () => Response.json({ character: null }) });
 
     render(<App apiBaseUrl="" />);
-    await openCharacter(/สร้างตัวละคร/);
+    await openCharacter(/ตัวละครของฉัน/);
     await screen.findByLabelText('ชื่อจริง');
     fill({ personality: '' });
     save();
@@ -190,7 +190,7 @@ describe('Character creation step 1 (GEN-047)', () => {
     loggedIn(view(), { 'GET /api/game/character': () => Response.json({ character: null }) });
 
     render(<App apiBaseUrl="" />);
-    await openCharacter(/สร้างตัวละคร/);
+    await openCharacter(/ตัวละครของฉัน/);
     await screen.findByLabelText('ชื่อจริง');
     fill({ name: 'กิ'.repeat(19) });
     expect(screen.getByText('เหลือ 2 ตัวอักษร')).toBeTruthy();
@@ -211,7 +211,7 @@ describe('Character creation step 1 (GEN-047)', () => {
     });
 
     render(<App apiBaseUrl="" />);
-    await openCharacter(/สร้างตัวละคร/);
+    await openCharacter(/ตัวละครของฉัน/);
     await screen.findByLabelText('ชื่อจริง');
     fill();
     save();
@@ -227,13 +227,13 @@ describe('Character creation step 1 (GEN-047)', () => {
     );
 
     render(<App apiBaseUrl="" />);
-    expect(screen.queryByRole('button', { name: /สร้างตัวละคร/ })).toBeNull();
-    await openCharacter(/แก้ตัวละคร/);
+    expect(await screen.findByRole('button', { name: 'ตัวละครของฉัน' })).toBeTruthy(); // ISK-210: one entry to the character page, whether it exists yet or not
+    await openCharacter(/ตัวละครของฉัน/);
 
     // GEN-090: it opens on step 2, past the identity form
     expect(await screen.findByText('ขั้นที่ 2 / 3')).toBeTruthy();
     expect(screen.queryByLabelText('ชื่อจริง')).toBeNull();
-    expect(within(await review()).getByText('ฉายา: คนแปลกหน้า')).toBeTruthy();
+    expect(within(await review()).getByText('ตรวจทานก่อนเข้าโลก')).toBeTruthy();
     expect(callsTo(fetchMock, 'POST', '/api/game/character')).toHaveLength(0);
   });
 
@@ -244,7 +244,7 @@ describe('Character creation step 1 (GEN-047)', () => {
     });
 
     render(<App apiBaseUrl="" />);
-    await openCharacter(/แก้ตัวละคร/);
+    await openCharacter(/ตัวละครของฉัน/);
     // GEN-090 C1: back from step 2 to the identity, with the saved values in the fields
     fireEvent.click(await screen.findByRole('button', { name: 'ย้อนกลับ' }));
     expect((screen.getByLabelText('ชื่อจริง') as HTMLInputElement).value).toBe('ลิน');
@@ -273,7 +273,7 @@ describe('Character creation step 1 (GEN-047)', () => {
     });
 
     render(<App apiBaseUrl="" />);
-    await openCharacter(/แก้ตัวละคร/);
+    await openCharacter(/ตัวละครของฉัน/);
     await review();
 
     const list = await screen.findByRole('list', { name: 'สถานะ' });
@@ -284,7 +284,7 @@ describe('Character creation step 1 (GEN-047)', () => {
   it('GEN-095: without a timed status there is no status list', async () => {
     loggedIn(view({ members: [{ ...view().members[0]!, hasCharacter: true }] }), { 'GET /api/game/character': () => Response.json({ character: saved }) });
     render(<App apiBaseUrl="" />);
-    await openCharacter(/แก้ตัวละคร/);
+    await openCharacter(/ตัวละครของฉัน/);
     await review();
     expect(screen.queryByRole('list', { name: 'สถานะ' })).toBeNull();
   });
@@ -295,10 +295,9 @@ describe('Character creation step 1 (GEN-047)', () => {
     });
 
     render(<App apiBaseUrl="" />);
-    await openCharacter(/แก้ตัวละคร/);
+    await openCharacter(/ตัวละครของฉัน/);
 
     const card = await review();
-    expect(within(card).getByText(lin.appearance)).toBeTruthy();
     expect(within(card).getByText(lin.personality)).toBeTruthy();
     // once for the lobby's own avatar (ISK-007), once for this page
     expect(callsTo(fetchMock, 'GET', '/api/game/character')).toHaveLength(2);
@@ -316,7 +315,7 @@ describe('Character creation step 1 (GEN-047)', () => {
     });
 
     render(<App apiBaseUrl="" />);
-    await openCharacter(/สร้างตัวละคร/);
+    await openCharacter(/ตัวละครของฉัน/);
     await screen.findByLabelText('ชื่อจริง');
     fill();
     save();

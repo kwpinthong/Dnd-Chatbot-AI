@@ -64,5 +64,7 @@ export const NpcChatResponse = z.strictObject({
   reply: z.string(),
   suggestion: z.string().nullable(),
   status: NpcChatStatus,
+  /** ISK-268: `seq` of the `npc` room entry the speaker got for this answer (the speaker also gets their own `player` entry just before it). */
+  entrySeq: z.number().int(),
 });
 export type NpcChatResponse = z.infer<typeof NpcChatResponse>;

@@ -23,10 +23,10 @@ function stubApi(routes: Record<string, Handler>) {
 const callsTo = (fetchMock: ReturnType<typeof stubApi>, path: string) =>
   fetchMock.mock.calls.filter(([input]) => String(input).endsWith(path));
 
-function fillAndSubmit(values: { inviteCode?: string; name?: string; pin?: string }) {
-  const { inviteCode = 'K7Q2MX', name = 'นก', pin = '1234' } = values;
+function fillAndSubmit(values: { inviteCode?: string; name?: string }) {
+  const { inviteCode = 'K7Q2MX', name = 'นก' } = values;
   // GEN-090 C2: a field tells its error once the player leaves it, and the button is off while one is wrong.
-  for (const [label, value] of [['โค้ดเกม', inviteCode], ['ชื่อผู้เล่น', name], ['PIN', pin]] as const) {
+  for (const [label, value] of [['โค้ดเกม', inviteCode], ['ชื่อที่เพื่อนจะเห็น', name]] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
@@ -43,7 +43,7 @@ describe('Join page', () => {
     localStorage.clear();
   });
 
-  it('C1: joins with code + name + PIN, keeps the session and shows the member', async () => {
+  it('C1: joins with code + name (ISK-259: no PIN), keeps the session and shows the member', async () => {
     const fetchMock = stubApi({ '/api/join': () => Response.json(joined) });
 
     render(<App apiBaseUrl="" />);
@@ -53,38 +53,8 @@ describe('Join page', () => {
     expect(screen.getByText(/นก/)).toBeTruthy();
     const [call] = callsTo(fetchMock, '/api/join');
     expect(call![1]?.method).toBe('POST');
-    expect(JSON.parse(String(call![1]?.body))).toEqual({ inviteCode: 'K7Q2MX', name: 'นก', pin: '1234' });
+    expect(JSON.parse(String(call![1]?.body))).toEqual({ inviteCode: 'K7Q2MX', name: 'นก' });
     expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-abc');
-  });
-
-  it('C3: shows "PIN ไม่ถูกต้อง" at the PIN field and stays logged out', async () => {
-    stubApi({
-      '/api/join': () =>
-        Response.json({ code: 'wrong_pin', message: 'PIN ไม่ถูกต้อง เหลือ 4 ครั้ง', attemptsLeft: 4 }, { status: 401 }),
-    });
-
-    render(<App apiBaseUrl="" />);
-    fillAndSubmit({ pin: '9999' });
-
-    expect(await screen.findByText('PIN ไม่ถูกต้อง เหลือ 4 ครั้ง')).toBeTruthy();
-    expect(screen.getByLabelText('PIN').getAttribute('aria-invalid')).toBe('true');
-    expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
-  });
-
-  it('C4: says the name is locked and the local time it can try again', async () => {
-    const retryAt = new Date(2026, 10, 21, 14, 5, 0);
-    stubApi({
-      '/api/join': () =>
-        Response.json(
-          { code: 'locked', message: 'ชื่อนี้ถูกล็อกชั่วคราว', retryAt: retryAt.toISOString() },
-          { status: 429 },
-        ),
-    });
-
-    render(<App apiBaseUrl="" />);
-    fillAndSubmit({});
-
-    expect(await screen.findByText(/ถูกล็อกชั่วคราว.*ลองใหม่ได้เวลา 14:05/)).toBeTruthy();
   });
 
   it('C5: shows "ไม่พบเกม" at the invite code field', async () => {
@@ -116,16 +86,14 @@ describe('Join page', () => {
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 
-  it('C6: a 3-digit PIN and an empty name are flagged per field without calling the server', async () => {
+  it('C6: an empty name is flagged at its field without calling the server', async () => {
     const fetchMock = stubApi({ '/api/join': () => Response.json(joined) });
 
     render(<App apiBaseUrl="" />);
-    fillAndSubmit({ name: '', pin: '123' });
+    fillAndSubmit({ name: '' });
 
-    expect(await screen.findByText('PIN ต้องเป็นตัวเลข 4-6 หลัก')).toBeTruthy();
-    expect(screen.getByText('กรุณาใส่ชื่อผู้เล่น')).toBeTruthy();
-    expect(screen.getByLabelText('PIN').getAttribute('aria-invalid')).toBe('true');
-    expect(screen.getByLabelText('ชื่อผู้เล่น').getAttribute('aria-invalid')).toBe('true');
+    expect(await screen.findByText('กรุณาใส่ชื่อผู้เล่น')).toBeTruthy();
+    expect(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น').getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByLabelText('โค้ดเกม').getAttribute('aria-invalid')).toBe('false');
     expect(callsTo(fetchMock, '/api/join')).toHaveLength(0);
   });
@@ -143,43 +111,7 @@ describe('Join page', () => {
     fillAndSubmit({});
 
     expect(await screen.findByText('ชื่อยาวได้ไม่เกิน 32 ตัวอักษร')).toBeTruthy();
-    expect(screen.getByLabelText('ชื่อผู้เล่น').getAttribute('aria-invalid')).toBe('true');
-  });
-
-  // GEN-092: a Thai keyboard on the number row.
-  it('GEN-092 C1: a PIN in Thai digits passes the form and is sent to the server', async () => {
-    const fetchMock = stubApi({ '/api/join': () => Response.json(joined) });
-
-    render(<App apiBaseUrl="" />);
-    fillAndSubmit({ pin: '๑๒๓๔' });
-
-    expect(await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' })).toBeTruthy();
-    expect(callsTo(fetchMock, '/api/join')).toHaveLength(1);
-  });
-
-  it('GEN-092 C3: Thai letters in the PIN say the keyboard may be Thai, without calling the server', async () => {
-    const fetchMock = stubApi({ '/api/join': () => Response.json(joined) });
-
-    render(<App apiBaseUrl="" />);
-    fillAndSubmit({ pin: 'ๅ/-ภ' });
-
-    expect(await screen.findByText(/แป้นพิมพ์อาจเป็นภาษาไทย/)).toBeTruthy();
-    expect(screen.getByLabelText('PIN').getAttribute('aria-invalid')).toBe('true');
-    expect(callsTo(fetchMock, '/api/join')).toHaveLength(0);
-  });
-
-  it('GEN-092 C4: the show button reveals the PIN and a second press hides it again', () => {
-    stubApi({});
-    render(<App apiBaseUrl="" />);
-    const pin = screen.getByLabelText('PIN');
-    fireEvent.change(pin, { target: { value: '๑๒๓๔' } });
-
-    expect(pin.getAttribute('type')).toBe('password');
-    fireEvent.click(screen.getByRole('button', { name: 'แสดง PIN' }));
-    expect(pin.getAttribute('type')).toBe('text');
-    expect((pin as HTMLInputElement).value).toBe('๑๒๓๔');
-    fireEvent.click(screen.getByRole('button', { name: 'ซ่อน PIN' }));
-    expect(pin.getAttribute('type')).toBe('password');
+    expect(screen.getByLabelText('ชื่อที่เพื่อนจะเห็น').getAttribute('aria-invalid')).toBe('true');
   });
 
   it('C7: a kept session is checked with GET /api/me and the page opens logged in', async () => {
@@ -192,7 +124,7 @@ describe('Join page', () => {
     const [call] = callsTo(fetchMock, '/api/me');
     expect(String(call![0])).toBe('https://api.isekai.example/api/me');
     expect(new Headers(call![1]?.headers).get('authorization')).toBe('Bearer tok-abc');
-    expect(screen.queryByLabelText('PIN')).toBeNull();
+    expect(screen.queryByLabelText('โค้ดเกม')).toBeNull();
   });
 
   it('C7: an expired session falls back to the join form and forgets the token', async () => {
@@ -203,7 +135,7 @@ describe('Join page', () => {
 
     render(<App apiBaseUrl="" />);
 
-    expect(await screen.findByLabelText('PIN')).toBeTruthy();
+    expect(await screen.findByLabelText('โค้ดเกม')).toBeTruthy();
     await waitFor(() => expect(localStorage.getItem(TOKEN_KEY)).toBeNull());
   });
 
@@ -216,9 +148,9 @@ describe('Join page', () => {
 
     render(<App apiBaseUrl="" />);
     fireEvent.click(await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากเกม' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากห้อง' }));
 
-    expect(await screen.findByLabelText('PIN')).toBeTruthy();
+    expect(await screen.findByLabelText('โค้ดเกม')).toBeTruthy();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(callsTo(fetchMock, '/api/logout')).toHaveLength(0);
     expect(loadKnownTokens()).toEqual(['tok-abc']);

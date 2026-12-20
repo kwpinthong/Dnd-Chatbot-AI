@@ -4,7 +4,6 @@ import { defineConfig } from '@playwright/test';
 
 // ISK-164: `pnpm e2e -- <spec>`. Boots the real server (Mock AI, throw-away DB) and vite, then runs e2e/*.e2e.ts
 // in headless chromium. `pnpm test` (vitest) never collects these files: they are not *.test.ts and live in e2e/.
-export const E2E_CREATE_CODE = 'e2e-create-code'; // test value only, the server below is the only place it works
 const SERVER_PORT = 3100;
 const WEB_PORT = 5174;
 
@@ -27,7 +26,8 @@ export default defineConfig({
         WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
         DB_PATH: join(tmpdir(), `isekai-e2e-${process.pid}.sqlite`),
         AI_PROVIDER: 'mock',
-        CREATE_CODE: E2E_CREATE_CODE,
+        // ISK-244: every browser here is 127.0.0.1 (one IP), so the 5-rooms-a-day limit is raised for the run.
+        CREATE_LIMIT_PER_DAY: '1000',
         ADMIN_PASSWORD: 'e2e-admin-password',
       },
     },

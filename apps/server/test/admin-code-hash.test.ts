@@ -7,9 +7,9 @@ import { loadConfig } from '../src/config.ts';
 
 const serverDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** `pnpm --filter @isekai/server run create-code:hash` runs this with the code on stdin. */
+/** `pnpm --filter @isekai/server run admin-code:hash` runs this with the code on stdin. */
 function hashCli(stdin: string) {
-  return spawnSync(process.execPath, ['src/auth/create-code-hash-cli.ts'], {
+  return spawnSync(process.execPath, ['src/auth/admin-code-hash-cli.ts'], {
     cwd: serverDir,
     input: stdin,
     encoding: 'utf8',
@@ -17,8 +17,8 @@ function hashCli(stdin: string) {
   });
 }
 
-// Q-021: the server keeps only a scrypt hash of the create code (CREATE_CODE_HASH).
-describe('create-code:hash (makes CREATE_CODE_HASH)', () => {
+// GEN-061: the server keeps only a scrypt hash of the admin code (ADMIN_CODE_HASH).
+describe('admin-code:hash (makes ADMIN_CODE_HASH)', () => {
   it('prints a hash of the code read from stdin that the server accepts and verifies, never the code', async () => {
     const result = hashCli('ลับเฉพาะ 2026\n');
 
@@ -28,7 +28,7 @@ describe('create-code:hash (makes CREATE_CODE_HASH)', () => {
     expect(result.stdout + result.stderr).not.toContain('ลับเฉพาะ');
     expect(await verifySecret('ลับเฉพาะ 2026', hash)).toBe(true);
     expect(await verifySecret('ลับเฉพาะ 2027', hash)).toBe(false);
-    expect(loadConfig({ CREATE_CODE_HASH: hash }).createCodeHash).toBe(hash);
+    expect(loadConfig({ ADMIN_CODE_HASH: hash }).adminCodeHash).toBe(hash);
   });
 
   it('refuses an empty code', () => {

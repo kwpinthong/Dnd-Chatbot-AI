@@ -2,7 +2,6 @@ import { ApiError, NPC_CHAT_MAX_LENGTH, NpcChatResponse, NpcChatStatus } from '@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { apiUrl, fetchWithTimeout } from '../../session.ts';
 import { Button, Skeleton, playText } from '../../ui/index.ts';
-import { NpcBubble, OwnBubble } from './Bubbles.tsx';
 
 const t = playText.npcChat;
 
@@ -48,19 +47,19 @@ export function httpNpcChatApi(baseUrl: string, token: string): NpcChatApi {
   };
 }
 
-interface Line {
-  from: 'me' | 'npc';
-  text: string;
-  hint?: string | null;
+/** ISK-269: what the page keeps of a sent message: the seq of the NPC's entry (the feed draws the reply) and its 'แนะนำ' line. */
+export interface NpcChatSent {
+  seq: number;
+  hint: string | null;
 }
 
 /**
- * GEN-149: the chat box with one NPC at your place, over the feed (like the travel sheet). The reply comes at once and
- * the turn does not move; the quota of the period shows, and the send button says why when it is used up (C2).
+ * GEN-149: the chat box with one NPC at your place. The turn does not move; the quota of the period shows, and the send
+ * button says why when it is used up (C2). ISK-269: the box draws no lines: our words and the reply are entries of the
+ * feed (the server puts both there), so they show once; `onSent` tells the page which entry to hang the hint under.
  */
-export function NpcChatBox({ npc, api, onClose, inline }: { npc: { ref: string; name: string }; api: NpcChatApi; onClose: () => void; /** ISK-250: rows for the feed's list instead of a box (our own name goes on our lines). */ inline?: { self?: { name: string; avatarId: string | null } | undefined } }) {
+export function NpcChatBox({ npc, api, onClose, onSent, inline }: { npc: { ref: string; name: string }; api: NpcChatApi; onClose: () => void; onSent?: (sent: NpcChatSent) => void; /** ISK-250: the form is the last row of the feed's list instead of a panel. */ inline?: boolean }) {
   const [status, setStatus] = useState<NpcChatStatus | null>();
-  const [lines, setLines] = useState<Line[]>([]);
   const [text, setText] = useState('');
   const [whisper, setWhisper] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -82,7 +81,7 @@ export function NpcChatBox({ npc, api, onClose, inline }: { npc: { ref: string; 
     const result = await api.send(npc.ref, message, quiet);
     setBusy(false);
     if (!result.ok) return setProblem({ message: result.message, retry: result.retry ? { text: message, whisper: quiet } : null });
-    setLines((all) => [...all, { from: 'me', text: message }, { from: 'npc', text: result.data.reply, hint: result.data.suggestion }]);
+    onSent?.({ seq: result.data.entrySeq, hint: result.data.suggestion });
     setStatus(result.data.status);
     setText('');
   }
@@ -122,38 +121,21 @@ export function NpcChatBox({ npc, api, onClose, inline }: { npc: { ref: string; 
       )}
     </div>
   );
-  // ISK-250 (the desktop stage): no box of its own; the lines are rows of the feed's list and the form is its last row.
+  // ISK-250 (the stage): no box of its own; the form is the last row of the feed's list.
   if (inline)
     return (
-      <>
-        {lines.map((line, i) => (
-          <li key={i} className="chat-item">
-            {line.from === 'me' ? <OwnBubble text={line.text} self={inline.self} bare /> : <NpcBubble name={npc.name} text={line.text} bare />}
-            {line.hint && <small className="npc-chat__hint">{t.hint(line.hint)}</small>}
-          </li>
-        ))}
-        <li className="chat-item npc-chat npc-chat--inline">
-          {form}
-          {trouble}
-        </li>
-      </>
+      <li className="chat-item npc-chat npc-chat--inline">
+        {form}
+        {trouble}
+      </li>
     );
+  // a panel docked to the foot (the feed above it stays visible and scrolls)
   return (
-    <section className="play-travel npc-chat" role="dialog" aria-label={t.title(npc.name)}>
-      <header className="play-travel__head">
+    <section className="npc-chat npc-chat--panel" role="dialog" aria-label={t.title(npc.name)}>
+      <header className="npc-chat__head">
         <h3>{t.title(npc.name)}</h3>
         <Button onClick={onClose}>{t.close}</Button>
       </header>
-      <p className="muted">{t.intro}</p>
-      <ol className="npc-chat__log" aria-live="polite">
-        {lines.map((line, i) => (
-          <li key={i} className={`npc-chat__line npc-chat__line--${line.from}`}>
-            <strong className="npc-chat__who">{line.from === 'me' ? t.me : npc.name}</strong>
-            <p>{line.text}</p>
-            {line.hint && <small className="npc-chat__hint">{t.hint(line.hint)}</small>}
-          </li>
-        ))}
-      </ol>
       {form}
       {trouble}
     </section>

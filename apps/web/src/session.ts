@@ -28,7 +28,7 @@ export function saveToken(token: string | null) {
  */
 export const KNOWN_TOKENS_KEY = 'isekai.knownSessions';
 
-/** ISK-022: one row of เกมของฉัน. Never the PIN. A pre-ISK-022 entry (a bare token string) reads as `{ token }`. */
+/** ISK-022: one row of เกมของฉัน (ISK-259: its code + name join it again). A pre-ISK-022 entry (a bare token string) reads as `{ token }`. */
 export interface KnownSession {
   token: string;
   gameId?: string;
@@ -42,7 +42,7 @@ export interface KnownSession {
 
 const FIELDS = ['gameId', 'gameName', 'inviteCode', 'playerName', 'lastSeen'] as const;
 
-/** One stored entry as a row: only string fields are kept (whatever else is there, a PIN never is). */
+/** One stored entry as a row: only string fields are kept. */
 function sessionOf(entry: unknown): KnownSession | null {
   if (typeof entry === 'string') return entry ? { token: entry } : null;
   if (typeof entry !== 'object' || entry === null) return null;
@@ -119,13 +119,10 @@ export type JoinResult =
 
 const UNREACHABLE = 'ติดต่อ server ไม่ได้ เกมอาจยังไม่เปิด ลองใหม่ภายหลัง';
 
-const clockTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
-
 export async function postJoin(
   baseUrl: string,
   // playerCode + noStyle: `JoinStyleFields` (GEN-082), sent beside the `JoinRequest` fields.
-  body: { inviteCode: string; name: string; pin: string; playerCode?: string; noStyle?: boolean },
+  body: { inviteCode: string; name: string; playerCode?: string; noStyle?: boolean },
 ): Promise<JoinResult> {
   let res: Response;
   let json: unknown;
@@ -154,14 +151,6 @@ export async function postJoin(
       return { ok: false, fields: error.data.fields };
     case 'game_not_found':
       return { ok: false, fields: { inviteCode: error.data.message } };
-    case 'wrong_pin':
-      return { ok: false, fields: { pin: error.data.message } };
-    case 'locked':
-      return {
-        ok: false,
-        fields: {},
-        form: `ชื่อนี้ถูกล็อกชั่วคราวเพราะใส่ PIN ผิดหลายครั้ง ลองใหม่ได้เวลา ${clockTime(error.data.retryAt)}`,
-      };
     case 'join_closed_day':
     case 'single_mode':
     case 'game_ended':

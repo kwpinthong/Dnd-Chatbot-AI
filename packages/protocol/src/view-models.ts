@@ -178,10 +178,22 @@ export const MapView = z.strictObject({
       name: z.string().nullable(),
       zone: z.string().nullable(),
       travel: TravelDestination.nullable(),
+      /** ISK-242 (only on a `clear` place; faint / fog get null, [] ): times the viewer reached it; null for the GM. */
+      visits: z.number().int().nullable(),
+      /** The place's description; the GM sees it on every place. */
+      description: z.string().nullable(),
+      /** The place by now: its dayNote by day, its nightNote by night. */
+      nowNote: z.string().nullable(),
+      /** NPCs of this game the viewer saw at this place (where they stood then, not now). */
+      npcsSeen: z.array(z.strictObject({ id: z.string(), name: z.string() })),
+      /** What going here costs now (the travel sheet's rule); null = where you are, or not reachable now. */
+      travelCost: z.strictObject({ turns: z.union([z.literal(0), z.literal(1)]), stamina: z.number().int().min(0) }).nullable(),
     }),
   ),
   /** Others at the same place as `you`, named by the same rule as the place screen. */
   people: z.array(z.strictObject({ ref: z.string(), name: z.string().nullable(), avatarId: z.string().nullable(), placeId: z.string() })),
+  /** ISK-242: players the viewer met who are not at `you` now: where and when they were last met (not where they are). */
+  lastSeen: z.array(z.strictObject({ ref: z.string(), name: z.string().nullable(), avatarId: z.string().nullable(), placeId: z.string(), day: z.number().int(), phase: Phase })),
   viewer: z.enum(['player', 'gm']),
   /** The GM looking as a player; null otherwise. */
   viewingAs: z.strictObject({ memberId: z.string(), name: z.string() }).nullable(),
@@ -291,6 +303,8 @@ export const GameRatingView = z.strictObject({
   average: z.number().nullable(),
   raters: z.number().int().min(0),
   members: z.number().int().min(0),
+  /** ISK-240: ISO time until which the score can be changed (the end of the game + 24 h); after it PUT = 409 `rating_locked`. */
+  editableUntil: z.string().optional(),
 });
 export type GameRatingView = z.infer<typeof GameRatingView>;
 

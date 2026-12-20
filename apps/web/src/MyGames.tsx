@@ -6,13 +6,13 @@ import { Button, EmptyState, Panel } from './ui/index.ts';
 import { myGamesText as t } from './ui/strings.ts';
 import './pregame.css';
 
-/** What a pressed row opens: the game (lobby / setup / play), its end page, or the join form asking for the PIN. */
+/** What a pressed row opens: the game (lobby / setup / play), its end page, or (expired, ISK-259) a join with its code + name. */
 export type MyGameOpen =
   | { kind: 'game'; session: KnownSession; game: GameView }
   | { kind: 'summary'; session: KnownSession }
   | { kind: 'rejoin'; session: KnownSession };
 
-type RowState = MyGameState | { kind: 'loading' };
+export type RowState = MyGameState | { kind: 'loading' };
 
 const statusOf = (state: RowState): string => (state.kind === 'playing' ? t.status.playing(state.day) : t.status[state.kind]);
 
@@ -27,7 +27,8 @@ function since(iso: string | undefined): string | null {
   return days < 30 ? `${days} วันก่อน` : new Date(iso!).toLocaleDateString('th-TH');
 }
 
-function openOf(session: KnownSession, state: RowState): MyGameOpen | null {
+/** What pressing a row opens (null = nothing to open); the home page's 'เล่นต่อ' rows use the same rule. */
+export function openOf(session: KnownSession, state: RowState): MyGameOpen | null {
   switch (state.kind) {
     case 'lobby':
     case 'setup':
@@ -128,7 +129,7 @@ export function MyGames({
                   <div className="my-games__actions">
                     {open && (
                       <Button variant="primary" onClick={() => onOpen(open)}>
-                        {open.kind === 'summary' ? t.summary : t.enter}
+                        {open.kind === 'summary' ? t.summary : open.kind === 'rejoin' ? t.rejoin : t.enter}
                       </Button>
                     )}
                     {state.kind === 'offline' && <Button onClick={() => load(s.token)}>{t.retry}</Button>}

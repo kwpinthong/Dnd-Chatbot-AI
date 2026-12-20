@@ -132,7 +132,8 @@ describe('ISK-116 migration admin_session', () => {
         (sqlite.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'").all() as { name: string }[]).map((t) => t.name);
       const counts = (names: string[]) =>
         Object.fromEntries(names.map((n) => [n, (sqlite.prepare(`select count(*) as n from "${n}"`).get() as { n: number }).n]));
-      const old = tables().filter((n) => n !== '__drizzle_migrations');
+      // pin_failure: ISK-259's later migration drops it.
+      const old = tables().filter((n) => n !== '__drizzle_migrations' && n !== 'pin_failure');
       expect(old).not.toContain('admin_session');
       const beforeCounts = counts(old);
       expect(beforeCounts.game).toBe(1);

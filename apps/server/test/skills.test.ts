@@ -58,6 +58,10 @@ describe('GEN-055 skills and items from the Asset sheet', { timeout: 60_000 }, (
       personality: '',
       obsTrait: 0,
       otherNames: [],
+      occupation: '',
+      skills: [],
+      schedule: [],
+      avatarImageId: null,
       gmNote: '',
     });
     const npcs = [...scenario.npcs, sheetNpc('aurelia', 'ออเรเลีย', 'S'), sheetNpc('julian', 'ลอร์ดจูเลียน แวนเดอร์บิลต์', 'A')];

@@ -52,20 +52,22 @@ function view(patch: Partial<GameView> = {}): GameView {
 const created = (game: GameView) => ({ token: 'tok-new', expiresAt: '2026-12-22T12:00:00.000Z', member: owner, game });
 
 function openCreateForm() {
-  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
+  fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมใหม่' }));
 }
 
-function fillCreate(values: { createCode?: string; gameName?: string; name?: string; pin?: string } = {}) {
-  const { createCode = 'ลับเฉพาะ', gameName = 'เมืองก่อนอุกกาบาต', name = 'นก', pin = '1234' } = values;
+function fillCreate(values: { gameName?: string; name?: string } = {}) {
+  const { gameName = 'เมืองก่อนอุกกาบาต', name = 'นก' } = values;
   // GEN-090 C2: a field tells its error once the creator leaves it, and the button is off while one is wrong.
-  for (const [label, value] of [['Create code', createCode], ['ชื่อเกม', gameName], ['ชื่อผู้เล่นของคุณ', name], ['PIN ของคุณ', pin]] as const) {
+  for (const [label, value] of [['ชื่อเกม', gameName], ['ชื่อผู้เล่นของคุณ', name]] as const) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
   }
 }
 
-const submitCreate = () => fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมและรับโค้ด' }));
+// ISK-209: the create button is in the preview card on the right (the home page's button has the same name)
+const submitCreate = () => fireEvent.click(within(document.querySelector<HTMLElement>('[data-design=create-aside]')!).getByRole('button', { name: 'สร้างเกม' }));
+const openMore = () => fireEvent.click(screen.getByRole('button', { name: 'ตัวเลือกเพิ่ม' }));
 
 /** Opens the page logged in as the member of `game` (kept token + GET /api/me + GET /api/game). */
 function loggedIn(game: GameView, more: Record<string, Handler> = {}) {
@@ -104,58 +106,23 @@ describe('Create game + Lobby (GEN-025)', () => {
     render(<App apiBaseUrl="" />);
     openCreateForm();
     fillCreate();
+    openMore();
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     submitCreate();
 
     expect(await screen.findByText('K7Q-2MX')).toBeTruthy();
     const [call] = callsTo(fetchMock, 'POST', '/api/games');
     expect(JSON.parse(String(call![1]?.body))).toEqual({
-      createCode: 'ลับเฉพาะ',
       gameName: 'เมืองก่อนอุกกาบาต',
       mode: 'online',
       humanGm: true,
       npcDialogue: 'normal',
       name: 'นก',
-      pin: '1234',
     });
     expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-new');
     const list = screen.getByRole('list', { name: 'สมาชิก' });
     expect(within(list).getByText(/GM/)).toBeTruthy();
     expect(screen.getByText('ผู้เล่น 0/6')).toBeTruthy();
-  });
-
-  it('GEN-092 C1/C3: a Thai-digit PIN is sent; Thai letters are stopped with the keyboard hint', async () => {
-    const game = view();
-    const fetchMock = stubApi({
-      'POST /api/games': () => Response.json(created(game)),
-      'GET /api/game': () => Response.json(game),
-    });
-
-    render(<App apiBaseUrl="" />);
-    openCreateForm();
-    fillCreate({ pin: 'ๅ/-ภ' });
-    submitCreate();
-    expect(await screen.findByText(/แป้นพิมพ์อาจเป็นภาษาไทย/)).toBeTruthy();
-    expect(callsTo(fetchMock, 'POST', '/api/games')).toHaveLength(0);
-
-    fillCreate({ pin: '๑๒๓๔' });
-    submitCreate();
-    expect(await screen.findByText('K7Q-2MX')).toBeTruthy();
-    expect(callsTo(fetchMock, 'POST', '/api/games')).toHaveLength(1);
-  });
-
-  it('GEN-092 C4/C7: the creator PIN asks for a new password and can be shown and hidden', () => {
-    stubApi({});
-    render(<App apiBaseUrl="" />);
-    openCreateForm();
-    const pin = screen.getByLabelText('PIN ของคุณ');
-
-    expect(pin.getAttribute('autocomplete')).toBe('new-password');
-    expect(pin.getAttribute('type')).toBe('password');
-    fireEvent.click(screen.getByRole('button', { name: 'แสดง PIN' }));
-    expect(pin.getAttribute('type')).toBe('text');
-    fireEvent.click(screen.getByRole('button', { name: 'ซ่อน PIN' }));
-    expect(pin.getAttribute('type')).toBe('password');
   });
 
   it('C2: Single hides the Human GM choice and sends humanGm false', async () => {
@@ -168,6 +135,7 @@ describe('Create game + Lobby (GEN-025)', () => {
     render(<App apiBaseUrl="" />);
     openCreateForm();
     fillCreate();
+    openMore();
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     fireEvent.click(screen.getByLabelText(/เล่นคนเดียว/));
     expect(screen.queryByLabelText(/มี GM คน/)).toBeNull();
@@ -178,31 +146,18 @@ describe('Create game + Lobby (GEN-025)', () => {
     expect(JSON.parse(String(call![1]?.body))).toMatchObject({ mode: 'single', humanGm: false });
   });
 
-  it('C3: a wrong create code is shown at the create code field and nothing is kept', async () => {
+  it('ISK-244: a 429 create_limit is shown under the create button and nothing is kept', async () => {
     stubApi({
-      'POST /api/games': () => Response.json({ code: 'wrong_create_code', message: 'create code ไม่ถูกต้อง' }, { status: 403 }),
+      'POST /api/games': () => Response.json({ code: 'create_limit', message: 'สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้', retryAt: '2026-12-14T17:00:00.000Z' }, { status: 429 }),
     });
 
     render(<App apiBaseUrl="" />);
     openCreateForm();
-    fillCreate({ createCode: 'เดา' });
+    fillCreate();
     submitCreate();
 
-    expect(await screen.findByText('create code ไม่ถูกต้อง')).toBeTruthy();
-    expect(screen.getByLabelText('Create code').getAttribute('aria-invalid')).toBe('true');
+    expect(await screen.findByText('สร้างห้องครบ 5 ห้องของวันนี้แล้ว ลองใหม่พรุ่งนี้')).toBeTruthy();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
-  });
-
-  it('C3: an empty create code is flagged without calling the server', async () => {
-    const fetchMock = stubApi({});
-
-    render(<App apiBaseUrl="" />);
-    openCreateForm();
-    fillCreate({ createCode: '' });
-    submitCreate();
-
-    expect(await screen.findByText('กรุณาใส่ create code')).toBeTruthy();
-    expect(callsTo(fetchMock, 'POST', '/api/games')).toHaveLength(0);
   });
 
   it('C5 / ISK-019: every member sees why the game cannot start yet; there is no start button', async () => {
@@ -210,10 +165,11 @@ describe('Create game + Lobby (GEN-025)', () => {
 
     render(<App apiBaseUrl="" />);
 
-    expect(await screen.findByText('ยังไม่สร้างตัวละคร: เบล')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'เริ่มเกม' })).toBeNull();
+    // ISK-210: not the owner: the line under the list says everyone is awaited, the row says who has no character
+    expect(await screen.findByText(/^รอทุกคนพร้อม \(/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^(เริ่มเกม|เริ่มผจญภัย)$/ })).toBeNull();
     const list = screen.getByRole('list', { name: 'สมาชิก' });
-    expect(within(list).getByText(/เบล/).closest('li')!.textContent).toContain('ยังไม่สร้างตัวละคร');
+    expect(within(list).getByText(/เบล/).closest('li')!.textContent).toContain('ยังสร้างตัวละครไม่เสร็จ');
   });
 
   it('ISK-019: the creator sees no kick, new code, delete or start controls either', async () => {
@@ -234,7 +190,7 @@ describe('Create game + Lobby (GEN-025)', () => {
 
     render(<App apiBaseUrl="" />);
 
-    expect(await screen.findByLabelText('PIN')).toBeTruthy();
+    expect(await screen.findByLabelText('โค้ดเกม')).toBeTruthy();
     await waitFor(() => expect(localStorage.getItem(TOKEN_KEY)).toBeNull());
   });
 });

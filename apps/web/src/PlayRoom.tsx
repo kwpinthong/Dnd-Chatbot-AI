@@ -17,7 +17,7 @@ import { MobileLayout } from './play/chat/MobileLayout.tsx';
 import { SkillDialog } from './play/chat/SkillDialog.tsx';
 import { useInfoSheet } from './play/chat/useInfoSheet.ts';
 import { TurnBar } from './play/chat/TurnBar.tsx';
-import { NpcChatBox, httpNpcChatApi } from './play/chat/NpcChat.tsx';
+import { NpcChatBox, httpNpcChatApi, type NpcChatSent } from './play/chat/NpcChat.tsx';
 import { useCompact } from './play/chat/useCompact.ts';
 import { useEntryVotes } from './play/chat/useEntryVotes.ts';
 import { OmenBox, TravelSheet } from './play/PlaceColumn.tsx';
@@ -29,6 +29,7 @@ import { RoomMenu, TopBar } from './play/TopBar.tsx';
 import { getGame } from './game-api.ts';
 import { connectRoom, type RoomConnection, type RoomConnectionStatus } from './room-api.ts';
 import { secretQuota } from './screen-models.ts';
+import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { FeedbackDialog } from './ui/FeedbackDialog.tsx';
 import { Button, Skeleton, playText } from './ui/index.ts';
 import './play/play.css';
@@ -56,9 +57,12 @@ export function PlayRoom({
   onSessionLost,
   onClosed,
   onEnterRound,
+  onLeaveRoom,
   startWithMap = false,
   mock,
 }: {
+  /** ISK-261: [ออกจากห้อง] (the masthead's door, first in the menu): the seat stays, this device closes the game (the app's `leaveRoom`). Left out = no such button. */
+  onLeaveRoom?: () => void;
   /** ISK-248: the gallery's start state of a mock scenario (who we talk to, the text in the box); the app never sets it. */
   mock?: { talkingTo?: string | undefined; draft?: string | undefined; /** ISK-250: short names, lines and counts the server does not send yet. */ scene?: StageNotes | undefined };
   /** ISK-156: open with the map showing (the dev gallery's map screens). */
@@ -114,6 +118,19 @@ export function PlayRoom({
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [sheetTab, sheetClose]);
+  /** ISK-261: leaving with a text still in the box asks first; `from` is what opened the question, where the focus goes back if we stay. */
+  const [leaveAsk, setLeaveAsk] = useState<'door' | 'gear' | 'phone' | null>(null);
+  const askLeave = (from: 'door' | 'gear' | 'phone') => {
+    if (!onLeaveRoom) return;
+    if (draft.text.trim() === '') onLeaveRoom();
+    else setLeaveAsk(from);
+  };
+  const stayInRoom = () => {
+    const from = leaveAsk;
+    setLeaveAsk(null);
+    const back = from === 'door' ? root.current?.querySelector<HTMLElement>('[data-design=leave-room]') : from === 'gear' ? root.current?.querySelector<HTMLElement>('[data-menu-trigger]') : menuBtn.current;
+    back?.focus();
+  };
   const [historyOpen, setHistoryOpen] = useState(false);
   /** ISK-011: the report box, opened from the menu; mounted here so a draft outlives the menu and the layout. */
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -123,6 +140,11 @@ export function PlayRoom({
   const [chatWith, setChatWith] = useState<{ ref: string; name: string } | null>(mock?.talkingTo ? { ref: mock.talkingTo, name: '' } : null);
   /** ISK-250: on the desktop stage, whether the talk's answers and its text box are in the feed (the mock starts talking without them). */
   const [talkOpen, setTalkOpen] = useState(false);
+  /** ISK-269: 'แนะนำ' lines of the NPC replies we got, by the reply's entry seq (the feed draws them; a reload drops them). */
+  const [hints, setHints] = useState<ReadonlyMap<number, string>>(() => new Map());
+  const keepHint = ({ seq, hint }: NpcChatSent) => {
+    if (hint !== null) setHints((all) => new Map(all).set(seq, hint));
+  };
   const talk = (npc: { ref: string; name: string } | null) => {
     setChatWith(npc);
     setTalkOpen(npc !== null);
@@ -273,6 +295,14 @@ export function PlayRoom({
       {room && menuOpen && !compact && (
         <RoomMenu
           room={room}
+          {...(onLeaveRoom
+            ? {
+                onLeave: () => {
+                  setMenuOpen(false);
+                  askLeave('gear');
+                },
+              }
+            : {})}
           onBack={() => {
             setMenuOpen(false);
             onBack();
@@ -335,7 +365,7 @@ export function PlayRoom({
 
       {room && you && isPlayer && (() => {
         const chatFeed = (extra: { core: boolean; tail?: ReactNode }) => (
-          <ChatFeed entries={entries} day={room.day} placeId={you.place?.id ?? null} placeName={you.place?.name} astral={Boolean(you.astral)} acknowledged={acked} ownAction={you.action} self={data.character ?? undefined} voting={voting} live={live.current} {...extra} />
+          <ChatFeed entries={entries} day={room.day} placeId={you.place?.id ?? null} placeName={you.place?.name} astral={Boolean(you.astral)} acknowledged={acked} ownAction={you.action} self={data.character ?? undefined} voting={voting} live={live.current} hints={hints} {...extra} />
         );
         const sheets = (
           <>
@@ -395,7 +425,7 @@ export function PlayRoom({
                 <HitPin pinned={pinned} onAcknowledge={acknowledge} />
                 {chatFeed({
                   core: true,
-                  tail: talkOpen && talkNpc && chatWith ? <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => talk(null)} inline={{ self: data.character ?? undefined }} /> : undefined,
+                  tail: talkOpen && talkNpc && chatWith ? <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => talk(null)} onSent={keepHint} inline /> : undefined,
                 })}
               </>
             }
@@ -456,7 +486,7 @@ export function PlayRoom({
                   open: menuOpen,
                   onClose: () => setMenuOpen(false),
                   trigger: menuBtn,
-                  actions: { onHistory: () => setHistoryOpen(true), onBack, onGameList, onFeedback: () => setFeedbackOpen(true) },
+                  actions: { onHistory: () => setHistoryOpen(true), onBack, onGameList, onFeedback: () => setFeedbackOpen(true), ...(onLeaveRoom ? { onLeaveRoom: () => askLeave('phone') } : {}) },
                 }}
                 notices={notices}
                 feed={(open) => stageEl(open.tab, null)}
@@ -488,6 +518,7 @@ export function PlayRoom({
                     gameName={gameName}
                     menuOpen={menuOpen}
                     onMenu={() => setMenuOpen((v) => !v)}
+                    {...(onLeaveRoom ? { onLeave: () => askLeave('door') } : {})}
                     onPick={(kind, from) => {
                       mastFrom.current = from;
                       if (kind === 'skills') setSkillsOpen(true);
@@ -557,6 +588,11 @@ export function PlayRoom({
             />
           </div>
         </div>
+      )}
+      {leaveAsk && (
+        <ConfirmDialog title={t.top.leave.title} confirmLabel={t.top.leave.label} cancelLabel={t.top.leave.stay} onConfirm={() => { setLeaveAsk(null); onLeaveRoom?.(); }} onCancel={stayInRoom}>
+          {t.top.leave.text}
+        </ConfirmDialog>
       )}
       <FeedbackDialog apiBaseUrl={apiBaseUrl} token={token} page="play" open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </section>

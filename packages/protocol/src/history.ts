@@ -41,6 +41,8 @@ export const GameRevealPlayer = z.strictObject({
   /** Q-196: the karma tier word is the main label, the number goes small beside it. */
   karma: z.number().int(),
   karmaTier: z.string(),
+  /** ISK-240: end karma minus start karma (the start scenario's Start_Karma, 0 when unknown); the end page shows "กรรม +48". */
+  karmaDelta: z.number().int().optional(),
   /** null = the ending was not decided (a game ended before GEN-059). */
   outcome: PlayerEndingOutcome.nullable(),
   /** Where the character was first placed (จุดเกิด); null = not recorded. */
@@ -68,6 +70,8 @@ export type GameRevealPlayer = z.infer<typeof GameRevealPlayer>;
 export const GameReveal = z.strictObject({
   /** null = the ending was not decided (a game ended before GEN-059). */
   path: EndingPath.nullable(),
+  /** ISK-240: turns resolved in the whole game (a game closed on a turn does not count that turn). */
+  totalTurns: z.number().int().min(0).optional(),
   /** Join order. */
   players: z.array(GameRevealPlayer),
 });

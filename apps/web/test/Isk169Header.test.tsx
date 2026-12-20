@@ -44,7 +44,7 @@ describe('ISK-169 header', () => {
     expect(localStorage.getItem(TOKEN_KEY)).toBe(MOCK_TOKEN);
     fireEvent.click(btn);
     expect(btn.getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากเกม' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากห้อง' }));
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(await screen.findByLabelText('โค้ดเกม')).toBeTruthy();
     expect(loadKnownTokens()).toContain(MOCK_TOKEN);
@@ -58,7 +58,7 @@ describe('ISK-169 header', () => {
     const h = within(header()).getByRole('heading', { name: 'Isekai Chronicles' });
     expect(h.querySelector('svg')).not.toBeNull();
     expect(within(header()).queryByRole('button', { name: /นก/ })).toBeNull();
-    expect(within(header()).queryByRole('button', { name: 'ออกจากเกม' })).toBeNull();
+    expect(within(header()).queryByRole('button', { name: 'ออกจากห้อง' })).toBeNull();
     expect(within(header()).queryByRole('menuitem')).toBeNull();
   });
 
@@ -68,11 +68,11 @@ describe('ISK-169 header', () => {
     const btn = await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' });
     expect(within(header()).getByRole('button', { name: /เมนู/ })).toBeTruthy();
     fireEvent.click(btn);
-    expect(screen.getByRole('menuitem', { name: 'ออกจากเกม' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'ออกจากห้อง' })).toBeTruthy();
     act(() => {
       fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     });
-    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'ออกจากเกม' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'ออกจากห้อง' })).toBeNull());
     expect(btn.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(btn);
   });

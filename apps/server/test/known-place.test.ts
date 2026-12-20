@@ -23,8 +23,8 @@ describe('ISK-153 known_place', () => {
   const addGame = (id: string) => opened.sqlite.prepare('insert into game (id, invite_code, created_at) values (?, ?, ?)').run(id, `CODE-${id}`, 1);
   const addMember = (id: string, gameId: string, withCharacter = true) => {
     opened.sqlite
-      .prepare('insert into member (id, game_id, name, name_key, pin_hash, created_at) values (?, ?, ?, ?, ?, ?)')
-      .run(id, gameId, id, id, 'hash', 1);
+      .prepare('insert into member (id, game_id, name, name_key, created_at) values (?, ?, ?, ?, ?)')
+      .run(id, gameId, id, id, 1);
     if (withCharacter) opened.sqlite.prepare('insert into character (member_id, created_at) values (?, ?)').run(id, 1);
   };
   const rows = (gameId?: string) =>

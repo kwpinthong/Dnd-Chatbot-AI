@@ -111,8 +111,10 @@ function cannedLearning(req: AiCallRequest) {
 function cannedNpcChat(req: AiCallRequest) {
   const message = String((JSON.parse(req.messages[0]?.text ?? '{}') as { message?: unknown }).message ?? '');
   const asks = /ขอ|ให้|ซื้อ|ขาย/.test(message);
+  // ISK-271: a rewrite asked for a `repeat` gets another sentence, so a dev / e2e run does not loop on the same line.
+  const repeated = (req.messages.at(-1)?.text ?? '').includes('"rule":"repeat"');
   return {
-    reply: asks ? 'เรื่องนั้นพูดกันปากเปล่าไม่ได้หรอกนะ' : 'อืม ฟังดูน่าสนใจดี เล่าต่อสิ',
+    reply: repeated ? 'ข้าฟังเจ้าอยู่ ขอเวลาคิดสักครู่เถิด' : asks ? 'เรื่องนั้นพูดกันปากเปล่าไม่ได้หรอกนะ' : 'อืม ฟังดูน่าสนใจดี เล่าต่อสิ',
     suggestion: asks ? 'ถ้าอยากได้จริง ลองทำเป็น action ของเทิร์นนี้' : null,
     mood: 'same',
   };

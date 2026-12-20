@@ -3,12 +3,11 @@ import { basename, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { backupDatabase, integrityProblems, listBackups, listGameEndBackups, pruneBackups } from '../src/backup/backup.ts';
-import { hashPin } from '../src/auth/pin.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
 import { isReady, openRoom, type RoomClient } from './room-client.ts';
-import { CLOCK, CREATE_CODE, startedTable } from './visibility-fixture.ts';
+import { CLOCK, startedTable } from './visibility-fixture.ts';
 
 /** GEN-037 Q-185: one backup when a game ends, named as such and outside the rotating `keep`. */
 
@@ -70,7 +69,7 @@ describe('the server takes one when the game ends', { timeout: 60_000 }, () => {
   it('day 12 NOCTHERION turn 2 closes → finale → one gameend-finale backup holding the ended game; keep is untouched', async () => {
     const backups = join(dir, 'backups');
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), createCodeHash: await hashPin(CREATE_CODE), backup: { dir: backups, intervalMs: 3_600_000, keep: 1 } },
+      { host: '127.0.0.1', port: 0, dbPath: join(dir, 'isekai.sqlite'), backup: { dir: backups, intervalMs: 3_600_000, keep: 1 } },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {}, backupLog: (line) => lines.push(line) },
     );
     await until(() => listBackups(backups).length === 1);

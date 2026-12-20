@@ -13,6 +13,7 @@ const NPC_CHAT_TEXT = [
   '- player: the player you talk to ({{p:ref}} token and how they look / their social title).',
   '- scene: the place, the day, the period, the weather and who else is here.',
   '- recent: the last lines of your talk with this player (oldest first).',
+  '- said: what you already told this player; never repeat a sentence or its idea from said or recent. Answer the message first.',
   '- message: what the player says now. whisper: true = only the two of you hear it.',
   '',
   NPC_SPEECH_RULES,
@@ -42,6 +43,8 @@ export interface NpcChatContext {
   player: { token: string; look: string; socialTitle: string };
   scene: { place: string; day: number; period: Period; weather: Weather | null; playersHere: string[]; npcsHere: string[] };
   recent: { from: 'player' | 'npc'; text: string }[];
+  /** ISK-271: the latest lines this NPC said to this player (turn or chat, tokenised), oldest first. */
+  said: string[];
   message: string;
   whisper: boolean;
   /**

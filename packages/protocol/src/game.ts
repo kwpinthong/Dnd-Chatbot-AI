@@ -38,14 +38,14 @@ const gameName = z
   );
 
 /**
- * Body of POST /api/games. The creator joins the new game in the same call with `name` + `pin`
- * (like POST /api/join): the GM when `humanGm`, otherwise its first player. ISK-017: every setting is given here
+ * Body of POST /api/games. The creator joins the new game in the same call with `name` (like POST /api/join; ISK-259:
+ * no PIN, an old client's `pin` is stripped): the GM when `humanGm`, otherwise its first player. ISK-017: every setting is given here
  * once and locked; nobody edits the game afterwards (no owner).
- * `createCode` is the server-level secret (Q-021), not the game's invite code.
+ * ISK-244: no create code (anyone may create, 5 rooms a day per IP) and no scenario (a new game always starts with the
+ * default one; the Human GM edits it after creating). An old client's `createCode` / `scenario` is stripped, not refused.
  */
 export const CreateGameRequest = z
   .object({
-    createCode: z.string({ error: 'กรุณาใส่ create code' }).min(1, 'กรุณาใส่ create code').max(200, 'create code ยาวเกินไป'),
     gameName,
     mode: z.enum(GameMode.options, { error: 'เลือกโหมด Online หรือเล่นคนเดียว' }),
     humanGm: z.boolean({ error: 'เลือกว่ามี GM คนหรือไม่' }),
@@ -54,19 +54,12 @@ export const CreateGameRequest = z
     /** GEN-177: absent = the server default (set at /admin). */
     tone: GameTone.optional(),
     name: JoinRequest.shape.name,
-    pin: JoinRequest.shape.pin,
     /** GEN-082 / GEN-083: the creator's player code (kept only as its HMAC); finds the memory's source games. */
     playerCode: z.string().trim().max(64, 'รหัสผู้เล่นยาวได้ไม่เกิน 64 ตัวอักษร').optional(),
     /** GEN-201: the creator's "ไม่ต้องเก็บสไตล์ของฉัน" tick, like the join form's. */
     noStyle: z.boolean().optional(),
     /** GEN-083: absent = off. */
     memory: GameMemorySetting.optional(),
-    /**
-     * ISK-017: the game's `Scenario`, set once here (as the old PUT /api/game/scenario took it); absent = the default.
-     * Typed unknown: the server checks it with parseScenario (one message per field), and the contract's number scan
-     * would read the Scenario's own reputation rule as a leak.
-     */
-    scenario: z.unknown().optional(),
   })
   .refine((v) => !(v.mode === 'single' && v.humanGm), {
     path: ['humanGm'],
@@ -87,7 +80,10 @@ export function createGameFieldErrors(input: unknown): Partial<Record<CreateGame
   return errors;
 }
 
-/** ISK-017: body of POST /api/game/ready (players only, in the lobby). The game starts by itself once everyone is ready. */
+/**
+ * ISK-017: body of POST /api/game/ready (players only, in the lobby). ISK-232: a Single game (no Human GM) starts by
+ * itself once its player is ready; any other game waits for the owner's POST /api/game/start.
+ */
 export const GameReadyRequest = z.object({ ready: z.boolean() });
 export type GameReadyRequest = z.infer<typeof GameReadyRequest>;
 
@@ -119,6 +115,13 @@ export const GameView = z.object({
   status: z.enum(['lobby', 'started']),
   startedAt: z.string().nullable(),
   you: z.object({ memberId: z.string(), role: MemberRole }),
+  /**
+   * ISK-232: the room's owner (the creator; a kicked owner hands it to the earliest active player) and whether the
+   * caller is that owner: only they start the game (POST /api/game/start). The server always sends both; optional
+   * for older web fixtures.
+   */
+  ownerMemberId: z.string().optional(),
+  youAreOwner: z.boolean().optional(),
   members: z.array(GameMember),
   players: z.object({ count: z.number().int(), min: z.number().int(), max: z.number().int() }),
   /**

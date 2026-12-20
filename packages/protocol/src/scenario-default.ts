@@ -1,4 +1,11 @@
-import { Scenario, type ScenarioInput } from './scenario.ts';
+import type { Weather } from '@isekai/rules';
+import { Scenario, type Phase, type ScenarioInput } from './scenario.ts';
+
+/**
+ * ISK-239: one row of an NPC's schedule, moved from the sheet's NPC_Schedule tab (apps/server/assets/npc-schedule.json)
+ * into the scenario. `condition` is the sheet's karma condition ('' = none).
+ */
+const at = (locationId: string, periods: Phase[], weathers: Weather[], note = '', condition = '') => ({ locationId, periods, weathers, note, condition });
 
 /*
  * Default scenario "เมืองก่อนอุกกาบาต" (GEN-071). The sheet "Asset Isekai v1.0" is the source of truth
@@ -25,6 +32,8 @@ const template: ScenarioInput = {
   locations: [
     {
       id: 'inn',
+      dayNote: 'เช้า–บ่าย: ศูนย์รวมรับงานและฝึกฝน / ฝนตก: คนแน่นขนัดเหมาะฟังข่าวลือ',
+      nightNote: 'ค่ำ: นักผจญภัยสังสรรค์และสร้างพันธมิตร',
       name: 'โรงเตี๊ยมและกิลด์นักเดินทาง',
       restQuality: 'good',
       safety: 'safe',
@@ -33,6 +42,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'fountain',
+      dayNote: 'เช้า (แดดจ้า): คึกคักที่สุด จุดแจกขนมปังวันที่ 1 / บ่าย (ฝนตก): ร้างผู้คน เหลือคนเร่ร่อนหลบฝนใต้ซุ้มประตู',
+      nightNote: 'ค่ำ: จุดนัดพบลับ',
       name: 'น้ำพุกลางเมือง',
       restQuality: 'normal',
       safety: 'normal',
@@ -41,6 +52,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'temple',
+      dayNote: 'เช้า (แดดจ้า): พิธีสวดเปิดสาธารณะ / บ่าย (ฝนตก): เปิดรับผู้บาดเจ็บ',
+      nightNote: 'ค่ำ (คืนเดือนมืด): ปิดประตูใหญ่ เปิดทางลับลงแท่นพิธีใต้ดิน',
       name: 'โบสถ์',
       restQuality: 'normal',
       safety: 'normal',
@@ -49,6 +62,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'church-crypt',
+      dayNote: 'เช้า–บ่าย: เงียบร้าง ทางลับปิด',
+      nightNote: 'ค่ำ (คืนเดือนมืด): ลัทธิเปิดทางลับและประกอบพิธีที่แท่นใต้ดิน',
       name: 'โบสถ์ (ชั้นใต้ดิน)',
       restQuality: 'poor',
       safety: 'restricted',
@@ -57,6 +72,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'community',
+      dayNote: 'เช้า–บ่าย (แดดจ้า): ชาวบ้านทำงานบ้านและค้าขายเล็กๆ / ฝนตก: ทุกคนอยู่ในบ้าน ตรอกร้าง / วันที่ 7: ชาวบ้านตื่นตระหนก ต้องการคนช่วยพาไปโบสถ์',
+      nightNote: 'ค่ำ: ไฟตะเกียงตามหน้าต่าง ข่าวลือกระจายตามบ้าน',
       name: 'ย่านชุมชน',
       restQuality: 'normal',
       safety: 'normal',
@@ -65,6 +82,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'forest',
+      dayNote: 'เช้า (หมอกลงจัด): เสี่ยงหลงทาง (Stamina -5) / บ่าย (แดดจ้า): เก็บสมุนไพรและล่าสัตว์',
+      nightNote: 'ค่ำหรือฝนตก: อันตรายสูงสุด สัตว์อสูรออกหากิน',
       name: 'ป่า',
       restQuality: 'poor',
       safety: 'danger',
@@ -73,6 +92,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'farmland',
+      dayNote: 'เช้า–บ่าย (แดดจ้า): ชาวนาทำงานหนัก / ฝนตก: พื้นดินโคลนแฉะเดินทางลำบาก',
+      nightNote: 'ค่ำ: เงียบสงัด ลัทธิลักลอบขนเสบียง',
       name: 'แปลงเกษตรกรรม',
       restQuality: 'normal',
       safety: 'normal',
@@ -81,6 +102,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'theater',
+      dayNote: 'เช้า: ปิดทำการ / บ่าย (ฝนตก): ที่หลบฝนของเหล่าผู้ดี',
+      nightNote: 'ค่ำ: เปิดการแสดงใหญ่ เต็มไปด้วยขุนนาง',
       name: 'โรงละคร',
       restQuality: 'normal',
       safety: 'normal',
@@ -89,6 +112,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'manor',
+      dayNote: 'เช้า–บ่าย: เปิดรับเรื่องร้องเรียนเฉพาะผู้มีใบเบิกทาง',
+      nightNote: 'ค่ำ (ฝนตก/ลมแรง): ยามเฝ้าหละหลวมลง',
       name: 'เคหาสน์เจ้าเมือง',
       restQuality: 'normal',
       safety: 'restricted',
@@ -97,6 +122,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'market',
+      dayNote: 'เช้า–บ่าย (แดดจ้า): ย่านการค้าปกติ',
+      nightNote: 'ค่ำ: ตลาดมืดเปิดทำการ ต้องใช้รหัสผ่านหรือค่ากรรมติดลบจึงจะเข้าได้',
       name: 'ย่านการค้า-ตลาดมืด',
       restQuality: 'normal',
       safety: 'normal',
@@ -105,6 +132,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'barracks',
+      dayNote: 'เช้า–บ่าย (แดดจ้า): ทหารฝึกซ้อมรบ / ฝนตก: ย้ายเข้าฝึกในโรงเรือน',
+      nightNote: 'ค่ำ: เปลี่ยนเวรยาม',
       name: 'ค่ายทหารป้องกันเมือง',
       restQuality: 'normal',
       safety: 'restricted',
@@ -113,6 +142,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'sea',
+      dayNote: 'เช้า (แดดจ้า): เรือประมงเทียบท่า / บ่าย (ลมแรง/หมอกลง): คลื่นลมแปรปรวน',
+      nightNote: 'ค่ำ (คืนเดือนมืด): ลัทธิแอบใช้เรือเล็กขนเครื่องสังเวย',
       name: 'ทะเล',
       restQuality: 'poor',
       safety: 'danger',
@@ -121,6 +152,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'dawn-church',
+      dayNote: 'เช้าตรู่ (แดดจ้า): แสงแรกส่องแท่นบูชา เพิ่มพลังสาย Good และ Neutral / บ่าย: เงียบสงบ',
+      nightNote: 'ค่ำ (คืนฟ้าโปร่ง): หอดูดาวเปิดใช้งาน',
       name: 'โบสถ์แห่งรุ่งอรุณ',
       restQuality: 'normal',
       safety: 'normal',
@@ -129,6 +162,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'clinic',
+      dayNote: 'เช้า–บ่าย: เปิดรักษาผู้ป่วยทั่วไป / ฝนตกหรือวันที่ 5–7: ผู้บาดเจ็บล้นโรงพยาบาล',
+      nightNote: 'ค่ำ: เวรเฝ้าไข้',
       name: 'สถานพยาบาลกลาง',
       restQuality: 'excellent',
       safety: 'safe',
@@ -137,6 +172,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'library',
+      dayNote: 'เช้า–บ่าย (แดดจ้า): เปิดให้ประชาชนค้นคว้าทั่วไป / ฝนตก: บรรยากาศเงียบสงัดเหมาะอ่านตำราลึก',
+      nightNote: 'คืนฟ้าโปร่ง: หอดูดาวชั้นบนเปิดรับแสงดาว',
       name: 'หอสมุดหลวง',
       restQuality: 'normal',
       safety: 'normal',
@@ -145,6 +182,8 @@ const template: ScenarioInput = {
     },
     {
       id: 'astral-rift',
+      dayNote: 'ไร้สภาพอากาศปกติ (เวลาหยุดนิ่ง)',
+      nightNote: 'เข้าถึงได้เฉพาะคืนฟ้าโปร่งผ่านปริศนาหอสมุดหลวง',
       name: 'มิติพิศวง (The Astral Rift)',
       restQuality: 'normal',
       safety: 'safe',
@@ -156,12 +195,73 @@ const template: ScenarioInput = {
   // `name` is the real name; grade B keeps it hidden behind `alias` until affinity +9. `alias` = the sheet's
   // Public_Alias (Q-161): what players see before they learn the truth, with no spoilers.
   npcs: [
-    { id: 'beggar', name: 'โนอา', alias: 'เด็กขอทานตาบอดข้างหนึ่ง', rank: 'F', locationId: 'fountain' },
-    { id: 'amnesiac', name: 'ลูเซีย', alias: 'หญิงสาวผู้พกนาฬิกาพกตาย', rank: 'F', locationId: 'fountain' },
-    { id: 'nun', name: 'ซิสเตอร์เอเลน่า', alias: 'แม่ชีผู้เหนื่อยล้าแห่งโบสถ์เก่า', rank: 'B', locationId: 'temple' },
-    { id: 'guard', name: 'จ่าสิบเอกการ์เร็ต', otherNames: ['การ์เร็ต'], alias: 'ทหารยามหน้าตาบึ้งตึง', rank: 'B', locationId: 'barracks' },
-    { id: 'cloaked-man', name: 'วิคเตอร์', alias: 'ชายชุดคลุมมอมแมมในตรอกมืด', rank: 'B', locationId: 'market' },
-    { id: 'merchant', name: 'มาร์คัส', alias: 'พ่อค้าเร่ผู้สวมแว่นหนา', rank: 'B', locationId: 'market' },
+    // ISK-239: `occupation` / `faction` are written from the NPC tab's Lore + Alignments; `schedule` = the NPC's rows of the
+    // NPC_Schedule tab (apps/server/assets/npc-schedule.json), by NPC name, each place by its Location name.
+    {
+      id: 'beggar',
+      name: 'โนอา',
+      alias: 'เด็กขอทานตาบอดข้างหนึ่ง',
+      rank: 'F',
+      locationId: 'fountain',
+      occupation: 'เด็กขอทาน',
+      faction: 'เป็นกลาง',
+      schedule: [at('fountain', ['SOLARION', 'HESPERION'], [], '"ช่วงบ่าย-ค่ำ"'), at('clinic', [], ['Rain'], '"ช่วงฝนตก" (ทุกช่วง) — ฝนตกชนะตารางที่น้ำพุ?')],
+    },
+    {
+      id: 'amnesiac',
+      name: 'ลูเซีย',
+      alias: 'หญิงสาวผู้พกนาฬิกาพกตาย',
+      rank: 'F',
+      locationId: 'fountain',
+      occupation: 'หญิงสาวความจำเสื่อม',
+      faction: 'เป็นกลาง',
+      schedule: [at('fountain', ['SOLARION'], [])],
+    },
+    {
+      id: 'nun',
+      name: 'ซิสเตอร์เอเลน่า',
+      alias: 'แม่ชีผู้เหนื่อยล้าแห่งโบสถ์เก่า',
+      rank: 'B',
+      locationId: 'temple',
+      occupation: 'แม่ชีดูแลสถานพยาบาล',
+      faction: 'ศาสนจักร',
+      schedule: [at('temple', ['EOSORIA', 'SOLARION'], [], '⚠ ชนกับสถานพยาบาล SOLARION'), at('clinic', ['SOLARION'], [], '⚠ ชนกับโบสถ์ SOLARION')],
+    },
+    {
+      id: 'guard',
+      name: 'จ่าสิบเอกการ์เร็ต',
+      otherNames: ['การ์เร็ต'],
+      alias: 'ทหารยามหน้าตาบึ้งตึง',
+      rank: 'B',
+      locationId: 'barracks',
+      occupation: 'ทหารยามประตูเมือง',
+      faction: 'ฝ่ายเมือง',
+      schedule: [at('inn', ['SOLARION'], [], '⚠ ชนกับค่ายทหาร SOLARION — เลือกที่เดียว'), at('barracks', ['EOSORIA', 'SOLARION'], [], '⚠ ชนกับโรงเตี๊ยม SOLARION')],
+    },
+    {
+      id: 'cloaked-man',
+      name: 'วิคเตอร์',
+      alias: 'ชายชุดคลุมมอมแมมในตรอกมืด',
+      rank: 'B',
+      locationId: 'market',
+      occupation: 'นายหน้าค้าข่าวเถื่อน',
+      faction: 'ใต้ดิน',
+      schedule: [at('market', ['SOLARION', 'HESPERION'], [], '"บ่ายแก่–ค่ำ"')],
+    },
+    {
+      id: 'merchant',
+      name: 'มาร์คัส',
+      alias: 'พ่อค้าเร่ผู้สวมแว่นหนา',
+      rank: 'B',
+      locationId: 'market',
+      occupation: 'พ่อค้าวัตถุโบราณ',
+      faction: 'เป็นกลาง',
+      schedule: [
+        at('forest', ['EOSORIA', 'SOLARION'], ['Clear'], '⚠ ชนกับย่านการค้า EOSORIA, SOLARION — อาจให้ป่าเฉพาะตอนแดดจ้า'),
+        at('market', ['EOSORIA', 'SOLARION'], [], '⚠ ชนกับป่า (ดูแถวป่า)'),
+        at('library', [], ['Rain'], '"ช่วงฝนตก"'),
+      ],
+    },
     {
       id: 'noble',
       name: 'ลอร์ดจูเลียน แวนเดอร์บิลต์',
@@ -169,6 +269,9 @@ const template: ScenarioInput = {
       alias: 'ขุนนางผู้มาเยือน',
       rank: 'A',
       locationId: 'manor',
+      occupation: 'ขุนนางผู้ตรวจการลับ',
+      faction: 'ฝ่ายเมือง',
+      schedule: [at('theater', ['HESPERION'], []), at('manor', ['EOSORIA', 'SOLARION'], [])],
     },
     {
       id: 'archbishop',
@@ -177,12 +280,62 @@ const template: ScenarioInput = {
       alias: 'นักบวชผู้ใจบุญประจำเมือง',
       rank: 'A',
       locationId: 'temple',
+      occupation: 'อาร์คบิชอปประจำเมือง',
+      faction: 'ศาสนจักร',
+      schedule: [
+        at('fountain', ['EOSORIA'], ['Clear'], '"ช่วงเช้าแดดจ้า"'),
+        at('temple', ['HESPERION', 'NOCTHERION'], ['Dark Night'], '"ค่ำคืนเดือนมืด" — ตีความ ค่ำ = HESPERION + NOCTHERION'),
+      ],
       gmNote: 'ผู้นำนักบวชลัทธิประจำเมือง',
     },
-    { id: 'archivist', name: 'เลดี้เซเรน่า', otherNames: ['เซเรน่า'], alias: 'สตรีผู้ดูแลหอจดหมายเหตุ', rank: 'A', locationId: 'library' },
-    { id: 'light-spirit', name: 'ออเรเลีย', alias: 'ภูตแห่งแสงในแท่นบูชา', rank: 'S', locationId: 'dawn-church' },
-    { id: 'dark-spirit', name: 'น็อกทิส', alias: 'เงาในรอยแยกใต้แท่นพิธี', rank: 'S', locationId: 'church-crypt' },
-    { id: 'horizon-watcher', name: 'แอสทรา', alias: 'ผู้เฝ้ามองเส้นขอบฟ้า', rank: 'S', locationId: 'sea' },
+    {
+      id: 'archivist',
+      name: 'เลดี้เซเรน่า',
+      otherNames: ['เซเรน่า'],
+      alias: 'สตรีผู้ดูแลหอจดหมายเหตุ',
+      rank: 'A',
+      locationId: 'library',
+      occupation: 'ผู้ดูแลหอจดหมายเหตุ',
+      faction: 'เป็นกลาง',
+      schedule: [
+        at('theater', ['HESPERION', 'NOCTHERION'], ['Clear Night'], '⚠ ชนกับโบสถ์แห่งรุ่งอรุณคืนฟ้าโปร่ง'),
+        at('dawn-church', ['HESPERION', 'NOCTHERION'], ['Clear Night'], '⚠ ชนกับโรงละคร'),
+        at('library', ['EOSORIA', 'SOLARION'], []),
+      ],
+    },
+    {
+      id: 'light-spirit',
+      name: 'ออเรเลีย',
+      alias: 'ภูตแห่งแสงในแท่นบูชา',
+      rank: 'S',
+      locationId: 'dawn-church',
+      occupation: 'ภูตผู้นำพาแสงสว่าง',
+      faction: 'อื่นๆ',
+      schedule: [at('dawn-church', ['EOSORIA'], ['Clear'])],
+    },
+    {
+      id: 'dark-spirit',
+      name: 'น็อกทิส',
+      alias: 'เงาในรอยแยกใต้แท่นพิธี',
+      rank: 'S',
+      locationId: 'church-crypt',
+      occupation: 'ภูตรับใช้แห่งความมืด',
+      faction: 'อื่นๆ',
+      schedule: [at('temple', ['HESPERION', 'NOCTHERION'], [], 'ผู้เล่นต้อง karma < -50 จึงพบ', 'karma < -50')],
+    },
+    {
+      id: 'horizon-watcher',
+      name: 'แอสทรา',
+      alias: 'ผู้เฝ้ามองเส้นขอบฟ้า',
+      rank: 'S',
+      locationId: 'sea',
+      occupation: 'ผู้เฝ้ามองเส้นขอบฟ้า',
+      faction: 'อื่นๆ',
+      schedule: [
+        at('sea', ['HESPERION', 'NOCTHERION'], ['Clear Night'], '"ค่ำคืนฟ้าโปร่งไร้เมฆบนหน้าผาหิน"'),
+        at('astral-rift', [], [], 'ประจำการตลอดเวลา (Period ว่าง = ทุกช่วง)'),
+      ],
+    },
   ],
   // Sheet World_Timeline tab, word for word: Event_Name = title, Player_Intervention_Effects =
   // interventionEffects, World_Drift_If_Ignored = outcome (what happens if nobody steps in),

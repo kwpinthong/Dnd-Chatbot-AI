@@ -23,30 +23,10 @@ export function normalizeInviteCode(raw: string): string {
   return raw.replace(/[\s-]+/gu, '').toUpperCase();
 }
 
-const PIN_MESSAGE = 'PIN ต้องเป็นตัวเลข 4-6 หลัก';
-const PIN_THAI_KEYBOARD_MESSAGE = `${PIN_MESSAGE} (แป้นพิมพ์อาจเป็นภาษาไทย ลองสลับเป็นภาษาอังกฤษ)`;
-const THAI_DIGIT_ZERO = 0x0e50;
-
 /**
- * How a typed PIN is read (GEN-092): outer whitespace off and Thai digits ๐-๙ as 0-9, so a PIN
- * typed on a Thai keyboard is the same PIN as the Arabic one. Anything else is left for the check.
+ * Body of POST /api/join (ISK-259: no PIN; the room code + the name are the seat, and the same name again is the same
+ * member). An old client's `pin` is stripped, not refused.
  */
-export function normalizePin(raw: string): string {
-  return raw.trim().replace(/[๐-๙]/gu, (digit) => String(digit.charCodeAt(0) - THAI_DIGIT_ZERO));
-}
-
-const pin = z
-  .string({ error: PIN_MESSAGE })
-  .transform(normalizePin)
-  .pipe(
-    z.string().superRefine((value, ctx) => {
-      if (/^[0-9]{4,6}$/.test(value)) return;
-      // Thai letters here mostly mean the number row was typed with the Thai layout (ๅ/-ภถ...).
-      ctx.addIssue({ code: 'custom', message: /[฀-๿]/u.test(value) ? PIN_THAI_KEYBOARD_MESSAGE : PIN_MESSAGE });
-    }),
-  );
-
-/** Body of POST /api/join. PIN is a string so leading zeros survive. */
 export const JoinRequest = z.object({
   inviteCode: z
     .string({ error: 'กรุณาใส่โค้ดเกม' })
@@ -61,7 +41,6 @@ export const JoinRequest = z.object({
         .min(1, 'กรุณาใส่ชื่อผู้เล่น')
         .refine((name) => [...name].length <= NAME_MAX_LENGTH, `ชื่อยาวได้ไม่เกิน ${NAME_MAX_LENGTH} ตัวอักษร`),
     ),
-  pin,
 });
 export type JoinRequest = z.infer<typeof JoinRequest>;
 
@@ -106,11 +85,11 @@ export const ApiError = z.discriminatedUnion('code', [
   /** 400. `fields` maps request field names to their first error. */
   z.object({ code: z.literal('invalid_input'), message: z.string(), fields: z.record(z.string(), z.string()) }),
   z.object({ code: z.literal('game_not_found'), message: z.string() }),
-  z.object({ code: z.literal('wrong_pin'), message: z.string(), attemptsLeft: z.number().int() }),
-  z.object({ code: z.literal('locked'), message: z.string(), retryAt: z.string() }),
   z.object({ code: z.literal('unauthorized'), message: z.string() }),
-  /** 401 (ISK-021): a token was sent but is unknown or expired; join again with name + PIN for the same member. */
+  /** 401 (ISK-021): a token was sent but is unknown or expired; join again with the room code + name for the same member. */
   z.object({ code: z.literal('session_expired'), message: z.string() }),
+  /** 410 (ISK-233): the room's owner deleted this game before it started; the token will never work again. */
+  z.object({ code: z.literal('game_deleted'), message: z.string() }),
   /** 403: the owner removed this member; the name cannot join this game again. */
   z.object({ code: z.literal('kicked'), message: z.string() }),
   /** 409: no room for another player (Online has 6, Single has its 1). */
@@ -123,12 +102,10 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('join_closed_day'), message: z.string() }),
   /** 409 (ISK-015): the game has ended (finale / game over); POST /api/join and POST /api/game/spawn. */
   z.object({ code: z.literal('game_ended'), message: z.string() }),
-  /** 403: wrong create code (POST /api/games). */
-  z.object({ code: z.literal('wrong_create_code'), message: z.string() }),
-  /** 429: too many wrong create codes on this server; try again after `retryAt`. */
+  /** 429 (ISK-244, POST /api/games): this IP created 5 rooms today (Asia/Bangkok day); `retryAt` = the next midnight there. */
+  z.object({ code: z.literal('create_limit'), message: z.string(), retryAt: z.string() }),
+  /** 429: too many wrong admin codes from this IP; try again after `retryAt`. */
   z.object({ code: z.literal('too_many_attempts'), message: z.string(), retryAt: z.string() }),
-  /** 503: the server has no CREATE_CODE_HASH, so nobody can create a game. */
-  z.object({ code: z.literal('create_disabled'), message: z.string() }),
   /** 403 (GEN-061): wrong admin code at POST /api/admin/session. */
   z.object({ code: z.literal('wrong_admin_code'), message: z.string() }),
   /** 503 (GEN-061): the server has no ADMIN_CODE_HASH, so nobody can open the AI usage dashboard. */
@@ -141,13 +118,17 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('not_allowed'), message: z.string() }),
   /** 409 from POST /api/game/start; `reasons` lists what is missing (Thai, one line each). */
   z.object({ code: z.literal('cannot_start'), message: z.string(), reasons: z.array(z.string()) }),
+  /** 403 from POST /api/game/start (ISK-232): only the room's owner starts the game. */
+  z.object({ code: z.literal('not_owner'), message: z.string() }),
+  /** 409 from POST /api/game/start (ISK-232): a player is not ready yet, or the game cannot start (`startBlockers`). */
+  z.object({ code: z.literal('not_ready'), message: z.string() }),
   /** 409 from POST /api/game/ready (ISK-017): only a player of a game still in the lobby can be ready. */
   z.object({ code: z.literal('not_in_lobby'), message: z.string() }),
   /** 409 from POST /api/game/rematch-ready (ISK-023): the round has not ended yet (finale, game over or closed). */
   z.object({ code: z.literal('not_ended'), message: z.string() }),
   /** 409 from POST /api/game/rematch-ready (ISK-023): a newer round of this room exists already. */
   z.object({ code: z.literal('not_latest_round'), message: z.string() }),
-  /** 503 from POST /api/games, POST /api/game/ready and POST /api/game/rematch-ready: the AI GM provider is not ready (e.g. no API key). */
+  /** 503 from POST /api/games, POST /api/game/ready, POST /api/game/start and POST /api/game/rematch-ready: the AI GM provider is not ready (e.g. no API key). */
   z.object({ code: z.literal('ai_not_ready'), message: z.string() }),
   /** 409: this member already has a character in this game (one per member per game). */
   z.object({ code: z.literal('character_exists'), message: z.string() }),
@@ -181,6 +162,8 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('already_kicked'), message: z.string() }),
   /** 409 (ISK-001): the server owner closed this game; nothing changes any more. */
   z.object({ code: z.literal('game_closed'), message: z.string() }),
+  /** ISK-240: PUT /api/game/rating more than 24 h after the game ended. */
+  z.object({ code: z.literal('rating_locked'), message: z.string() }),
   /** 404 (ISK-001): the game was closed before it was played, so it has no end page. */
   z.object({ code: z.literal('not_started'), message: z.string() }),
   /** 400 (ISK-010): POST /api/feedback with no text, too long a text, or a type / page outside the lists. */

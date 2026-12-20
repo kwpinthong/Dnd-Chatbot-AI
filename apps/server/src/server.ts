@@ -100,6 +100,8 @@ export interface ServerOptions {
   rng?: Rng | null;
   /** The built web app (apps/web/dist) to serve from the same origin (Q-162); left out = API only (tests). */
   webDistDir?: string;
+  /** ISK-244: rooms one client IP may create per Bangkok day (default 5); tests that create more from one address raise it. */
+  createLimitPerDay?: number;
 }
 
 export async function startServer(config: ServerConfig, options: ServerOptions = {}): Promise<RunningServer> {
@@ -129,7 +131,11 @@ export async function startServer(config: ServerConfig, options: ServerOptions =
     ...(options.onAiBudgetReached ? { onBudgetReached: options.onAiBudgetReached } : {}),
   });
 
-  const app = Fastify({ logger: false });
+  // ISK-244: request.ip trusts exactly one proxy hop (Railway's edge, the socket peer), so it is the address that hop
+  // appended to X-Forwarded-For, never an entry the client wrote itself. This Fastify ignores a number (`trustProxy: 1`
+  // now trusts nothing), so the same rule is a function: hop 0 = the socket peer. Only POST /api/games reads request.ip
+  // (the admin login keeps Q-170's clientIp).
+  const app = Fastify({ logger: false, trustProxy: (_address: string, hop: number) => hop < 1 });
   // Every route, so the GEN-050 scan test can check it covers all of them (a new route cannot slip by).
   const routes: string[] = [];
   app.addHook('onRoute', (route) => {
@@ -168,7 +174,7 @@ export async function startServer(config: ServerConfig, options: ServerOptions =
     },
     assets,
     rng: options.rng === undefined ? new CryptoRng() : options.rng,
-    ...(config.createCodeHash ? { createCodeHash: config.createCodeHash } : {}),
+    ...(options.createLimitPerDay !== undefined ? { createLimitPerDay: options.createLimitPerDay } : {}),
   });
   registerTimelineRoutes(app, db, now);
   registerVisibilityRoutes(app, db, now, assets);

@@ -3,14 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest } from '../src/ai/provider.ts';
 import { createMockProvider, type MockProvider } from '../src/ai/providers/mock.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { loadConfig } from '../src/config.ts';
 import { extractDue } from '../src/learning/extract.ts';
 import { ensurePhaseState, insertEntry, recordAction, savePhaseState } from '../src/room/store.ts';
 import { getGameScenario } from '../src/scenario/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
 import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE, startedTable, type Table } from './visibility-fixture.ts';
+import { CLOCK, startedTable, type Table } from './visibility-fixture.ts';
 
 /**
  * GEN-080: the lore + feedback_note extract of an ended game (ADR "Learning Across Games" + Revised GEN-108). No score
@@ -58,7 +58,7 @@ describe('GEN-080 learning extract (lore + feedback_note)', { timeout: 120_000 }
       },
     };
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${tmp.dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: config, aiProvider: wrapped, aiLog: (line) => logs.push(line), rng: null },
     );
   }
@@ -114,7 +114,7 @@ describe('GEN-080 learning extract (lore + feedback_note)', { timeout: 120_000 }
     // The finale narration (the epilogue on the end page) names the NPC and the lobby name of A.
     insertEntry(server!.orm, gameId, { kind: 'narration', meta: { finale: true }, at, locationId: null, text: `เมืองรอดเพราะ ${npc.name} และนก ยืนอยู่หน้าโบสถ์` }, [t.a.memberId, t.b.memberId], CLOCK);
     if (end) {
-      db.prepare("insert into game_ending (game_id, reason, path, outcomes, narrated_at, created_at) values (?, 'finale', 'good', ?, 0, 0)").run(gameId, JSON.stringify({ [t.a.memberId]: 'survived', [t.b.memberId]: 'defeated' }));
+      db.prepare("insert into game_ending (game_id, reason, path, outcomes, narrated_at, created_at) values (?, 'finale', 'good', ?, 0, ?)").run(gameId, JSON.stringify({ [t.a.memberId]: 'survived', [t.b.memberId]: 'defeated' }), CLOCK);
       savePhaseState(server!.orm, gameId, { ...ensurePhaseState(server!.orm, gameId, CLOCK), day: 12, phase: 'NOCTHERION', turn: 2, status: 'finale' }, CLOCK);
     }
     return { t, gameId, npc };

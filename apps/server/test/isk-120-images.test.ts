@@ -6,12 +6,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
-import { hashPin } from '../src/auth/pin.ts';
+import { hashSecret } from '../src/auth/pin.ts';
 import { backupDatabase } from '../src/backup/backup.ts';
 import { migrationsFolder } from '../src/db/client.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
-import { makeTempDir } from './helpers.ts';
-import { CLOCK, CREATE_CODE } from './visibility-fixture.ts';
+import { makeTempDir, UNDO_ISK_259 } from './helpers.ts';
+import { CLOCK } from './visibility-fixture.ts';
 
 // ISK-120: the server owner uploads a PNG / WebP (≤ 200 KB) kept in the DB (so in the backup); anyone reads it back.
 
@@ -47,7 +47,7 @@ describe('ISK-120 uploaded images', { timeout: 60_000 }, () => {
 
   async function boot() {
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, createCodeHash: await hashPin(CREATE_CODE), adminCodeHash: await hashPin(ADMIN_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: `${dir}/isekai.sqlite`, adminCodeHash: await hashSecret(ADMIN_CODE) },
       { now: () => CLOCK, ai: loadAiConfig({ AI_PROVIDER: 'mock' }), aiLog: () => {} },
     );
   }
@@ -60,9 +60,9 @@ describe('ISK-120 uploaded images', { timeout: 60_000 }, () => {
     const res = await server!.app.inject({
       method: 'POST',
       url: '/api/games',
-      payload: { createCode: CREATE_CODE, gameName: 'รูป', mode: 'online', humanGm: false, name: 'นก', pin: '1234' },
+      payload: { gameName: 'รูป', mode: 'online', humanGm: false, name: 'นก' },
     });
-    expect(res.statusCode, res.body).toBe(200);
+    expect(res.statusCode, res.body).toBe(201);
     return res.json<{ token: string }>().token;
   }
   const upload = (payload: Buffer, contentType: string, token?: string) =>
@@ -185,11 +185,16 @@ describe('ISK-120 uploaded images', { timeout: 60_000 }, () => {
     const sqlite = new Database(`${dir}/isekai.sqlite`);
     sqlite.exec('drop table image_asset');
     // Drizzle only runs migrations newer than the last applied one, so the later ones (ISK-153's known places) go too.
+    sqlite.exec('drop table npc_sighting');
+    sqlite.exec('drop table player_sighting');
     sqlite.exec('drop table known_place');
     sqlite.exec('drop table player_style_item_pref');
+    sqlite.exec('drop table deleted_game_session');
+    // ISK-259 dropped the PIN: its columns and table come back so its migration runs again (and empties them).
+    for (const statement of UNDO_ISK_259) sqlite.exec(statement);
     const undone = journal.entries.filter((e) => e.when >= when).length;
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(when).changes).toBe(undone);
-    const tables = (sqlite.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'").all() as { name: string }[]).map((t) => t.name);
+    const tables = (sqlite.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%' and name != 'pin_failure'").all() as { name: string }[]).map((t) => t.name);
     const counts = () => Object.fromEntries(tables.map((t) => [t, (sqlite.prepare(`select count(*) as n from "${t}"`).get() as { n: number }).n]));
     const old = counts();
     expect(old['game']).toBeGreaterThan(0);

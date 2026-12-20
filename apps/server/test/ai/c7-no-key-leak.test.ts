@@ -2,14 +2,12 @@ import { CreateGameResponse } from '@isekai/protocol';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { providerFor } from '../../src/ai/registry.ts';
-import { hashPin } from '../../src/auth/pin.ts';
 import { startServer, type RunningServer } from '../../src/server.ts';
 import { makeTempDir } from '../helpers.ts';
 import { startAnthropicStub, type AnthropicStub } from './anthropic-stub.ts';
 import { aiConfig, makeService, NAME_CANARY, trigger, usageRows, type ServiceHarness } from './fixtures.ts';
 
 /** Looks like a real key (built from parts so the repo secret scan does not flag this file). */
-const CREATE_CODE = 'c7-create-code';
 const FAKE_KEY = 'sk-' + 'ant-' + 'api03-' + 'Zq9'.repeat(16);
 
 // GEN-038 C7: Given logs and what the client receives / Then no API key.
@@ -59,7 +57,7 @@ describe('C7 the API key never leaves the server process', () => {
   it('the start log, /health, create game and join responses carry no key', async () => {
     const lines: string[] = [];
     server = await startServer(
-      { host: '127.0.0.1', port: 0, dbPath: join(temp.dir, 'c7.sqlite'), createCodeHash: await hashPin(CREATE_CODE) },
+      { host: '127.0.0.1', port: 0, dbPath: join(temp.dir, 'c7.sqlite') },
       { ai: aiConfig({ AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: FAKE_KEY }), aiLog: (line) => lines.push(line) },
     );
     const post = (path: string, body: unknown) =>
@@ -70,14 +68,13 @@ describe('C7 the API key never leaves the server process', () => {
       });
     const health = await (await fetch(`${server.url}/health`)).text();
     const createRes = await post('/api/games', {
-      createCode: CREATE_CODE,
       gameName: 'เกม C7',
       mode: 'online',
       humanGm: false,
       name: 'เจ้าของ',
       pin: '1234',
     });
-    expect(createRes.status).toBe(200);
+    expect(createRes.status).toBe(201);
     const create = await createRes.text();
     const { game } = CreateGameResponse.parse(JSON.parse(create));
     const joinRes = await post('/api/join', { inviteCode: game.inviteCode, name: 'ทดสอบ', pin: '1234' });
