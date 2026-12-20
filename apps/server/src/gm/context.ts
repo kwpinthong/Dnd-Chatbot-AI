@@ -55,16 +55,21 @@ export const MEMORY_CHARS = 30_000;
 /** ISK-098: what of a player's days (actions, what reached them, chats, whispers) one `summarize_journal` gets, newest kept. */
 export const MEMORY_DAYS_TOKENS = 6_000;
 /**
+ * ISK-272: what the repeat guard adds to a call: `told` = the reader's 2 latest private narrations (journal.told, 2 x 400
+ * characters, ~1 token each in Thai), `said` = the lines the NPCs here said to the audience (all NPCs together, 1,200 characters).
+ */
+export const REPEAT_CONTEXT_TOKENS = { told: 800, said: 1_200 } as const;
+/**
  * ADR §6.2 hard caps per call. GEN-195: the narration / dialogue caps grow by the style block, so it never stops a turn.
  * ISK-098: the journal saga (600) gave way to the memory topics (narrate_player: promptTokens, npc_dialogue of one
  * player: promptTokens / 2, both at most their top); summarize_journal = rules + days + every topic.
  */
 export const CONTEXT_BUDGET = {
   gm_adjudicate: 20_000,
-  narrate_player: 5_400 + MEMORY_PROMPT_TOKENS + STYLE_BLOCK_TOKENS + ARRIVAL_TOKENS,
-  narrate_place: 5_000 + STYLE_BLOCK_TOKENS,
+  narrate_player: 5_400 + MEMORY_PROMPT_TOKENS + STYLE_BLOCK_TOKENS + ARRIVAL_TOKENS + REPEAT_CONTEXT_TOKENS.told + REPEAT_CONTEXT_TOKENS.said,
+  narrate_place: 5_000 + STYLE_BLOCK_TOKENS + REPEAT_CONTEXT_TOKENS.said,
   /** GEN-116: the narration context without the journal, plus the narration. */
-  npc_dialogue: 6_000 + MEMORY_PROMPT_TOKENS / 2 + STYLE_BLOCK_TOKENS,
+  npc_dialogue: 6_000 + MEMORY_PROMPT_TOKENS / 2 + STYLE_BLOCK_TOKENS + REPEAT_CONTEXT_TOKENS.said,
   summarize_day: 14_000,
   summarize_journal: 2_000 + MEMORY_DAYS_TOKENS + MEMORY_CHARS,
   /** GEN-059: the ending (every event outcome + one entry per player). */
@@ -396,6 +401,8 @@ export interface NarrationContext {
     form?: VoiceForm | null | undefined;
     voice?: Omit<NpcSpeech, 'neverWords'>;
     bonds: { player: string; affinity: number; met: boolean; memories?: string[] }[];
+    /** ISK-272 (only when `here` and it has some): the latest lines it said to this audience (turn lines and chat, tokens only), oldest first. */
+    said?: string[];
   }[];
   /**
    * GEN-143: the NPCs here who answer beats (asked, talked to, requested): `via` target = the beat aims at it (targetNpc),
@@ -409,8 +416,9 @@ export interface NarrationContext {
   /**
    * The reader's own journal (Q-153), for a private narration only; null for a place feed. ISK-098: `topics` = what
    * the reader's memory holds, newest `lastDay` first, within the promptTokens setting (in place of the saga).
+   * ISK-272: `told` = the reader's 2 latest private narrations (across days), oldest first, each at most 400 characters.
    */
-  journal: { yesterday: string | null; topics: PromptTopic[] } | null;
+  journal: { yesterday: string | null; topics: PromptTopic[]; told: string[] } | null;
   /** ISK-009: a private narration whose reader arrived somewhere this turn (its beat is the last one). */
   arrival?: Arrival;
 }
@@ -546,6 +554,9 @@ const NARRATOR_TEXT = [
   'answers = NPCs who will answer the beats that ask / talk / request (actionIds) with their own lines in the dialogue stage: in that beat\'s segments tell only gestures, expressions and mood; never sum up the answer or say what the NPC answers for them',
   // ISK-098
   'journal.topics (audience player only) = what the reader has done and heard in this game so far, by subject, newest first: keep the story consistent with it; never tell a topic as a new beat',
+  // ISK-272
+  'journal.told (audience player only) = what the reader already read: never reuse its opening or re-describe what it described; tell only what is new',
+  'npcs[].said: never repeat those lines or their idea',
   // ISK-026
   NARRATION_RULES,
   // ISK-009. ISK-026: the reader's own arrival is the `arrival` field, so the 120 of a segment never cuts it.
@@ -579,6 +590,8 @@ const DIALOGUE_TEXT = [
   '- Manner toward the player by bonds (high affinity = friendly, low = wary), karmaBand (-2 cruel .. +2 kind) and the player\'s looks / title (an NPC knows a player only by these: never call them by a real name)',
   // GEN-193
   '- voice = how that NPC speaks now (its current form): self = what it calls itself ([] = it drops the subject), you = what it calls the player, particles, register, catchphrases, never = what it never says. Keep to it',
+  // ISK-272
+  '- npcs[].said: never repeat those lines or their idea',
   // GEN-146
   '- bonds.memories = what that NPC remembers about that player (newest first): speak and behave in keeping with it, mention it when it fits the scene, not every memory',
   '- Never reveal a secret, a real name or karma as a number, never mention what is not in the beats / never tell others about a Secret action. Use {{p:ref}} / {{n:id}} for names, never HP / karma / grade',

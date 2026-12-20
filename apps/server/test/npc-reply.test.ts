@@ -27,7 +27,8 @@ describe('ISK-025 C1 the prompts', () => {
   it('C7: each prompt grows by at most 200 input tokens (develop: chat 1,587 / dialogue 2,552 characters)', () => {
     // ISK-271: the chat block holds the `said` rule (one line, about 30 tokens); its ceiling is 240 (200 + 40).
     expect(estimateTokens(blocks.chat) - estimateTokens('x'.repeat(1_587))).toBeLessThanOrEqual(240);
-    expect(estimateTokens(blocks.dialogue) - estimateTokens('x'.repeat(2_552))).toBeLessThanOrEqual(200);
+    // ISK-272: the dialogue block holds the `npcs[].said` rule (one short line); its ceiling is 220 (200 + 20).
+    expect(estimateTokens(blocks.dialogue) - estimateTokens('x'.repeat(2_552))).toBeLessThanOrEqual(220);
   });
 });
 

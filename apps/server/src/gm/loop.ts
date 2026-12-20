@@ -67,18 +67,19 @@ import {
   type NarrationContext,
   type TurnAction,
 } from './context.ts';
-import { journalContext, memoryJournal, storeTopics, topicsForPrompt, topicsOf } from './player-memory.ts';
+import { journalContext, memoryJournal, namesOf, storeTopics, topicsForPrompt, topicsOf } from './player-memory.ts';
+import { repeatIssues } from './repeat-check.ts';
 import { createStageTimer, type StageTimer } from './timing.ts';
 import { learningContext, turnTags } from '../learning/memory.ts';
 import { introduceNpcs } from './npc-intro.ts';
 import { dialoguePrompt } from './npc-examples.ts';
 import { recordNpcMemories } from './npc-memory.ts';
-import { capTotal, clampLine, cleanNpcLines, lingerAfter, lingersNow, npcAnswers, npcLineLimits, npcPlacesNow, npcPrompt, npcsPresentAt, saveLingers, withVoice } from './npc-lines.ts';
+import { capTotal, clampLine, cleanNpcLines, lingerAfter, lingersNow, npcAnswers, npcLineLimits, npcPlacesNow, npcPrompt, npcsPresentAt, saidByNpc, saveLingers, toldTo, withVoice } from './npc-lines.ts';
 import { npcFarewellFor } from './server-lines.ts';
 import { newsSources, publicNews, saveNews, storedNews } from './news.ts';
 import { arrivalAt, arrivalBeatId, periodScenes } from './scene.ts';
 import { GM_OUTPUT, GmDaySummary, GmDialogue, GmFinale, GmJournal, GmNarration, GmTurnProposal } from './schema.ts';
-import { gateStyle, styleIssues, type StyleScope } from './style-check.ts';
+import { gateStyle, styleIssues, type StyleIssue, type StyleScope } from './style-check.ts';
 import { gameTone, styleBlock, toneBlock } from './tone.ts';
 import {
   activeConstraints,
@@ -298,6 +299,8 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
     value: T;
     scope: StyleScope;
     texts: (value: T) => { text: string; npcId: string | null; form?: VoiceForm | null | undefined }[];
+    /** ISK-272: more issues of an answer (the repeat check against what the audience already read). */
+    extra?: (value: T) => StyleIssue[];
     accept: (answer: R) => T | undefined;
     label: string;
     signal?: AbortSignal;
@@ -310,7 +313,7 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
       label: `game=${opts.gameId} purpose=${opts.purpose} audience=${opts.label}`,
       log,
       ...(opts.signal ? { signal: opts.signal } : {}),
-      issuesOf: (v) => opts.texts(v).flatMap((t) => styleIssues(assets.voice, t.text, opts.scope, t.npcId, t.form)),
+      issuesOf: (v) => [...opts.texts(v).flatMap((t) => styleIssues(assets.voice, t.text, opts.scope, t.npcId, t.form)), ...(opts.extra?.(v) ?? [])],
       rewrite: async (issues, signal) => {
         const result = await ai.call({
           gameId: opts.gameId,
@@ -495,13 +498,17 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
     // GEN-143: who a place was talking to last turn answers an action there that names nobody.
     const partnerAt = (placeId: string) => lastTurn.find((l) => l.talked && l.placeId === placeId)?.npcId ?? null;
     const lingeringIds = new Set(lingering.map((l) => l.npcId));
+    const tokeniseNames = namesOf(db, world, assets).tokenise;
     const hereAt = (placeId: string, members: string[]) => npcsPresentAt(world, assets, placeId, { ...presence(members.map(karmaOf)), lingering });
     const npcsFor = (placeId: string, members: string[]) => {
       const hereIds = new Set(hereAt(placeId, members).map((n) => n.id));
       // `here` (GEN-137 + GEN-144): an NPC whose NPC_Schedule row matches this place now, else (no row anywhere now) at its
       // scenario place, plus the NPCs lingering here after a talk; only these speak. Tokens may also name the other NPCs of
       // the scenario place (scheduled elsewhere now).
-      return npcPrompt(db, assets, world, world.npcs.filter((n) => hereIds.has(n.id) || n.locationId === placeId), hereIds, members, lingeringIds);
+      const prompt = npcPrompt(db, assets, world, world.npcs.filter((n) => hereIds.has(n.id) || n.locationId === placeId), hereIds, members, lingeringIds);
+      // ISK-272: what each NPC here already said to these readers (turn lines and chat), so it does not say it again.
+      const said = saidByNpc(db, gameId, tokeniseNames, members, hereIds);
+      return prompt.map((n) => (said.has(n.id) ? { ...n, said: said.get(n.id)! } : n));
     };
     // The NPCs acted on this turn where they were: they linger next turn if the schedule moves them.
     const talkedTo = proposal.actions.flatMap((a) => {
@@ -563,7 +570,7 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
         place: { id: audience.placeId, name: placeName.get(audience.placeId) ?? audience.placeId },
         answers: npcAnswers(audience.ctx.beats, new Set(audience.ctx.npcs.filter((n) => n.here).map((n) => n.id)), partnerAt(audience.placeId)),
         privateLines: 'player' in audience.ctx.audience && secretBy.has(audience.readers[0]!),
-        journal: 'player' in audience.ctx.audience ? memoryJournal(db, audience.readers[0]!, at.day, assets.playerMemory.promptTokens) : null,
+        journal: 'player' in audience.ctx.audience ? { ...memoryJournal(db, audience.readers[0]!, at.day, assets.playerMemory.promptTokens), told: toldTo(db, gameId, audience.ctx.audience.player, at) } : null,
       };
       const saved = stored.narrations[audience.key];
       const forbidden = forbiddenNamesFor(world, audience.readers);
@@ -607,6 +614,8 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
                 value,
                 scope: 'narration',
                 texts: (n) => [...n.segments.map((s) => s.text), ...(n.arrival !== undefined ? [n.arrival] : [])].map((text) => ({ text, npcId: null })),
+                // ISK-272: the whole private narration against the reader's latest ones (journal.told).
+                extra: (n) => repeatIssues([...n.segments.map((s) => s.text), ...(n.arrival !== undefined ? [n.arrival] : [])].join(' '), ctx.journal?.told ?? [], null),
                 accept: (n) => {
                   const clean = sanitize(n);
                   return check(clean).length === 0 ? clean : undefined;
@@ -824,6 +833,8 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
                 scope: 'dialogue',
                 // GEN-193: in the form its audience sees it in (a job stored before GEN-193 has none: any form).
                 texts: (ls) => ls.map((l) => ({ text: l.text, npcId: l.npcId, form: context.npcs.find((n) => n.id === l.npcId)?.form })),
+                // ISK-272: each line against what that NPC already said to this audience (npcs[].said).
+                extra: (ls) => ls.flatMap((l) => repeatIssues(l.text, context.npcs.find((n) => n.id === l.npcId)?.said ?? [], l.npcId)),
                 accept: (d) => {
                   const again = clean(d.npcLines);
                   return again.length > 0 ? again : undefined;

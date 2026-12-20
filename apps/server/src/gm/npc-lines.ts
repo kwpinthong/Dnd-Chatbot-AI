@@ -1,12 +1,13 @@
 import { clampReply, type NpcDialogueLevel } from '@isekai/protocol';
-import { restorePhaseState, type Period, type Weather } from '@isekai/rules';
+import { PERIODS, restorePhaseState, type Period, type Weather } from '@isekai/rules';
 import type { GameAssets } from '../assets/load.ts';
 import { voiceFormOf, voiceProfile } from '../assets/voice.ts';
 import { sheetNpcFor } from '../companions/sheet.ts';
 import { seatedKarmas } from '../crossplayer/phase.ts';
-import { eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client.ts';
-import { gamePhase, npcLinger } from '../db/schema.ts';
+import { gamePhase, gmTurn, npcLinger, roomEntry, roomEntryRecipient } from '../db/schema.ts';
+import type { EntryMeta } from '../room/store.ts';
 import { npcsAt } from '../travel/rules.ts';
 import { npcBondsOf } from '../visibility/store.ts';
 import { npcMemoriesOf } from './npc-memory.ts';
@@ -14,7 +15,9 @@ import { weatherAt } from '../weather/service.ts';
 import { containsName } from './check.ts';
 import { loadWorld, npcToken, TOKEN_PATTERN, withinTokens, type Beat, type GmWorld, type NarrationContext } from './context.ts';
 import { forAi } from './language.ts';
-import type { GmNpcLine } from './schema.ts';
+import { REPEAT_LIMITS } from './repeat-check.ts';
+import type { GmNarration, GmNpcLine } from './schema.ts';
+import type { TurnAt } from './store.ts';
 
 /**
  * NPC lines with a narration (GEN-110, Nok 2026-11-22): where the NPCs are, and what the server keeps of what
@@ -343,4 +346,68 @@ export function cleanNpcLines(raw: readonly RawLine[], opt: CleanOptions): Clean
 /** The first `total` lines of the turn (of the game's level), in publish order. */
 export function capTotal<T>(lines: readonly T[], level?: NpcDialogueLevel): T[] {
   return lines.slice(0, npcLineLimits(level).total);
+}
+
+// --- ISK-272: what the audience already read, so the next turn does not repeat it ---
+
+/** ISK-272: the most characters of `said` lines one context carries, all NPCs together (newest kept). */
+export const SAID_CHARS = 1_200;
+/** ISK-272: how many private narrations of the reader `journal.told` carries, and the characters of each. */
+export const TOLD_LIMITS = { count: 2, chars: 400 } as const;
+/** How many of the audience's latest `npc` entries are scanned for the NPCs' lines. */
+const SAID_SCAN = 120;
+
+/**
+ * ISK-272: for each of `npcIds`, the latest lines (at most `REPEAT_LIMITS.lines`) it said where one of `memberIds` could
+ * read them (the turn's lines and the chat replies alike), tokenised, oldest first. All NPCs together keep at most
+ * `SAID_CHARS` characters, the newest first; an NPC with no line has no key.
+ */
+export function saidByNpc(db: DbOrTx, gameId: string, tokenise: (text: string) => string, memberIds: readonly string[], npcIds: ReadonlySet<string>): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  if (memberIds.length === 0 || npcIds.size === 0) return out;
+  const rows = db
+    .selectDistinct({ id: roomEntry.id, text: roomEntry.text, meta: roomEntry.meta })
+    .from(roomEntry)
+    .innerJoin(roomEntryRecipient, eq(roomEntryRecipient.entryId, roomEntry.id))
+    .where(and(eq(roomEntry.gameId, gameId), eq(roomEntry.kind, 'npc'), inArray(roomEntryRecipient.memberId, [...memberIds])))
+    .orderBy(desc(roomEntry.id))
+    .limit(SAID_SCAN)
+    .all();
+  let room = SAID_CHARS;
+  for (const r of rows) {
+    const npcId = r.meta === null ? undefined : (JSON.parse(r.meta) as EntryMeta).npc?.id;
+    if (npcId === undefined || !npcIds.has(npcId)) continue;
+    const kept = out.get(npcId) ?? [];
+    if (kept.length >= REPEAT_LIMITS.lines) continue;
+    const text = tokenise(r.text);
+    if (text.length === 0 || text.length > room) continue;
+    room -= text.length;
+    kept.unshift(text);
+    out.set(npcId, kept);
+  }
+  return out;
+}
+
+/**
+ * ISK-272: the reader's latest private narrations before `before` (any day), oldest first, each as its segments and arrival
+ * in one text (tokens, as stored) cut to `TOLD_LIMITS.chars`. Server clue entries are not in `gm_turn`, so none is here.
+ */
+export function toldTo(db: DbOrTx, gameId: string, ref: string, before: TurnAt): string[] {
+  const order = (r: { day: number; phase: Period; turn: number }) => (r.day * PERIODS.length + PERIODS.indexOf(r.phase)) * 10 + r.turn;
+  const rows = db
+    .select({ day: gmTurn.day, phase: gmTurn.phase, turn: gmTurn.turn, narrations: gmTurn.narrations })
+    .from(gmTurn)
+    .where(eq(gmTurn.gameId, gameId))
+    .all()
+    .filter((r) => order(r) < order(before))
+    .sort((a, b) => order(b) - order(a));
+  const out: string[] = [];
+  for (const r of rows) {
+    if (out.length >= TOLD_LIMITS.count) break;
+    const n = (JSON.parse(r.narrations) as Record<string, GmNarration | undefined>)[`player:${ref}`];
+    if (!n) continue;
+    const text = cutLine([...n.segments.map((s) => s.text), ...(n.arrival !== undefined ? [n.arrival] : [])].join(' '), TOLD_LIMITS.chars);
+    if (text.length > 0) out.unshift(text);
+  }
+  return out;
 }

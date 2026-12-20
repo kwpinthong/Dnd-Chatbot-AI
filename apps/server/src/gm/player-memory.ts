@@ -272,7 +272,7 @@ export function topicsForPrompt(topics: readonly MemoryTopic[], maxTokens: numbe
 }
 
 /** The journal of a player's own narration on `day`: yesterday's journal and their topics (in place of the saga). */
-export function memoryJournal(db: DbOrTx, memberId: string, day: number, promptTokens: number): NonNullable<NarrationContext['journal']> {
+export function memoryJournal(db: DbOrTx, memberId: string, day: number, promptTokens: number): Omit<NonNullable<NarrationContext['journal']>, 'told'> {
   const yesterday = journalYesterday(db, memberId, day);
   return { yesterday: yesterday === null ? null : withinTokens(yesterday, JOURNAL_BUDGET.yesterday), topics: topicsForPrompt(topicsOf(db, memberId), promptTokens) };
 }

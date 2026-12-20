@@ -267,10 +267,12 @@ describe('ISK-009 arrival', { timeout: 60_000 }, () => {
     await boot();
     const { t, clients } = await table();
     await playTurn(clients, ['ยืนดูเวที', 'นั่งริมน้ำพุ', 'ล้างแก้ว'], S2);
-    await playTurn(clients, ['เดินไปน้ำพุ', 'นั่งริมน้ำพุ', 'ล้างแก้ว'], H1);
+    // ISK-272: B and C say something new, so no narration is rewritten; the Mock's NPC lines of the two places repeat turn 1's,
+    // so each of the two dialogue calls of turn 2 is asked once more (one `repeat` rewrite each): the move itself adds no call.
+    await playTurn(clients, ['เดินไปน้ำพุ', 'จิบน้ำจากขวดที่พกมา', 'เช็ดโต๊ะตัวใหญ่ให้สะอาด'], H1);
     expect(placeOf(t.a)).toBe('fountain');
     expect(usageOf(t, S1).length).toBeGreaterThan(0);
-    expect(usageOf(t, S2)).toEqual(usageOf(t, S1));
+    expect(usageOf(t, S2)).toEqual([...usageOf(t, S1), 'npc_dialogue', 'npc_dialogue'].sort());
 
     const req = provider.requests.filter(isNarration).find((r) => {
       const c = contextOf<NarrationContext>(r);
@@ -410,7 +412,8 @@ describe('ISK-009 arrival', { timeout: 60_000 }, () => {
       await playTurn(clients, ['ยืนดูเวที', 'นั่งริมน้ำพุ', 'ล้างแก้ว'], S2);
       const added = estimateTokens(NARRATOR_BLOCK.text) - NARRATOR_TOKENS_BEFORE;
       expect(added).toBeGreaterThan(0);
-      expect(added).toBeLessThanOrEqual(200);
+      // ISK-272: the narrator block holds the `journal.told` / `npcs[].said` rules (about 50 tokens); its ceiling is 260 (200 + 60).
+      expect(added).toBeLessThanOrEqual(260);
       expect(usageOf(t, S1)).toEqual(TURN_PURPOSES_BEFORE);
     });
 
