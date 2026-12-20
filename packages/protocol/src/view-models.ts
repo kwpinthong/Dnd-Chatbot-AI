@@ -188,6 +188,8 @@ export const MapView = z.strictObject({
       npcsSeen: z.array(z.strictObject({ id: z.string(), name: z.string() })),
       /** What going here costs now (the travel sheet's rule); null = where you are, or not reachable now. */
       travelCost: z.strictObject({ turns: z.union([z.literal(0), z.literal(1)]), stamina: z.number().int().min(0) }).nullable(),
+      /** ISK-280: where you can go on from here, in scenario order: only places the viewer sees (clear / faint); [] on a faint / fog place. */
+      connects: z.array(z.string()),
     }),
   ),
   /** Others at the same place as `you`, named by the same rule as the place screen. */
